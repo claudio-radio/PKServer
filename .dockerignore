@@ -1,0 +1,9 @@
+.git
+**/bin
+**/obj
+docs
+src/PKForge.App
+src/PKForge.Chrome
+tests/PKForge.*
+# O global.json fixa uma versão do SDK que a imagem pode não ter.
+global.json

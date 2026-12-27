@@ -47,3 +47,10 @@ src/PKForge.App/Resources/Raw/sgdb.key
 /docs/*.md
 dist-diagnostic/
 dist/
+
+# Saves reais nunca entram no repositório
+*.sav
+*.srm
+*.sa1
+*.fla
+*.state

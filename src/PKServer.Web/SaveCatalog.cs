@@ -1,0 +1,143 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
+using PKForge.Domain;
+
+namespace PKServer.Web;
+
+public sealed record SaveEntry(string Id, string FileName, string Folder, DateTime ModifiedUtc, long Size,
+    SaveDescription? Description, string? Problem);
+
+public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgnored, string? Problem);
+
+/// <summary>
+/// Encontra e lê os saves da pasta montada. Só leitura: esta classe não tem nenhuma operação de
+/// escrita, e a pasta é montada como somente leitura no container.
+/// </summary>
+public sealed class SaveCatalog(ISaveEngine engine, string root)
+{
+    /// <summary>Um save de GBA tem até 128 KB, mais alguma sobra do emulador.</summary>
+    public const long MaxBytes = 1024 * 1024;
+
+    private static readonly HashSet<string> SaveExtensions =
+        new(StringComparer.OrdinalIgnoreCase) { ".sav", ".srm", ".sa1", ".fla" };
+
+    // Links simbólicos ficam de fora: poderiam apontar para fora da pasta montada.
+    private static readonly EnumerationOptions Walk = new()
+    {
+        RecurseSubdirectories = true, IgnoreInaccessible = true, AttributesToSkip = FileAttributes.ReparsePoint,
+    };
+
+    private readonly string _root = Path.GetFullPath(root);
+    private readonly ConcurrentDictionary<string, SaveEntry> _known = new();
+
+    // O PKHeX guarda parte do estado em campos estáticos: um save é interpretado por vez.
+    private readonly Lock _engineGate = new();
+
+    public CatalogResult List()
+    {
+        if (!Directory.Exists(_root))
+            return new([], 0, "A pasta de saves não foi encontrada. Confira o volume no docker-compose.");
+
+        var saves = new List<SaveEntry>();
+        var states = 0;
+        try
+        {
+            foreach (var file in new DirectoryInfo(_root).EnumerateFiles("*", Walk))
+            {
+                if (IsState(file)) states++;
+                else if (SaveExtensions.Contains(file.Extension)) saves.Add(Describe(file));
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return new(saves, states, "Não consegui ler a pasta de saves. Confira o usuário (PUID/PGID) do container.");
+        }
+        return new([.. saves.OrderBy(s => s.Description is null).ThenByDescending(s => s.ModifiedUtc)], states, null);
+    }
+
+    public SaveEntry? Find(string id) => List().Saves.FirstOrDefault(s => s.Id == id);
+
+    /// <summary>Abre o save e entrega a sessão a <paramref name="read"/>. O id só vale se vier da listagem.</summary>
+    public T Read<T>(SaveEntry entry, Func<ISaveEngineSession, T> read)
+    {
+        var bytes = ReadStable(new FileInfo(Path.Combine(_root, entry.Folder, entry.FileName)));
+        lock (_engineGate)
+        {
+            using var session = engine.OpenSession(bytes, entry.Description?.GameName);
+            return read(session);
+        }
+    }
+
+    private bool IsState(FileInfo file)
+    {
+        var folders = Path.GetRelativePath(_root, file.DirectoryName!).Split(Path.DirectorySeparatorChar);
+        return folders.Contains("states", StringComparer.OrdinalIgnoreCase)
+            || file.Extension.StartsWith(".state", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private SaveEntry Describe(FileInfo file)
+    {
+        var relative = Path.GetRelativePath(_root, file.FullName);
+        var id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(relative)))[..16];
+        if (_known.TryGetValue(id, out var known) && known.ModifiedUtc == file.LastWriteTimeUtc && known.Size == file.Length)
+            return known;
+
+        SaveDescription? description = null;
+        string? problem = null;
+        var transient = false;
+        try
+        {
+            if (file.Length > MaxBytes)
+                problem = "Arquivo grande demais para um save de GBA. Pode ser um save state.";
+            else
+            {
+                var bytes = ReadStable(file);
+                lock (_engineGate)
+                {
+                    description = engine.TryDescribe(bytes);
+                    if (description is null)
+                        problem = "Não é um save de jogo reconhecido. Pode ser um save state ou um arquivo danificado.";
+                    else if (engine.AssessLayoutRisk(bytes) is { } risk)
+                        problem = risk.Kind == LayoutRiskKind.SuspectedHack
+                            ? "Parece uma romhack que o PKForge não conhece: os dados podem aparecer errados."
+                            : "O formato não confere com o do jogo original: os dados podem aparecer errados.";
+                }
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException && error is not InvalidDataException)
+        {
+            problem = "Não consegui ler este arquivo agora.";
+            transient = true;
+        }
+        // Um arquivo estranho não pode derrubar a lista dos outros.
+        catch (Exception)
+        {
+            description = null;
+            problem = "Este arquivo não pôde ser interpretado como save.";
+        }
+
+        var folder = Path.GetDirectoryName(relative) ?? "";
+        var entry = new SaveEntry(id, file.Name, folder, file.LastWriteTimeUtc, file.Length, description, problem);
+        if (!transient) _known[id] = entry;
+        return entry;
+    }
+
+    /// <summary>Lê o arquivo inteiro e confirma que ele não mudou no meio: o RomM pode estar gravando.</summary>
+    private static byte[] ReadStable(FileInfo file)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            file.Refresh();
+            var (size, modified) = (file.Length, file.LastWriteTimeUtc);
+            if (size > MaxBytes) throw new IOException("Arquivo grande demais.");
+            using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var bytes = new byte[size];
+            var read = stream.ReadAtLeast(bytes, bytes.Length, throwOnEndOfStream: false);
+            file.Refresh();
+            if (read == size && file.Length == size && file.LastWriteTimeUtc == modified) return bytes;
+            Thread.Sleep(100);
+        }
+        throw new IOException("O arquivo está sendo alterado.");
+    }
+}

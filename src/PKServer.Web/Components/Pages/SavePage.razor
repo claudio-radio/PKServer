@@ -1,0 +1,59 @@
+@page "/save/{Id}"
+@inject SaveCatalog Catalog
+@inject ILogger<SavePage> Log
+
+<PageTitle>@(_entry?.Description?.GameName ?? "Save") · PKServer</PageTitle>
+<p><a href="/">← Todos os saves</a></p>
+
+@if (_entry?.Description is { } game && _view is { } view)
+{
+    <h1>@game.GameName</h1>
+    <p>@game.TrainerName · @game.PlayTime de jogo · @view.Total Pokémon</p>
+    @if (_entry.Problem is { } risk)
+    {
+        <p class="notice">@risk</p>
+    }
+
+    <h2>Equipe <small>@view.Party.Count/6</small></h2>
+    <MonList Mons="view.Party" />
+
+    <h2>Caixas</h2>
+    @foreach (var box in view.Boxes.Where(b => b.Mons.Count > 0))
+    {
+        <h3>@box.Name <small>@box.Mons.Count/30</small></h3>
+        <MonList Mons="box.Mons" />
+    }
+    @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
+    {
+        <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
+    }
+}
+else
+{
+    <p class="notice">@_problem</p>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private SaveEntry? _entry;
+    private SaveView? _view;
+    private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
+
+    protected override void OnInitialized()
+    {
+        _entry = Catalog.Find(Id);
+        if (_entry is null) return;
+        if (_entry.Description is null)
+        {
+            _problem = _entry.Problem ?? _problem;
+            return;
+        }
+        try { _view = Catalog.Read(_entry, SaveView.From); }
+        catch (Exception error)
+        {
+            Log.LogWarning(error, "Falha ao abrir um save");
+            _problem = "Não consegui abrir este save agora. Se o jogo está aberto, feche-o e recarregue a página.";
+        }
+    }
+}

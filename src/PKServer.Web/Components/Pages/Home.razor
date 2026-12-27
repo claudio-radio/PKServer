@@ -1,0 +1,46 @@
+@page "/"
+@inject SaveCatalog Catalog
+
+<PageTitle>PKServer</PageTitle>
+<h1>Saves</h1>
+
+@if (_result.Problem is { } problem)
+{
+    <p class="notice">@problem</p>
+}
+@if (_result.Saves.Count == 0 && _result.Problem is null)
+{
+    <p class="notice">Nenhum save de jogo encontrado. Dentro do jogo, salve pelo menu do próprio jogo e recarregue esta página.</p>
+}
+<ul class="saves">
+    @foreach (var save in _result.Saves)
+    {
+        <li>
+            @if (save.Description is { } game)
+            {
+                <a href="/save/@save.Id">
+                    <strong>@game.GameName</strong>
+                    <span>@game.TrainerName · @game.PlayTime de jogo</span>
+                    <Details Save="save" />
+                </a>
+            }
+            else
+            {
+                <div>
+                    <strong>@save.FileName</strong>
+                    <Details Save="save" />
+                </div>
+            }
+        </li>
+    }
+</ul>
+@if (_result.StatesIgnored > 0)
+{
+    <p class="muted">Save states ignorados: @_result.StatesIgnored. O app só lê o save feito dentro do jogo.</p>
+}
+
+@code {
+    private CatalogResult _result = new([], 0, null);
+
+    protected override void OnInitialized() => _result = Catalog.List();
+}

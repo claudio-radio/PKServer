@@ -1,0 +1,13 @@
+@if (Save.Problem is { } problem)
+{
+    <span class="warn">@problem</span>
+}
+@if (Save.Description is not null)
+{
+    <small>@Save.FileName</small>
+}
+<small>@(Save.Folder.Length > 0 ? $"{Save.Folder} · " : "")@TimeZoneInfo.ConvertTimeFromUtc(Save.ModifiedUtc, TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm")</small>
+
+@code {
+    [Parameter, EditorRequired] public SaveEntry Save { get; set; } = null!;
+}
