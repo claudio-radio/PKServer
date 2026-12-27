@@ -78,12 +78,12 @@ EditorChecks.Run(Check);
 
 foreach (var (code, box, moves) in new[] { ("en", "Box 7", "Psychic, Tackle"), ("es", "Caja 7", "Psíquico, Placaje") })
 {
-    var language = Language.For(code)!;
+    var language = PKServer.Web.Language.For(code)!;
     Check($"idioma {code}: texto, trecho variável e título guardado", language.Text("Caixa 7") == box && language.Text("Desfeito: Cópia de Mew: FireRed → Banco") is var title && title.EndsWith(code == "en" ? "→ Bank" : "→ Banco") && !title.Contains("Desfeito"));
     Check($"idioma {code}: nomes dos golpes", language.Text("Psychic, Tackle") == moves);
     Check($"idioma {code}: apelido e marcação intactos", language.Page("<p>Banco</p><small translate=\"no\">Banco</small><input value=\"Banco\" /><b>&lt;Rei&gt;</b>") is var page && page.Contains("translate=\"no\">Banco<") && page.Contains("value=\"Banco\"") && page.Contains("&lt;Rei&gt;"));
 }
-Check("idioma: português não muda", Language.For("pt") is null);
+Check("idioma: português não muda", PKServer.Web.Language.For("pt") is null);
 
 Console.WriteLine(failures == 0 ? "Tudo certo." : $"{failures} falha(s).");
 return failures == 0 ? 0 : 1;
