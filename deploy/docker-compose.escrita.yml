@@ -1,0 +1,10 @@
+# Somado ao docker-compose.yml pelo instalar.sh --escrita. Só para pastas que são cópias:
+# o app confere o arquivo .pkserver-copia e continua em leitura se ele não existir.
+services:
+  pkserver:
+    environment:
+      PKSERVER_WRITE: "1"
+      PKSERVER_DATA: /dados
+    volumes:
+      - "${SAVES_DIR}:/saves"
+      - "${DATA_DIR:?defina DATA_DIR no arquivo .env}:/dados"

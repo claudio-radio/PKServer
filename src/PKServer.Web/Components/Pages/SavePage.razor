@@ -1,5 +1,7 @@
 @page "/save/{Id}"
 @inject SaveCatalog Catalog
+@inject WriteMode Mode
+@inject IServiceProvider Services
 @inject ILogger<SavePage> Log
 
 <PageTitle>@(_entry?.Description?.GameName ?? "Save") · PKServer</PageTitle>
@@ -7,34 +9,48 @@
 
 @if (_entry?.Description is { } game && _view is { } view)
 {
+    <Done Id="@Feito" />
     <h1>@game.GameName</h1>
     <p>@game.TrainerName · @game.PlayTime de jogo · @view.Total Pokémon</p>
     @if (_entry.Problem is { } risk)
     {
         <p class="notice">@risk</p>
     }
-
-    <h2>Equipe <small>@view.Party.Count/6</small></h2>
-    <MonGrid Mons="view.Party" Slots="6" Place="equipe" />
-
-    <h2>Caixas</h2>
-    @if (view.Boxes.Count(b => b.Mons.Count > 0) > 1)
+    @if (Mode.On && _readOnly is { } why && _entry.Problem is null)
     {
-        <nav aria-label="Ir para a caixa">
-            @foreach (var box in view.Boxes.Where(b => b.Mons.Count > 0))
+        <p class="notice">@why</p>
+    }
+
+    @if (_canMove && Varios)
+    {
+        <form method="get" action="/mover">
+            <input type="hidden" name="de" value="@Id" />
+            <input type="hidden" name="h" value="@_hash" />
+            <p>Marque os Pokémon, até @Mover.MaxItems. <a href="/save/@Id">Cancelar</a></p>
+            <h2>Equipe <small>@view.Party.Count/6</small></h2>
+            <MonGrid Mons="view.Party" Slots="6" Place="equipe" Pick="@(mon => new Place(Place.Party, mon.Slot - 1).ToString())" />
+            <h2>Caixas</h2>
+            <BoxList Boxes="_filled" Page="@($"/save/{Id}?varios=true")" Pick="place => place.ToString()" />
+            <div class="bar"><button class="action">Escolher destino</button></div>
+        </form>
+    }
+    else
+    {
+        <p class="tools">
+            @if (_canMove)
             {
-                <a href="/save/@Id#caixa@(box.Number)">@box.Name</a>
+                <a href="/save/@Id?varios=true">Mover vários</a>
             }
-        </nav>
-    }
-    @foreach (var box in view.Boxes.Where(b => b.Mons.Count > 0))
-    {
-        <h3 id="caixa@(box.Number)">@box.Name <small>@box.Mons.Count/@BoxView.Slots</small></h3>
-        <MonGrid Mons="box.Mons" Slots="BoxView.Slots" Place="@($"c{box.Number}")" />
-    }
-    @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
-    {
-        <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
+            <a href="/save/@Id/arquivo">Baixar save</a>
+        </p>
+        <h2>Equipe <small>@view.Party.Count/6</small></h2>
+        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="_canMove ? MoveLink(Place.Party) : null" />
+        <h2>Caixas</h2>
+        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="_canMove ? MoveLink : null" />
+        @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
+        {
+            <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
+        }
     }
 }
 else
@@ -44,10 +60,18 @@ else
 
 @code {
     [Parameter] public string Id { get; set; } = "";
+    [SupplyParameterFromQuery] private bool Varios { get; set; }
+    [SupplyParameterFromQuery] private string? Feito { get; set; }
 
     private SaveEntry? _entry;
     private SaveView? _view;
+    private IReadOnlyList<BoxView> _filled = [];
+    private string? _hash, _readOnly;
+    private bool _canMove;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
+
+    private RenderFragment<MonView> MoveLink(int box) => mon =>
+        @<a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover</a>;
 
     protected override void OnInitialized()
     {
@@ -58,7 +82,14 @@ else
             _problem = _entry.Problem ?? _problem;
             return;
         }
-        try { _view = Catalog.Read(_entry, SaveView.From); }
+        try
+        {
+            var bytes = Catalog.Bytes(_entry);
+            _hash = Ledger.HashOf(bytes);
+            _view = Catalog.Read(_entry, bytes, SaveView.From);
+            _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
+            if (Services.GetService<Mover>() is { } mover) _canMove = (_readOnly = mover.WhyReadOnly(_entry)) is null;
+        }
         catch (Exception error)
         {
             Log.LogWarning(error, "Falha ao abrir um save");

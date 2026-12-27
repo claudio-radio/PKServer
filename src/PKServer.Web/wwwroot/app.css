@@ -60,3 +60,26 @@ dd { margin: 0; }
 .t15 { --type: #5f4fc4; }
 .t16 { --type: #5e5148; }
 .t17 { --type: #d185b0; }
+header { gap: 1rem; }
+header .link { font-size: .95rem; font-weight: 400; }
+header span { margin-left: auto; }
+.tools { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: center; }
+.tools a { padding: .4rem 0; }
+.action { display: block; width: 100%; min-height: 2.9rem; padding: .75rem 1rem; border: 0; border-radius: .6rem; background: var(--accent); color: var(--bg); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.action.quiet { width: auto; min-height: 2.6rem; padding: .5rem .9rem; border: 1px solid var(--line); background: none; color: var(--accent); }
+.action.danger { background: var(--warn); }
+.sheet .action { width: auto; margin: 0 .9rem .9rem; }
+.sheet .from { margin: 0; padding: 0 .9rem .7rem; }
+.saves form { margin-top: .4rem; }
+.good { display: flex; align-items: center; justify-content: space-between; gap: .8rem; border-color: var(--accent); }
+.check { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0; }
+.check input { width: 1.3rem; height: 1.3rem; flex: none; }
+.pick { position: relative; cursor: pointer; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick:has(input:checked) { background: var(--accent); color: var(--bg); }
+.pick:has(input:checked) small { color: inherit; }
+.pick:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cell.taken { opacity: .45; }
+a.cell.free { border-color: var(--accent); color: var(--accent); font-size: 1.3rem; text-decoration: none; }
+.bar { position: sticky; bottom: 0; margin: 1rem -1rem 0; padding: .7rem 1rem; background: var(--bg); border-top: 1px solid var(--line); }
+.summary { padding: .9rem; margin-bottom: 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; }

@@ -1,0 +1,17 @@
+<PageTitle>Não deu · PKServer</PageTitle>
+<h1>Não deu</h1>
+<p class="notice">@Refusal.Message</p>
+@if (Refusal.ForceUndo is { } id)
+{
+    <form method="post" action="/desfazer">
+        <AntiforgeryToken />
+        <input type="hidden" name="id" value="@id" />
+        <label class="check"><input type="checkbox" name="mesmoAssim" value="true" required /> Entendi e quero voltar tudo ao que era antes desta operação</label>
+        <button class="action danger">Desfazer mesmo assim</button>
+    </form>
+}
+<p><a href="@Refusal.Back">← Voltar</a></p>
+
+@code {
+    [Parameter, EditorRequired] public Refusal Refusal { get; set; } = null!;
+}

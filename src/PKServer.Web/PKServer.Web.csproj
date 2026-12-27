@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\PKForge.Engine\PKForge.Engine.csproj" />
+    <ProjectReference Include="..\PKForge.Infrastructure\PKForge.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

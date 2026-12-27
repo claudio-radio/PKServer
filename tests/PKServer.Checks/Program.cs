@@ -68,6 +68,8 @@ try
 }
 finally { Directory.Delete(root, recursive: true); }
 
+WriteChecks.Run(Check);
+
 Console.WriteLine(failures == 0 ? "Tudo certo." : $"{failures} falha(s).");
 return failures == 0 ? 0 : 1;
 
@@ -98,13 +100,13 @@ internal static class Synthetic
         File.WriteAllBytes(Path.Combine(states, "FireRed.state"), new byte[400_000]);
     }
 
-    public static byte[] FireRed()
+    public static byte[] FireRed(bool mail = false)
     {
         var save = new SAV3FRLG(Image(frlg: true));
         Trainer(save);
         Party(save, 0, Species.Charizard, 42, moves: [Move.Flamethrower, Move.Fly]);
         // No formato da geração 3, o Oran Berry é o item 139.
-        Party(save, 1, Species.Pikachu, 25, "FAISCA", 139);
+        Party(save, 1, Species.Pikachu, 25, "FAISCA", mail ? 121 : 139);
         save.SetBoxSlotAtIndex(Mon(save, Species.Bulbasaur, 5), 0, 0);
         save.SetBoxSlotAtIndex(Mon(save, Species.Mewtwo, 70), 0, 29);
         save.SetBoxSlotAtIndex(Mon(save, Species.Snorlax, 30), 13, 14);

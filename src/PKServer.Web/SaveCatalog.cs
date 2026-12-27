@@ -22,8 +22,8 @@ public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgn
 }
 
 /// <summary>
-/// Encontra e lê os saves da pasta montada. Só leitura: esta classe não tem nenhuma operação de
-/// escrita, e a pasta é montada como somente leitura no container.
+/// Encontra e lê os saves da pasta montada. Esta classe só lê: quem grava é o <see cref="Ledger"/>,
+/// e só quando <see cref="WriteMode"/> permite.
 /// </summary>
 public sealed class SaveCatalog(ISaveEngine engine, string root)
 {
@@ -70,14 +70,20 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
     public SaveEntry? Find(string id) => List().Saves.FirstOrDefault(s => s.Id == id);
 
     /// <summary>Abre o save e entrega a sessão a <paramref name="read"/>. O id só vale se vier da listagem.</summary>
-    public T Read<T>(SaveEntry entry, Func<ISaveEngineSession, T> read)
+    public T Read<T>(SaveEntry entry, Func<ISaveEngineSession, T> read) => Read(entry, Bytes(entry), read);
+
+    /// <summary>O mesmo, sobre bytes já lidos: a página mostra e identifica o save pela mesma leitura.</summary>
+    public T Read<T>(SaveEntry entry, byte[] bytes, Func<ISaveEngineSession, T> read) => WithEngine(e =>
     {
-        var bytes = ReadStable(new FileInfo(Path.Combine(_root, entry.Folder, entry.FileName)));
-        lock (_engineGate)
-        {
-            using var session = engine.OpenSession(bytes, entry.Description?.GameName);
-            return read(session);
-        }
+        using var session = e.OpenSession(bytes, entry.Description?.GameName);
+        return read(session);
+    });
+
+    public byte[] Bytes(SaveEntry entry) => ReadStable(new FileInfo(Path.Combine(_root, entry.Folder, entry.FileName)));
+
+    public T WithEngine<T>(Func<ISaveEngine, T> use)
+    {
+        lock (_engineGate) return use(engine);
     }
 
     private bool IsState(FileInfo file)

@@ -19,25 +19,25 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
 
     public static SaveView From(ISaveEngineSession session)
     {
-        var text = GameInfo.GetStrings("en");
-        var items = session.GetHeldItemNames();
         var filled = session.Snapshot.Slots.Where(s => s.Species is not null).ToList();
 
-        MonView Mon(SlotSummary slot)
-        {
-            var d = session.ReadEntity(slot.Box, slot.Slot);
-            int[] moves = [d.Move1, d.Move2, d.Move3, d.Move4];
-            return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal,
-                slot.HeldItem == 0 ? null : Name(items, slot.HeldItem),
-                Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
-                [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
-                d.IVs, d.EVs);
-        }
-
         return new(
-            [.. filled.Where(s => s.Box == -1).OrderBy(s => s.Slot).Select(Mon)],
+            [.. filled.Where(s => s.Box == -1).OrderBy(s => s.Slot).Select(s => Mon(session, s))],
             [.. session.Snapshot.Slots.Where(s => s.Box >= 0).Select(s => s.Box).Distinct().Order().Select(box =>
-                new BoxView(box + 1, session.GetBoxName(box), [.. filled.Where(s => s.Box == box).OrderBy(s => s.Slot).Select(Mon)]))]);
+                new BoxView(box + 1, session.GetBoxName(box), [.. filled.Where(s => s.Box == box).OrderBy(s => s.Slot).Select(s => Mon(session, s))]))]);
+    }
+
+    public static MonView Mon(ISaveEngineSession session, SlotSummary slot)
+    {
+        var text = GameInfo.GetStrings("en");
+        var items = session.GetHeldItemNames();
+        var d = session.ReadEntity(slot.Box, slot.Slot);
+        int[] moves = [d.Move1, d.Move2, d.Move3, d.Move4];
+        return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal,
+            slot.HeldItem == 0 ? null : Name(items, slot.HeldItem),
+            Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
+            [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
+            d.IVs, d.EVs);
     }
 
     private static string Name(IReadOnlyList<string> names, int id) =>

@@ -1,0 +1,7 @@
+# Cole no services.yaml do Homepage. Troque IP-DO-SERVIDOR; no Tailscale, use o IP ou o nome do Tailscale.
+- Jogos:
+    - PKServer:
+        href: http://IP-DO-SERVIDOR:8099
+        description: Pokémon dos meus saves
+        icon: http://IP-DO-SERVIDOR:8099/icon.svg
+        siteMonitor: http://IP-DO-SERVIDOR:8099/health

@@ -4,10 +4,25 @@
     {
         if (Mons.FirstOrDefault(m => m.Slot == slot) is { } mon)
         {
-            <button type="button" class="cell t@(mon.Type)" popovertarget="@Place-@slot">
-                <b class="@(!mon.Egg && mon.Species.Length > 8 ? "long" : null)">@(mon.Egg ? "Ovo" : mon.Species)</b>
-                <small>@(mon.Readable ? $"Nv. {mon.Level}" : "Erro")@(mon.Shiny ? " ★" : "")</small>
-            </button>
+            if (Pick is not null)
+            {
+                <label class="cell pick t@(mon.Type)">
+                    <input type="checkbox" name="v" value="@Pick(mon)" />
+                    @Face(mon)
+                </label>
+            }
+            else if (Free is not null)
+            {
+                <div class="cell taken t@(mon.Type)">@Face(mon)</div>
+            }
+            else
+            {
+                <button type="button" class="cell t@(mon.Type)" popovertarget="@Place-@slot">@Face(mon)</button>
+            }
+        }
+        else if (Free?.Invoke(slot) is { } link)
+        {
+            <a class="cell free" href="@link" aria-label="Vaga @slot">+</a>
         }
         else
         {
@@ -15,7 +30,9 @@
         }
     }
 </div>
-@foreach (var mon in Mons)
+@if (Pick is null && Free is null)
+{
+foreach (var mon in Mons)
 {
     <div class="sheet" popover id="@Place-@mon.Slot">
         <h4>
@@ -44,8 +61,10 @@
             <dt>EVs</dt><dd>@Stats(mon.EVs)</dd>
             <dt>Vaga</dt><dd>@mon.Slot</dd>
         </dl>
+        @Action?.Invoke(mon)
         <button type="button" popovertarget="@Place-@mon.Slot" popovertargetaction="hide">Fechar</button>
     </div>
+}
 }
 
 @code {
@@ -54,6 +73,20 @@
 
     /// <summary>Prefixo dos ids na página: cada vaga precisa de um só dela.</summary>
     [Parameter, EditorRequired] public string Place { get; set; } = "";
+
+    /// <summary>Um link dentro do detalhe, como "Mover".</summary>
+    [Parameter] public RenderFragment<MonView>? Action { get; set; }
+
+    /// <summary>Troca o detalhe por caixas de marcar; devolve o valor de cada Pokémon.</summary>
+    [Parameter] public Func<MonView, string>? Pick { get; set; }
+
+    /// <summary>Troca o detalhe por links nas vagas livres.</summary>
+    [Parameter] public Func<int, string?>? Free { get; set; }
+
+    private static RenderFragment Face(MonView mon) => @<text>
+        <b class="@(!mon.Egg && mon.Species.Length > 8 ? "long" : null)">@(mon.Egg ? "Ovo" : mon.Species)</b>
+        <small>@(mon.Readable ? $"Nv. {mon.Level}" : "Erro")@(mon.Shiny ? " ★" : "")</small>
+    </text>;
 
     private static readonly string[] Labels = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
 

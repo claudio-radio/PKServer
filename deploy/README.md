@@ -3,12 +3,13 @@
 App web, em container, para ver os Pokémon dos saves de GBA guardados no servidor.
 Fork do [PKForge](https://github.com/sofianeelhor/PKForge), sobre o PKHeX.Core. Licença GPLv3, como o original.
 
-**Etapas 1 e 2: somente leitura.** O app não tem código de gravação e a pasta de saves é montada com `:ro`.
+O app lista os saves e mostra equipe e caixas. Por padrão, é **somente leitura**.
+Com `--escrita`, também move Pokémon entre vagas, jogos e um banco, sempre **em uma cópia dos saves**: o RomM não muda.
 
 ## Instalar
 
 ```bash
-git clone -b etapa-1-leitura https://github.com/claudio-radio/PKServer.git
+git clone -b etapas-3-4-5 https://github.com/claudio-radio/PKServer.git
 bash PKServer/deploy/instalar.sh
 ```
 
@@ -19,6 +20,22 @@ Com `--verificar`, ele só mostra o que encontrou.
 Para configurar à mão, copie `.env.example` para `.env` e use `sudo docker compose up -d --build`.
 
 O endereço aparece no fim: `http://IP-DO-SERVIDOR:8099`.
+
+## Mover Pokémon
+
+```bash
+bash PKServer/deploy/instalar.sh --escrita
+```
+
+- Cada operação guarda antes uma cópia de todos os arquivos envolvidos. O Histórico desfaz a operação inteira.
+- Uma queda no meio é resolvida quando o app volta. Se outro programa mexeu no arquivo nesse intervalo, o app bloqueia os saves e pergunta.
+- Para levar o resultado ao jogo, use **Baixar save** e envie o arquivo pelo RomM, com o jogo fechado em todos os aparelhos.
+- Rodar `--escrita` de novo faz outra cópia, com banco e histórico vazios. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
+- Fica de fora: romhacks, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
+
+## Atalho no Homepage
+
+Cole o conteúdo de [`homepage-services.yaml`](homepage-services.yaml) no `services.yaml` do Homepage.
 
 ## Cuidados
 

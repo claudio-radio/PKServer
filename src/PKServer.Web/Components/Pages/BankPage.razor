@@ -1,0 +1,64 @@
+@page "/banco"
+@inject IServiceProvider Services
+
+<PageTitle>Banco · PKServer</PageTitle>
+<h1>Banco</h1>
+@if (_bank is null)
+{
+    <p class="notice">A gravação está desligada neste app, então o banco também está.</p>
+    return;
+}
+<Done Id="@Feito" />
+@if (_unreadable > 0)
+{
+    <p class="notice">Não consegui ler @_unreadable Pokémon do banco. Os arquivos continuam guardados.</p>
+}
+@if (_mons.Count == 0)
+{
+    <p class="muted">Vazio. Abra um save, toque em um Pokémon e escolha Mover.</p>
+}
+else if (Varios)
+{
+    <form method="get" action="/mover">
+        <input type="hidden" name="de" value="@Mover.BankId" />
+        <p>Marque os Pokémon, até @Mover.MaxItems. <a href="/banco">Cancelar</a></p>
+        <MonGrid Mons="_mons" Slots="_mons.Count" Place="banco" Pick="mon => _entries[mon.Slot - 1].Id" />
+        <div class="bar"><button class="action">Escolher destino</button></div>
+    </form>
+}
+else
+{
+    <p class="tools"><span>@_mons.Count Pokémon</span><a href="/banco?varios=true">Mover vários</a></p>
+    <MonGrid Mons="_mons" Slots="_mons.Count" Place="banco">
+        <Action Context="mon">
+            <p class="muted from">Veio de @_entries[mon.Slot - 1].From</p>
+            <a class="action" href="/mover?de=@Mover.BankId&v=@_entries[mon.Slot - 1].Id">Mover para um jogo</a>
+        </Action>
+    </MonGrid>
+}
+
+@code {
+    [SupplyParameterFromQuery] private bool Varios { get; set; }
+    [SupplyParameterFromQuery] private string? Feito { get; set; }
+
+    private Bank? _bank;
+    private int _unreadable;
+    private List<BankEntry> _entries = [];
+    private List<MonView> _mons = [];
+
+    protected override void OnInitialized()
+    {
+        _bank = Services.GetService<Bank>();
+        if (_bank is null) return;
+        foreach (var entry in _bank.All())
+        {
+            if (_bank.View(entry) is not { } view)
+            {
+                _unreadable++;
+                continue;
+            }
+            _entries.Add(entry);
+            _mons.Add(view with { Slot = _entries.Count });
+        }
+    }
+}

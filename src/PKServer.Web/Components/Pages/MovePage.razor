@@ -1,0 +1,151 @@
+@page "/mover"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+
+<PageTitle>Mover · PKServer</PageTitle>
+@if (_problem is not null)
+{
+    <h1>Mover</h1>
+    <p class="notice">@_problem</p>
+    <p><a href="/">← Todos os saves</a></p>
+    return;
+}
+
+<p><a href="@_back">← Cancelar</a></p>
+<h1>Mover @_names</h1>
+<p>De: @_from</p>
+
+@if (Para is null)
+{
+    <h2>Para onde?</h2>
+    <ul class="saves">
+        @if (De != Mover.BankId)
+        {
+            <li><a href="@Link(Mover.BankId)"><strong>Banco</strong><span>Guardar fora dos jogos</span></a></li>
+        }
+        @foreach (var (entry, blocked) in _targets)
+        {
+            <li>
+                @if (blocked is null)
+                {
+                    <a href="@Link(entry.Id)">
+                        <strong>@Mover.LabelOf(entry)</strong>
+                        @if (entry.Id == De)
+                        {
+                            <span>Outra vaga deste mesmo save</span>
+                        }
+                        <Details Save="entry" />
+                    </a>
+                }
+                else
+                {
+                    <div><strong>@Mover.LabelOf(entry)</strong><span class="warn">@blocked</span></div>
+                }
+            </li>
+        }
+    </ul>
+}
+else if (Para != Mover.BankId && _start is null)
+{
+    <p>Para: @_to</p>
+    <p>Toque na vaga@(V.Length > 1 ? $" do primeiro. Os outros {V.Length - 1} vão para as vagas livres seguintes." : ".")</p>
+    @if (_view!.Party.Count < 6)
+    {
+        <h2>Equipe <small>@_view.Party.Count/6</small></h2>
+        <MonGrid Mons="_view.Party" Slots="6" Place="equipe" Free="slot => slot == _view.Party.Count + 1 ? Link(Para, new Place(Place.Party, slot - 1)) : null" />
+    }
+    <h2>Caixas</h2>
+    <BoxList Boxes="_view.Boxes" Page="@Link(Para)" Free="place => Link(Para, place)" />
+}
+else
+{
+    <dl class="summary">
+        <dt>Para</dt><dd>@_to</dd>
+        @if (_start is { } start)
+        {
+            <dt>Vaga</dt><dd>@(start.Box == Place.Party ? "Equipe, no fim" : $"{_view!.Boxes[start.Box].Name}, vaga {start.Slot + 1}{(V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
+        }
+    </dl>
+    <form method="post" action="/mover">
+        <AntiforgeryToken />
+        <input type="hidden" name="de" value="@De" />
+        <input type="hidden" name="h" value="@H" />
+        @foreach (var item in V)
+        {
+            <input type="hidden" name="v" value="@item" />
+        }
+        <input type="hidden" name="para" value="@Para" />
+        <input type="hidden" name="hp" value="@_targetHash" />
+        <input type="hidden" name="em" value="@Em" />
+        <button class="action">Mover</button>
+    </form>
+    <p class="muted">O app guarda um backup antes e você pode desfazer no Histórico.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? De { get; set; }
+    [SupplyParameterFromQuery] private string? H { get; set; }
+    [SupplyParameterFromQuery] private string[] V { get; set; } = [];
+    [SupplyParameterFromQuery] private string? Para { get; set; }
+    [SupplyParameterFromQuery] private string? Em { get; set; }
+
+    private string? _problem, _targetHash;
+    private string _names = "", _from = "", _to = "Banco", _back = "/";
+    private Place? _start;
+    private SaveView? _view;
+    private IReadOnlyList<(SaveEntry Entry, string? Blocked)> _targets = [];
+
+    private string Link(string target, Place? place = null) =>
+        $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}";
+
+    protected override void OnInitialized()
+    {
+        try { _problem = Load(); }
+        catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
+    }
+
+    private string? Load()
+    {
+        if (Services.GetService<Mover>() is not { } mover) return "A gravação está desligada neste app.";
+        if (V.Length == 0) return "Nenhum Pokémon foi escolhido.";
+        if (V.Length > Mover.MaxItems) return $"Escolha até {Mover.MaxItems} Pokémon por vez.";
+
+        List<string> names;
+        if (De == Mover.BankId)
+        {
+            var bank = Services.GetRequiredService<Bank>();
+            names = [.. V.Select(bank.Find).OfType<BankEntry>().Select(e => bank.View(e)?.Species ?? "?")];
+            (_from, _back) = ("Banco", "/banco");
+        }
+        else
+        {
+            if (De is null || Catalog.Find(De) is not { Description: not null } source) return "O save de origem não foi encontrado.";
+            var bytes = Catalog.Bytes(source);
+            if (Ledger.HashOf(bytes) != H) return "O save mudou desde que você abriu a página. Volte e escolha de novo.";
+            var places = V.Select(Place.Parse).ToList();
+            names = Catalog.Read(source, bytes, s => s.Snapshot.Slots.Where(x => x.Species is not null && places.Contains(new Place(x.Box, x.Slot)))
+                .Select(x => s.ReadEntity(x.Box, x.Slot).SpeciesName).ToList());
+            (_from, _back) = (Mover.LabelOf(source), $"/save/{De}");
+        }
+        if (names.Count != V.Length) return "Um dos Pokémon escolhidos não está mais lá. Volte e escolha de novo.";
+        _names = names.Count <= 3 ? string.Join(", ", names) : $"{names.Count} Pokémon";
+
+        if (Para is null)
+        {
+            // O próprio save primeiro; dos outros, só a versão mais nova de cada partida.
+            _targets = [.. Catalog.List().Groups.Select(g => g.Older.Append(g.Latest).FirstOrDefault(s => s.Id == De) ?? g.Latest)
+                .Where(s => s.Description is not null).OrderBy(s => s.Id != De).Select(s => (s, mover.WhyReadOnly(s)))];
+        }
+        else if (Para != Mover.BankId)
+        {
+            if (Catalog.Find(Para) is not { Description: not null } target) return "O save de destino não foi encontrado.";
+            var bytes = Catalog.Bytes(target);
+            _targetHash = Ledger.HashOf(bytes);
+            _view = Catalog.Read(target, bytes, SaveView.From);
+            _to = Mover.LabelOf(target);
+            _start = Place.Parse(Em);
+            if (_start is { } start && start.Box >= _view.Boxes.Count) return "Essa vaga não existe neste jogo.";
+        }
+        return null;
+    }
+}

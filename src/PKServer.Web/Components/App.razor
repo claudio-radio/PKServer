@@ -1,3 +1,4 @@
+@inject WriteMode Mode
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -9,11 +10,39 @@
     <HeadOutlet />
 </head>
 <body>
-    <header><a href="/">PKServer</a><span>somente leitura</span></header>
+    <header>
+        <a href="/">PKServer</a>
+        @if (Mode.On)
+        {
+            <a class="link" href="/banco">Banco</a>
+            <a class="link" href="/historico">Histórico</a>
+            <span>em cópia</span>
+        }
+        else
+        {
+            <span>somente leitura</span>
+        }
+    </header>
     <main>
-        <Router AppAssembly="typeof(App).Assembly">
-            <Found Context="route"><RouteView RouteData="route" /></Found>
-        </Router>
+        @if (Mode.Problem is { } problem)
+        {
+            <p class="notice">@problem</p>
+        }
+        @if (Refusal is not null)
+        {
+            <RefusalView Refusal="Refusal" />
+        }
+        else
+        {
+            <Router AppAssembly="typeof(App).Assembly">
+                <Found Context="route"><RouteView RouteData="route" /></Found>
+            </Router>
+        }
     </main>
 </body>
 </html>
+
+@code {
+    /// <summary>Preenchido quando um formulário foi recusado: a página mostra só o motivo.</summary>
+    [Parameter] public Refusal? Refusal { get; set; }
+}

@@ -1,0 +1,19 @@
+@inject IServiceProvider Services
+@if (_done is { } done)
+{
+    <form class="notice good" method="post" action="/desfazer">
+        <AntiforgeryToken />
+        <input type="hidden" name="id" value="@done.Id" />
+        <span>Feito. @done.Title</span>
+        <button class="action quiet">Desfazer</button>
+    </form>
+}
+
+@code {
+    [Parameter] public string? Id { get; set; }
+
+    private Operation? _done;
+
+    protected override void OnParametersSet() =>
+        _done = Id is null ? null : Services.GetService<Ledger>()?.History().FirstOrDefault(o => o.Id == Id && o.State == OperationState.Done);
+}

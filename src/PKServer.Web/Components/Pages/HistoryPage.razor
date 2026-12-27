@@ -1,0 +1,61 @@
+@page "/historico"
+@inject IServiceProvider Services
+
+<PageTitle>Histórico · PKServer</PageTitle>
+<h1>Histórico</h1>
+@if (_history is null)
+{
+    <p class="notice">A gravação está desligada neste app.</p>
+    return;
+}
+<p class="muted">Cada operação guarda uma cópia dos arquivos como estavam antes. Desfazer devolve todos juntos.</p>
+@if (_history.Count == 0)
+{
+    <p class="muted">Nada ainda.</p>
+}
+<ul class="saves">
+    @foreach (var operation in _history.Take(100))
+    {
+        <li>
+            <div>
+                <strong>@operation.Title</strong>
+                <small>@TimeZoneInfo.ConvertTimeFromUtc(operation.WhenUtc, TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm:ss")@Note(operation.State)</small>
+                @if (operation.State == OperationState.Conflict)
+                {
+                    <span class="warn">Uma queda ou outro programa interrompeu esta operação, e estes arquivos ficaram bloqueados: @string.Join(", ", operation.Files.Select(f => f.Label).Distinct()).</span>
+                    <form method="post" action="/aceitar">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="id" value="@operation.Id" />
+                        <button class="action quiet">Deixar como estão e desbloquear</button>
+                    </form>
+                }
+                @if (operation.State is OperationState.Done or OperationState.Conflict)
+                {
+                    <form method="post" action="/desfazer">
+                        <AntiforgeryToken />
+                        <input type="hidden" name="id" value="@operation.Id" />
+                        <button class="action quiet">@(operation.State == OperationState.Conflict ? "Voltar ao que era antes" : "Desfazer")</button>
+                    </form>
+                }
+            </div>
+        </li>
+    }
+</ul>
+@if (_history.Count > 100)
+{
+    <p class="muted">Mostrando as 100 mais recentes de @_history.Count.</p>
+}
+
+@code {
+    private IReadOnlyList<Operation>? _history;
+
+    protected override void OnInitialized() => _history = Services.GetService<Ledger>()?.History();
+
+    private static string Note(OperationState state) => state switch
+    {
+        OperationState.Cancelled => " · falhou, nada mudou",
+        OperationState.Dismissed => " · resolvida",
+        OperationState.Started => " · em andamento",
+        _ => "",
+    };
+}
