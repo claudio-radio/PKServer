@@ -73,7 +73,7 @@ internal static class ExtraChecks
             var place = new Place(0, 1);
             var options = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => Editor.Evolutions(s, place));
             check("evoluir: por troca", options is [{ SpeciesName: "Gengar", IsTrade: true }]);
-            editor.Evolve(lab.Id(Red), lab.Hash(Red), place, options[0].Id);
+            editor.Evolve(lab.Id(Red), lab.Hash(Red), place.ToString(), options[0].Id);
             check("evoluir: Haunter virou Gengar", lab.In(Red).Contains("c1.2:Gengar"));
             check("evoluir: Bulbasaur ainda não", lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => Editor.Evolutions(s, new Place(0, 0))).Count == 0);
 

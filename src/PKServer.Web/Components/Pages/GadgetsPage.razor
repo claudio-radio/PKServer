@@ -1,0 +1,35 @@
+@page "/save/{Id}/recursos"
+@inherits SaveToolBase
+@using PKForge.Domain
+
+<ToolHead Title="Recursos do jogo" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null && _gadgets.Count == 0)
+{
+    <p class="muted">Este jogo não tem.</p>
+}
+@foreach (var group in _gadgets.GroupBy(g => g.Gadget.Group))
+{
+    <h2>@group.Key</h2>
+    @foreach (var (gadget, now) in group)
+    {
+        <SaveForm Id="@Id" Hash="@Hash" Action="recurso" Button="Aplicar">
+            <input type="hidden" name="recurso" value="@gadget.Id" />
+            <p><strong>@gadget.Title</strong></p>
+            @if (now is { Length: > 0 }) { <p class="muted">Agora: <span>@now</span></p> }
+            @if (gadget.Risk is { } risk) { <p class="warn">@risk</p> }
+            @if (gadget.Max is { } max) { <input type="number" name="numero" min="0" max="@max" required aria-label="Valor" /> }
+        </SaveForm>
+    }
+}
+
+@code {
+    protected override bool NeedsWrite => true;
+
+    private List<(Gadget Gadget, string? Now)> _gadgets = [];
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        _gadgets = [.. Gadgets.All.Where(g => g.Fits(session)).Select(g => (g, g.Now?.Invoke(session)))];
+        return null;
+    }
+}

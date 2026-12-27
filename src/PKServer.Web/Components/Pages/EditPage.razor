@@ -1,100 +1,329 @@
-@page "/save/{Id}/editar"
-@inherits SaveToolBase
+@page "/editar"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
 @using PKForge.Domain
 @using PKForge.Engine
 @using PKHeX.Core
 
-<ToolHead Title="@(_mon is null ? "Editar" : $"Editar {_mon.SpeciesName}")" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
-@if (Problem is null && _mon is { } mon)
+<PageTitle>Editar · PKServer</PageTitle>
+<p><a href="@_back">← Voltar</a></p>
+<Done Id="@Feito" />
+@if (_problem is not null)
 {
-    @if (_legality is { Valid: false } report)
+    <h1>Editar</h1>
+    <p class="notice">@_problem</p>
+    return;
+}
+@{ var mon = _mon!; }
+<h1>@if (_view!.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@mon.SpeciesName</span> <small>Nv. @mon.Level</small></h1>
+<p class="muted">@_from</p>
+@if (_view.Egg)
+{
+    <p>É um ovo. O app só edita depois de chocar.</p>
+    @Quick("chocar", "Chocar agora")
+    return;
+}
+@if (_legality is { Valid: false } report)
+{
+    <p class="notice"><span>Este Pokémon já não passa na análise de legalidade.</span> @string.Join(" ", report.Lines.Take(3))
+        @if (De != Mover.BankId) { <a href="/save/@De/legalizar?v=@V">Tornar legal</a> }</p>
+    @if (De == Mover.BankId)
     {
-        <p class="notice">Este Pokémon já não passa na análise de legalidade: @string.Join(" ", report.Lines.Take(3)) <a href="/save/@Id/legalizar?v=@V">Tornar legal</a></p>
+        @Quick("legalizar", "Tornar legal")
     }
-    @if (_evolutions.Count > 0)
-    {
-        <h2>Evoluir</h2>
-        @foreach (var option in _evolutions)
-        {
-            <SaveForm Id="@Id" Hash="@Hash" Action="evoluir" Button="@($"Evoluir para {option.SpeciesName}")">
-                <input type="hidden" name="v" value="@V" />
-                <input type="hidden" name="opcao" value="@option.Id" />
-                <p class="muted">@(option.IsTrade ? "No jogo, só evolui por troca." : "O jogo já faria esta evolução.")@(option.ConsumedItem is { } used ? $" Gasta {used}." : "")</p>
-            </SaveForm>
-        }
-    }
-    <h2>Dados</h2>
-    <SaveForm Id="@Id" Hash="@Hash" Action="editar">
-        <input type="hidden" name="v" value="@V" />
-        <label class="field"><span>Apelido</span><input type="text" name="apelido" maxlength="10" value="@mon.Nickname" required autocomplete="off" /></label>
-        <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@mon.Level" required /></label>
-        <label class="field"><span>Amizade</span><input type="number" name="amizade" min="0" max="255" value="@mon.Friendship" required /></label>
-        <label class="field"><span>Item</span>
-            <select name="item">
-                <option value="0">nenhum</option>
-                @foreach (var (id, name) in _items)
-                {
-                    <option value="@id" selected="@(id == mon.HeldItem)">@name</option>
-                }
-            </select>
-        </label>
-        @for (var i = 0; i < 4; i++)
-        {
-            var known = Moves(mon)[i];
-            <label class="field"><span>Golpe @(i + 1)</span>
-                <select name="golpe">
-                    <option value="0">nenhum</option>
-                    @foreach (var (id, name) in _moves)
-                    {
-                        <option value="@id" selected="@(id == known)">@name</option>
-                    }
-                </select>
-            </label>
-        }
-        <fieldset><legend>IVs, de 0 a 31</legend>@Six("iv", mon.IVs, 31)</fieldset>
-        <fieldset><legend>EVs, soma até @Editor.MaxEvTotal</legend>@Six("ev", mon.EVs, 255)</fieldset>
-        <label class="check"><input type="checkbox" name="ilegal" value="true" /> Gravar mesmo se ele deixar de ser legal</label>
-    </SaveForm>
-    <p class="muted">No GBA e em parte no DS, natureza, shiny e sexo vêm do mesmo número interno. O app não mexe nele.</p>
 }
 
+<form method="get" action="/editar" class="panel">
+    <input type="hidden" name="de" value="@De" /><input type="hidden" name="v" value="@V" />
+    <label class="field"><span>Espécie</span>
+        <select name="especie">
+            @foreach (var (id, name) in _species)
+            {
+                <option value="@id" selected="@(id == _target)">@name</option>
+            }
+        </select>
+    </label>
+    <button class="action quiet">Trocar espécie</button>
+    <p class="muted">Mostra as habilidades e os golpes da espécie nova. Só muda de verdade em Gravar.</p>
+</form>
+
+<form method="post" action="/pokemon/editar" class="panel">
+    @Common()
+    <input type="hidden" name="especie" value="@_target" />
+    @if (_target != mon.Species)
+    {
+        <p class="notice"><span>Vai virar</span> <strong>@Collection.SpeciesName(_target)</strong></p>
+    }
+    <label class="field"><span>Apelido</span><input type="text" name="apelido" maxlength="12" value="@mon.Nickname" required autocomplete="off" /></label>
+    <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@mon.Level" required /></label>
+    @if (_forms.Count > 1)
+    {
+        <label class="field"><span>Forma</span><select name="forma">
+            @foreach (var form in _forms) { <option value="@form.Form" selected="@(form.Form == mon.Form)">@form.Name</option> }
+        </select></label>
+    }
+    <label class="field"><span>Natureza</span><select name="natureza">
+        @for (var n = 0; n < 25; n++) { <option value="@n" selected="@(n == mon.Nature)">@NatureLabel(n)</option> }
+    </select></label>
+    @if (_abilities.Count > 0)
+    {
+        <label class="field"><span>Habilidade</span><select name="habilidade">
+            @foreach (var (id, name) in _abilities) { <option value="@id" selected="@(id == mon.Ability)">@name</option> }
+        </select></label>
+    }
+    <label class="field"><span>Item</span><select name="item">
+        <option value="0">nenhum</option>
+        @foreach (var (id, name) in _items) { <option value="@id" selected="@(id == mon.HeldItem)">@name</option> }
+    </select></label>
+
+    <h2>Golpes</h2>
+    @for (var i = 0; i < 4; i++)
+    {
+        var known = Moves(mon)[i];
+        var ups = _details?.Moves.ElementAtOrDefault(i)?.PPUps ?? 0;
+        <div class="move">
+            <select name="golpe" aria-label="Golpe">
+                <option value="0">@(known == 0 && mon.MoveNames?.ElementAtOrDefault(i) is { Length: > 0 } own ? own : "nenhum")</option>
+                @if (_learned.Count > 0)
+                {
+                    <optgroup label="Aprende por nível">
+                        @foreach (var move in _learned) { <option value="@move.Id" selected="@(move.Id == known)">@move.Name (@move.Level)</option> }
+                    </optgroup>
+                }
+                <optgroup label="Outros que o jogo tem">
+                    @foreach (var (id, name) in _moves) { <option value="@id" selected="@(id == known)">@name</option> }
+                </optgroup>
+            </select>
+            @if (_details is not null)
+            {
+                <select name="ppup" aria-label="PP Up">
+                    @for (var up = 0; up <= 3; up++) { <option value="@up" selected="@(up == ups)">PP +@up</option> }
+                </select>
+            }
+        </div>
+    }
+    <fieldset><legend>IVs, de 0 a @_caps!.IvMax</legend>@Six("iv", mon.IVs, _caps.IvMax)</fieldset>
+    <fieldset><legend>EVs, soma até @Editor.MaxEvTotal</legend>@Six("ev", mon.EVs, _caps.EvMax)</fieldset>
+
+    <label class="field"><span>Shiny</span><select name="cor"><option value="0">não</option><option value="1" selected="@mon.IsShiny">sim</option></select></label>
+    @if (mon.Gender is 0 or 1)
+    {
+        <label class="field"><span>Sexo</span><select name="sexo"><option value="0">macho</option><option value="1" selected="@(mon.Gender == 1)">fêmea</option></select></label>
+    }
+    <label class="field"><span>Amizade</span><input type="number" name="amizade" min="0" max="255" value="@mon.Friendship" required /></label>
+    <label class="field"><span>Bola</span><select name="bola">
+        @foreach (var (id, name) in _balls) { <option value="@id" selected="@(id == mon.Ball)">@name</option> }
+    </select></label>
+    @if (_virus is { Supported: true })
+    {
+        <label class="field"><span>Pokérus</span><select name="pokerus">
+            <option value="Susceptible" selected="@(_virus.Status == PokerusStatus.Susceptible)">nunca teve</option>
+            <option value="Infectious" selected="@(_virus.Status == PokerusStatus.Infectious)">infectado</option>
+            <option value="Cured" selected="@(_virus.Status == PokerusStatus.Cured)">curado</option>
+        </select></label>
+    }
+    <label class="field"><span>Treinador</span><input type="text" name="treinador" maxlength="7" value="@mon.OriginalTrainer" required autocomplete="off" /></label>
+
+    @if (_met is { } met)
+    {
+        <details class="older"><summary>Origem</summary>
+            <div class="stack">
+            <input type="hidden" name="temOrigem" value="1" />
+            <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@met.TID" required /></label>
+            <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@met.SID" required /></label>
+            <label class="field"><span>Jogo</span>@Choice("versao", _versions, met.Version, met.VersionName)</label>
+            <label class="field"><span>Idioma</span>@Choice("idioma", _languages, met.Language, met.LanguageName)</label>
+            <label class="field"><span>Lugar</span>@Choice("local", _places, met.MetLocation, met.MetLocationName)</label>
+            <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@met.MetLevel" required /></label>
+            @if (met.SupportsMetDate)
+            {
+                <label class="field"><span>Data</span><input type="date" name="data" value="@met.MetDate" /></label>
+            }
+            <label class="check"><input type="checkbox" name="fateful" value="true" checked="@met.Fateful" /> Encontro de evento</label>
+            </div>
+        </details>
+    }
+    @if (_looks is { ContestStats.Count: 6 } looks)
+    {
+        <details class="older"><summary>Concursos</summary>
+            <div class="six">
+                @for (var i = 0; i < 6; i++) { <label><span>@ContestNames[i]</span><input type="number" name="concurso" min="0" max="255" value="@looks.ContestStats[i]" required /></label> }
+            </div>
+            <div class="six">
+                @foreach (var mark in looks.Markings) { <label><span>@mark.Name</span><input type="number" name="marca" min="0" max="@mark.MaxValue" value="@mark.Value" required /></label> }
+            </div>
+        </details>
+    }
+    @if (_ribbons.Count > 0)
+    {
+        <details class="older"><summary>Fitas</summary>
+            <input type="hidden" name="temFitas" value="1" />
+            @foreach (var ribbon in _ribbons)
+            {
+                <label class="check"><input type="checkbox" name="fita" value="@ribbon.Id=@(ribbon.Value > 0 ? ribbon.Value : ribbon.MaxValue)" checked="@(ribbon.Value > 0)" disabled="@ribbon.IsReadOnly" /> @ribbon.Name</label>
+            }
+        </details>
+    }
+    @if (_legality is { Valid: true })
+    {
+        <label class="check"><input type="checkbox" name="ilegal" value="true" /> Gravar mesmo se ele deixar de ser legal</label>
+    }
+    <button class="action">Gravar</button>
+</form>
+
+<h2>Um toque</h2>
+<div class="pair">
+    @Quick("iv-max", "IVs no máximo")
+    @Quick("ev-zero", "Zerar EVs")
+    @Quick("pp", "PP no máximo")
+    @Quick("curar", "Curar")
+    @if (_ribbons.Count > 0) { @Quick("fitas", "Fitas possíveis") }
+    @if (_canEgg) { @Quick("ovo", "Virar ovo") }
+</div>
+@if (_evolutions.Count > 0)
+{
+    <h2>Evoluir</h2>
+    @foreach (var option in _evolutions)
+    {
+        <form method="post" action="/pokemon/evoluir" class="panel">
+            @Common()
+            <input type="hidden" name="opcao" value="@option.Id" />
+            <p class="muted">@(option.IsTrade ? "No jogo, só evolui por troca." : "O jogo já faria esta evolução.")</p>
+            @if (option.ConsumedItem is { } used) { <p class="muted">Gasta <span>@used</span></p> }
+            <button class="action quiet">Evoluir para <span>@option.SpeciesName</span></button>
+        </form>
+    }
+}
+<p class="muted">Número interno (PID): @_pid. No GBA, natureza, shiny e sexo saem dele; ao mudar um, o app sorteia outro número que mantém os demais.</p>
+
 @code {
+    [SupplyParameterFromQuery] private string? De { get; set; }
     [SupplyParameterFromQuery] private string? V { get; set; }
+    [SupplyParameterFromQuery] private int? Especie { get; set; }
+    [SupplyParameterFromQuery] private string? Feito { get; set; }
 
-    protected override bool NeedsWrite => true;
+    private static readonly string[] StatNames = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"], ContestNames = ["Cool", "Beauty", "Cute", "Smart", "Tough", "Sheen"];
 
-    private static readonly string[] StatNames = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
-
+    private string? _problem;
+    private string _back = "/", _from = "", _hash = "", _pid = "";
     private EntityDetail? _mon;
+    private MonView? _view;
+    private int _target;
     private LegalityReport? _legality;
     private IReadOnlyList<EvolutionOption> _evolutions = [];
-    private List<(int Id, string Name)> _items = [], _moves = [];
+    private List<(int Id, string Name)> _items = [], _moves = [], _species = [], _abilities = [], _balls = [];
+    private List<AdaptMove> _learned = [];
+    private IReadOnlyList<FormChoice> _forms = [];
+    private IReadOnlyList<NamedChoice> _versions = [], _languages = [], _places = [];
+    private MoveDetails? _details;
+    private MetInfo? _met;
+    private PokerusInfo? _virus;
+    private CosmeticInfo? _looks;
+    private IReadOnlyList<RibbonEntry> _ribbons = [];
+    private TrainingCaps? _caps;
+    private bool _canEgg;
 
     private static int[] Moves(EntityDetail mon) => [mon.Move1, mon.Move2, mon.Move3, mon.Move4];
 
+    // Qual atributo sobe e qual desce, na ordem do jogo.
+    private static string NatureLabel(int nature)
+    {
+        string[] order = ["Atk", "Def", "Spe", "SpA", "SpD"];
+        var name = GameInfo.GetStrings("en").natures[nature];
+        return nature / 5 == nature % 5 ? name : $"{name} +{order[nature / 5]} −{order[nature % 5]}";
+    }
+
+    private RenderFragment Common() => @<text><AntiforgeryToken /><input type="hidden" name="de" value="@De" /><input type="hidden" name="h" value="@_hash" /><input type="hidden" name="v" value="@V" /></text>;
+
+    private RenderFragment Quick(string action, string label) => @<form method="post" action="/pokemon/@action">@Common()<input type="hidden" name="ilegal" value="true" /><button class="action quiet">@label</button></form>;
+
     private static RenderFragment Six(string name, IReadOnlyList<int> values, int max) => @<div class="six">
-        @for (var i = 0; i < 6; i++)
-        {
-            <label><span>@StatNames[i]</span><input type="number" name="@name" min="0" max="@max" value="@values[i]" required /></label>
-        }
+        @for (var i = 0; i < 6; i++) { <label><span>@StatNames[i]</span><input type="number" name="@name" min="0" max="@max" value="@values[i]" required /></label> }
     </div>;
 
-    protected override string? Load(ISaveEngineSession session)
+    private static RenderFragment Choice(string name, IReadOnlyList<NamedChoice> choices, int now, string nowName) => @<select name="@name">
+        @if (choices.All(c => c.Id != now)) { <option value="@now" selected>@nowName</option> }
+        @foreach (var choice in choices) { <option value="@choice.Id" selected="@(choice.Id == now)">@choice.Name</option> }
+    </select>;
+
+    protected override void OnInitialized()
     {
-        if (Place.Parse(V) is not { } place || session.Snapshot.Slots.FirstOrDefault(s => s.Box == place.Box && s.Slot == place.Slot) is not { Species: not null } slot)
-            return "Esta vaga está vazia.";
-        if (!slot.IsLegal) return "Os dados deste Pokémon estão inconsistentes. O app não mexe nele.";
-        if (slot.IsEgg) return "O app não edita ovos.";
-        var mon = session.ReadEntity(place.Box, place.Slot);
-        var names = session.GetHeldItemNames();
-        _items = [.. new MonInfoService().GetHeldItems(session).Where(i => i < names.Count && !Editor.IsMail(session, i) || i == mon.HeldItem).Select(i => (i, names[i])).OrderBy(i => i.Item2, StringComparer.Ordinal)];
-        // Um item que a lista não traz ainda precisa aparecer, ou gravar o formulário o tiraria.
-        if (mon.HeldItem != 0 && _items.All(i => i.Id != mon.HeldItem)) _items.Insert(0, (mon.HeldItem, mon.HeldItem < names.Count ? names[mon.HeldItem] : $"nº {mon.HeldItem}"));
-        var moves = GameInfo.GetStrings("en").movelist;
-        _moves = [.. Enumerable.Range(1, moves.Length - 1).Where(session.StoresMove).Select(m => (m, moves[m])).OrderBy(m => m.Item2, StringComparer.Ordinal)];
-        _evolutions = Editor.Evolutions(session, place);
-        _legality = new LegalityService().Analyze(session, place.Box, place.Slot);
+        try
+        {
+            var mover = Services.GetService<Mover>() ?? throw new RefusedException("A gravação está desligada neste app.");
+            if (De == Mover.BankId)
+            {
+                var entry = Services.GetRequiredService<Bank>().Find(V ?? "") ?? throw new RefusedException("Este Pokémon não está mais no banco.");
+                (_hash, _from, _back) = (Ledger.HashOf(entry.Data)!, "Banco", $"/banco?caixa={entry.Box + 1}");
+                mover.Alone(entry, session => Load(session, new(0, 0)));
+            }
+            else
+            {
+                if (Catalog.Find(De ?? "") is not { Description: not null } save) throw new RefusedException("Este save não foi encontrado.");
+                _back = $"/save/{De}";
+                if (mover.WhyReadOnly(save) is { } why) throw new RefusedException(why);
+                var bytes = Catalog.Bytes(save);
+                (_hash, _from) = (Ledger.HashOf(bytes)!, Mover.LabelOf(save));
+                Catalog.Read(save, bytes, session => Load(session, Place.Parse(V) ?? throw new RefusedException("Vaga inválida.")));
+            }
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception error)
+        {
+            Services.GetRequiredService<ILogger<EditPage>>().LogWarning(error, "Falha ao abrir um Pokémon");
+            _problem = "Não consegui ler este Pokémon agora.";
+        }
+    }
+
+    private bool Load(ISaveEngineSession session, Place place)
+    {
+        var (box, slot) = place;
+        var mon = Editor.Occupied(session, place);
+        _view = SaveView.Mon(session, session.Snapshot.Slots.First(s => s.Box == box && s.Slot == slot));
         _mon = mon;
-        return null;
+        if (_view.Egg) return true;
+        var text = GameInfo.GetStrings("en");
+        var original = Mover.IsOriginal(session);
+        _species = [.. Enumerable.Range(1, original ? session.MaxSpeciesId : Collection.FullDexSize).Where(s => Mover.Exists(session, s)).Select(s => (s, Collection.SpeciesName(s))).OrderBy(s => s.Item2, StringComparer.Ordinal)];
+        if (_species.All(s => s.Id != mon.Species)) _species.Insert(0, (mon.Species, mon.SpeciesName));
+        _target = Especie is { } wanted && _species.Any(s => s.Id == wanted) ? wanted : mon.Species;
+
+        var names = session.GetHeldItemNames();
+        var held = session is SaveEngineSession ? new MonInfoService().GetHeldItems(session) : [.. Enumerable.Range(1, Math.Max(0, names.Count - 1))];
+        _items = [.. held.Where(i => i < names.Count && names[i].Length > 0 && !names[i].StartsWith('?') && !Editor.IsMail(session, i)).Select(i => (i, names[i])).OrderBy(i => i.Item2, StringComparer.Ordinal)];
+        // Um item que a lista não traz ainda precisa aparecer, ou gravar o formulário o tiraria.
+        if (mon.HeldItem != 0 && _items.All(i => i.Id != mon.HeldItem)) _items.Insert(0, (mon.HeldItem, _view.Item ?? $"nº {mon.HeldItem}"));
+
+        _learned = Mover.Learned(session, _target, 100);
+        _moves = [.. Enumerable.Range(1, text.movelist.Length - 1).Where(m => session.StoresMove(m) && text.movelist[m].Length > 0 && _learned.All(l => l.Id != m)).Select(m => (m, text.movelist[m])).OrderBy(m => m.Item2, StringComparer.Ordinal)];
+        _abilities = [.. session.GetAbilityChoices(_target, _target == mon.Species ? mon.Form : 0).Where(a => a > 0).Distinct().Select(a => (a, text.abilitylist.ElementAtOrDefault(a) ?? $"nº {a}"))];
+        // Uma habilidade só da romhack não está na lista: sem escolha, ela fica como está.
+        if (_target == mon.Species && _abilities.All(a => a.Id != mon.Ability)) _abilities = mon.AbilityName is null && mon.Ability > 0 ? [(mon.Ability, _view.Ability), .. _abilities] : [];
+        _balls = [.. Enumerable.Range(1, session.Generation switch { 3 when original => 12, 4 => 24, 5 => 25, _ => 26 }).Where(b => b < text.balllist.Length).Select(b => (b, text.balllist[b]))];
+        if (_balls.All(b => b.Id != mon.Ball)) _balls.Insert(0, (mon.Ball, $"nº {mon.Ball}"));
+
+        if (_target == mon.Species && MonFieldService.IsSupported(session)) _forms = [.. MonFieldService.GetForm(session, box, slot)?.Choices.Where(f => f.InGame || f.Form == mon.Form) ?? []];
+        _caps = session.GetTrainingCaps();
+        _details = Try(() => session.GetMoveDetails(box, slot));
+        _virus = Try(() => session.GetPokerus(box, slot));
+        _met = Try(() => session.GetMetInfo(box, slot));
+        if (_met is not null) (_versions, _languages, _places) = (session.GetVersionChoices(), session.GetLanguageChoices(box, slot), session.GetLocationChoices(box, slot, false));
+        _looks = original ? Try(() => session.GetCosmetics(box, slot)) : null;
+        _ribbons = Try(() => session.GetRibbons(box, slot)) ?? [];
+        _pid = session.GetRngInfo(box, slot).Pid.ToString("X8");
+        if (session is SaveEngineSession)
+        {
+            _evolutions = Editor.Evolutions(session, place);
+            _legality = new LegalityService().Analyze(session, box, slot);
+            _canEgg = De != Mover.BankId && EggService.IsSupported(session) && EggService.Get(session, box, slot).MakeEggRefusal is null;
+        }
+        return true;
+    }
+
+    /// <summary>Cada romhack guarda um conjunto diferente de campos: o que ela não tem some da tela.</summary>
+    private static T? Try<T>(Func<T> read) where T : class
+    {
+        try { return read(); }
+        catch (Exception) { return null; }
     }
 }

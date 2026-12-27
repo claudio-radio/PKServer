@@ -9,7 +9,7 @@ Com `--escrita`, também move, copia e adapta Pokémon entre jogos e um banco pr
 ## Instalar
 
 ```bash
-git clone -b banco-e-adaptacao https://github.com/claudio-radio/PKServer.git
+git clone -b editor-e-idiomas https://github.com/claudio-radio/PKServer.git
 bash PKServer/deploy/instalar.sh
 ```
 
@@ -32,6 +32,17 @@ bash PKServer/deploy/instalar.sh --escrita
 - Para levar o resultado ao jogo, use **Baixar save** e envie o arquivo pelo RomM, com o jogo fechado em todos os aparelhos.
 - Rodar `--escrita` de novo faz outra cópia, com histórico vazio. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
 - Fica de fora: romhacks que o PKForge não conhece, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
+
+Em português, inglês e espanhol: escolha no topo da página. Sem escolha, vale o idioma do navegador.
+Os nomes de Pokémon, golpes e itens ficam em inglês, exceto em espanhol. As explicações que vêm do motor continuam em inglês.
+
+## Editar e criar
+
+- **Editar**, no detalhe de qualquer Pokémon: espécie, forma, apelido, nível, natureza, habilidade, item, golpes, PP, IVs, EVs, shiny, sexo, amizade, bola, Pokérus e treinador. Nos jogos originais e no Boundless Black 2, também origem; nos originais, concursos e fitas.
+- Vale nos jogos originais, no banco e nas romhacks que o PKForge conhece. O app relê o Pokémon depois e recusa se o jogo não guardou o que você pediu.
+- **Marcar vários** muda até 30 de uma vez: curar, IVs, EVs, PP, amizade, shiny, nível, natureza, tornar legal ou apagar.
+- **Criar Pokémon** em uma vaga vazia, por espécie e nível ou colando um time do Showdown.
+- Por jogo: treinador e insígnias, Pokédex, presentes oficiais de evento (DS), sinais da história, papel de parede, banco de itens, análise da equipe em batalha e recursos dos jogos de DS.
 
 ## Banco
 
@@ -64,7 +75,7 @@ Você escolhe nível, golpes, habilidade e se volta a uma forma anterior. **Reco
 - Entre duas romhacks do mesmo motor, o Pokémon passa inteiro, mas cada uma pode numerar espécies, golpes e itens novos do seu jeito.
 - De uma romhack para um jogo original, o Pokémon é convertido. Golpes que a geração 3 não tem viram golpes que ele aprende por nível, e o app mostra tudo antes.
 - De um jogo original para as romhacks da família do Seaglass, ele entra pela adaptação.
-- Edição, mochila e legalidade valem só para os jogos originais.
+- Mochila, legalidade, eventos e recursos valem só para os jogos originais.
 
 ## Atalho no Homepage
 

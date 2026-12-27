@@ -1,0 +1,46 @@
+@page "/save/{Id}/presentes"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Presentes de evento" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <p>São as distribuições oficiais antigas que este jogo aceita. O Pokémon vai para a primeira vaga livre das caixas.</p>
+    <form method="get" class="panel">
+        <label class="field"><span>Procurar</span><input type="search" name="q" value="@Q" placeholder="Mew" /></label>
+        <button class="action quiet">Procurar</button>
+    </form>
+    <p class="muted">@_found encontrados</p>
+    @foreach (var gift in _gifts)
+    {
+        <SaveForm Id="@Id" Hash="@Hash" Action="presente" Button="Receber">
+            <input type="hidden" name="presente" value="@gift.Id" />
+            <p>@if (gift.Species > 0 && Icons.Of(gift.Species) is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@gift.Title</strong></p>
+            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @(gift.Shiny ? "★" : "") @gift.Year</p>
+            @if (gift.Details is { } details)
+            {
+                <p class="muted">@string.Join(", ", details.Moves.Concat(details.Items.Select(i => $"{i.Name} × {i.Quantity}")))</p>
+            }
+        </SaveForm>
+    }
+}
+
+@code {
+    private const int Shown = 30;
+
+    [SupplyParameterFromQuery] private string? Q { get; set; }
+
+    protected override bool NeedsWrite => true;
+
+    private List<EventGift> _gifts = [];
+    private int _found;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        var found = new EventDatabaseService().GetGifts(session).Where(g => string.IsNullOrWhiteSpace(Q) || g.Title.Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase)
+            || g.Species > 0 && Collection.SpeciesName(g.Species).Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        (_found, _gifts) = (found.Count, [.. found.Take(Shown)]);
+        return null;
+    }
+}

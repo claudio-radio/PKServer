@@ -35,6 +35,16 @@ public sealed class Bank(Ledger ledger, SaveCatalog catalog)
 
     public static byte[] Serialize(IReadOnlyList<string> names) => JsonSerializer.SerializeToUtf8Bytes(names);
 
+    public const string ItemsPath = "itens.json";
+
+    public ItemBank Items()
+    {
+        try { return ledger.Current(Area.Bank, ItemsPath) is { } json ? JsonSerializer.Deserialize<ItemBank>(json) ?? ItemBank.Empty : ItemBank.Empty; }
+        catch (JsonException) { throw new RefusedException("O arquivo do banco de itens está ilegível. O app não mexe nele."); }
+    }
+
+    public static byte[] Serialize(ItemBank items) => JsonSerializer.SerializeToUtf8Bytes(items);
+
     /// <summary>As caixas para mostrar e, por vaga, o Pokémon guardado nela.</summary>
     public (IReadOnlyList<BoxView> Boxes, IReadOnlyDictionary<Place, BankEntry> At, int Unreadable) Layout()
     {
@@ -82,10 +92,12 @@ public sealed class Bank(Ledger ledger, SaveCatalog catalog)
     /// <summary>O Pokémon para mostrar; null se os bytes não puderem ser lidos.</summary>
     public MonView? View(BankEntry entry)
     {
-        if (_views.TryGetValue(entry.Id, out var known)) return known;
+        // Um Pokémon editado mantém o id: a chave é o conteúdo.
+        var key = Ledger.HashOf(entry.Data)! + entry.Format;
+        if (_views.TryGetValue(key, out var known)) return known;
         try
         {
-            return _views[entry.Id] = catalog.WithEngine(engine =>
+            return _views[key] = catalog.WithEngine(engine =>
             {
                 using var session = engine.OpenEntitySession(entry.Data, null, entry.Format) ?? throw new InvalidDataException();
                 return SaveView.Mon(session, session.Snapshot.Slots.First(s => s is { Box: 0, Slot: 0 }));

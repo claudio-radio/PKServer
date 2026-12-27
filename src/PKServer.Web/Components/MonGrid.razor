@@ -31,6 +31,10 @@
         {
             <a class="cell free" href="@link" aria-label="Vaga @slot">+</a>
         }
+        else if (Pick is null && Free is null && Empty?.Invoke(slot) is { } create)
+        {
+            <a class="cell free new" href="@create" aria-label="Criar Pokémon na vaga @slot"></a>
+        }
         else
         {
             <div class="cell free"></div>
@@ -50,7 +54,7 @@ foreach (var mon in Mons)
             @(mon.Egg ? $"Ovo ({mon.Species})" : mon.Species)
             @if (mon.Nickname is { } nick && !mon.Egg)
             {
-                <small>@nick</small>
+                <small translate="no">@nick</small>
             }
             <small>Nv. @mon.Level</small>
             @if (mon.Shiny)
@@ -67,7 +71,7 @@ foreach (var mon in Mons)
             <dt>Item</dt><dd>@(mon.Item ?? "nenhum")</dd>
             <dt>Natureza</dt><dd>@mon.Nature</dd>
             <dt>Habilidade</dt><dd>@mon.Ability</dd>
-            <dt>Treinador</dt><dd>@mon.Trainer</dd>
+            <dt>Treinador</dt><dd translate="no">@mon.Trainer</dd>
             <dt>IVs</dt><dd>@Stats(mon.IVs)</dd>
             <dt>EVs</dt><dd>@Stats(mon.EVs)</dd>
             <dt>Vaga</dt><dd>@mon.Slot</dd>
@@ -93,6 +97,9 @@ foreach (var mon in Mons)
 
     /// <summary>Troca o detalhe por links nas vagas livres.</summary>
     [Parameter] public Func<int, string?>? Free { get; set; }
+
+    /// <summary>Um link nas vagas vazias, para criar um Pokémon ali.</summary>
+    [Parameter] public Func<int, string>? Empty { get; set; }
 
     /// <summary>Com <see cref="Free"/>, links também nas vagas ocupadas, para trocar.</summary>
     [Parameter] public Func<int, string?>? Swap { get; set; }

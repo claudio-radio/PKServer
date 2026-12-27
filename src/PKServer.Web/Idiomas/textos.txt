@@ -1,0 +1,674 @@
+# português ¦ English ¦ español. {0}, {1}… são os trechos que mudam.
+Normal ¦ Normal ¦ Normal
+Lutador ¦ Fighting ¦ Lucha
+Voador ¦ Flying ¦ Volador
+Venenoso ¦ Poison ¦ Veneno
+Terrestre ¦ Ground ¦ Tierra
+Pedra ¦ Rock ¦ Roca
+Inseto ¦ Bug ¦ Bicho
+Fantasma ¦ Ghost ¦ Fantasma
+Aço ¦ Steel ¦ Acero
+Fogo ¦ Fire ¦ Fuego
+Água ¦ Water ¦ Agua
+Planta ¦ Grass ¦ Planta
+Elétrico ¦ Electric ¦ Eléctrico
+Psíquico ¦ Psychic ¦ Psíquico
+Gelo ¦ Ice ¦ Hielo
+Dragão ¦ Dragon ¦ Dragón
+Sombrio ¦ Dark ¦ Siniestro
+Fada ¦ Fairy ¦ Hada
+# Topo
+Busca ¦ Search ¦ Buscar
+Histórico ¦ History ¦ Historial
+em cópia ¦ on a copy ¦ en una copia
+somente leitura ¦ read-only ¦ solo lectura
+Idioma ¦ Language ¦ Idioma
+{0} · PKServer ¦ {0} · PKServer ¦ {0} · PKServer
+# Comuns
+Banco ¦ Bank ¦ Banco
+Equipe ¦ Party ¦ Equipo
+Caixas ¦ Boxes ¦ Cajas
+Caixa ¦ Box ¦ Caja
+Caixa {0} ¦ Box {0} ¦ Caja {0}
+Desfazer ¦ Undo ¦ Deshacer
+Cancelar ¦ Cancel ¦ Cancelar
+← Cancelar ¦ ← Cancel ¦ ← Cancelar
+← Voltar ¦ ← Back ¦ ← Volver
+← Voltar ao save ¦ ← Back to the save ¦ ← Volver a la partida
+← Todos os saves ¦ ← All saves ¦ ← Todas las partidas
+← Pokédex ¦ ← Pokédex ¦ ← Pokédex
+Fechar ¦ Close ¦ Cerrar
+Gravar ¦ Save ¦ Guardar
+Aplicar ¦ Apply ¦ Aplicar
+Apagar ¦ Delete ¦ Borrar
+Editar ¦ Edit ¦ Editar
+Mover ¦ Move ¦ Mover
+Copiar ¦ Copy ¦ Copiar
+Trocar ¦ Swap ¦ Intercambiar
+Criar ¦ Create ¦ Crear
+Procurar ¦ Search ¦ Buscar
+Ovo ¦ Egg ¦ Huevo
+Ovo ({0}) ¦ Egg ({0}) ¦ Huevo ({0})
+Erro ¦ Error ¦ Error
+Aviso ¦ Warning ¦ Aviso
+nenhum ¦ none ¦ ninguno
+sim ¦ yes ¦ sí
+não ¦ no ¦ no
+Vazio ¦ Empty ¦ Vacío
+Nada ainda. ¦ Nothing yet. ¦ Nada todavía.
+Nv. {0} ¦ Lv. {0} ¦ Nv. {0}
+nº {0} ¦ no. {0} ¦ n.º {0}
+{0} (Nv. {1}) ¦ {0} (Lv. {1}) ¦ {0} (Nv. {1})
+{0}, Nv. {1} ¦ {0}, Lv. {1} ¦ {0}, Nv. {1}
+{0}, Nv. {1} ({2}) ¦ {0}, Lv. {1} ({2}) ¦ {0}, Nv. {1} ({2})
+{0} → {1}, Nv. {2} ¦ {0} → {1}, Lv. {2} ¦ {0} → {1}, Nv. {2}
+{0}, vaga {1} ¦ {0}, slot {1} ¦ {0}, hueco {1}
+{0} e mais {1} ¦ {0} and {1} more ¦ {0} y {1} más
+E mais {0}. ¦ And {0} more. ¦ Y {0} más.
+{0} Pokémon ¦ {0} Pokémon ¦ {0} Pokémon
+Feito. {0} ¦ Done. {0} ¦ Hecho. {0}
+Vaga ¦ Slot ¦ Hueco
+Vaga {0} ¦ Slot {0} ¦ Hueco {0}
+Criar Pokémon na vaga {0} ¦ Create a Pokémon in slot {0} ¦ Crear un Pokémon en el hueco {0}
+Ir para a caixa ¦ Go to box ¦ Ir a la caja
+Golpes ¦ Moves ¦ Movimientos
+Golpe ¦ Move ¦ Movimiento
+Golpe {0} ¦ Move {0} ¦ Movimiento {0}
+Item ¦ Item ¦ Objeto
+Natureza ¦ Nature ¦ Naturaleza
+Habilidade ¦ Ability ¦ Habilidad
+Treinador ¦ Trainer ¦ Entrenador
+Nível ¦ Level ¦ Nivel
+Espécie ¦ Species ¦ Especie
+Shiny ¦ Shiny ¦ Variocolor
+★ shiny ¦ ★ shiny ¦ ★ variocolor
+Data ¦ Date ¦ Fecha
+Valor ¦ Value ¦ Valor
+Agora: ¦ Now: ¦ Ahora:
+Este jogo não tem. ¦ This game has none. ¦ Este juego no tiene.
+Este jogo não tem essa lista. ¦ This game has no such list. ¦ Este juego no tiene esa lista.
+Os dados deste Pokémon estão inconsistentes. ¦ This Pokémon's data is inconsistent. ¦ Los datos de este Pokémon son inconsistentes.
+A gravação está desligada neste app. ¦ Writing is turned off in this app. ¦ La escritura está desactivada en esta app.
+Não consegui ler os saves agora. Volte e tente de novo. ¦ The saves can't be read right now. Go back and try again. ¦ No se pueden leer las partidas ahora. Vuelve e inténtalo de nuevo.
+# Início
+Saves ¦ Saves ¦ Partidas
+Nenhum save de jogo encontrado. Dentro do jogo, salve pelo menu do próprio jogo e recarregue esta página. ¦ No game saves found. Save from the game's own menu, then reload this page. ¦ No se encontraron partidas. Guarda desde el menú del propio juego y recarga esta página.
+Versões anteriores: {0} ¦ Older versions: {0} ¦ Versiones anteriores: {0}
+Save states ignorados: {0}. O app só lê o save feito dentro do jogo. ¦ Save states ignored: {0}. The app only reads saves made inside the game. ¦ Save states ignorados: {0}. La app solo lee partidas guardadas dentro del juego.
+{0} · {1} de jogo ¦ {0} · {1} played ¦ {0} · {1} de juego
+{0} · {1} de jogo · {2} Pokémon ¦ {0} · {1} played · {2} Pokémon ¦ {0} · {1} de juego · {2} Pokémon
+· {0} de jogo · {1} Pokémon ¦ · {0} played · {1} Pokémon ¦ · {0} de juego · {1} Pokémon
+· {0} de jogo ¦ · {0} played ¦ · {0} de juego
+A pasta de saves não foi encontrada. Confira o volume no docker-compose. ¦ The saves folder was not found. Check the volume in docker-compose. ¦ No se encontró la carpeta de partidas. Revisa el volumen en docker-compose.
+Não consegui ler a pasta de saves. Confira o usuário (PUID/PGID) do container. ¦ The saves folder can't be read. Check the container's user (PUID/PGID). ¦ No se puede leer la carpeta de partidas. Revisa el usuario (PUID/PGID) del contenedor.
+Arquivo grande demais para um save de GBA ou DS. Pode ser um save state. ¦ This file is too big for a GBA or DS save. It may be a save state. ¦ Archivo demasiado grande para una partida de GBA o DS. Puede ser un save state.
+Não é um save de jogo reconhecido. Pode ser um save state ou um arquivo danificado. ¦ Not a recognized game save. It may be a save state or a damaged file. ¦ No es una partida reconocida. Puede ser un save state o un archivo dañado.
+Parece uma romhack que o PKForge não conhece: os dados podem aparecer errados. ¦ This looks like a ROM hack PKForge doesn't know: the data may be wrong. ¦ Parece un romhack que PKForge no conoce: los datos pueden salir mal.
+O formato não confere com o do jogo original: os dados podem aparecer errados. ¦ The format doesn't match the original game: the data may be wrong. ¦ El formato no coincide con el del juego original: los datos pueden salir mal.
+Não consegui ler este arquivo agora. ¦ This file can't be read right now. ¦ No se puede leer este archivo ahora.
+Este arquivo não pôde ser interpretado como save. ¦ This file could not be read as a save. ¦ Este archivo no se pudo interpretar como partida.
+Arquivo grande demais. ¦ File too big. ¦ Archivo demasiado grande.
+O arquivo está sendo alterado. ¦ The file is being changed. ¦ El archivo se está modificando.
+Gravação desligada: a pasta de saves não está marcada como cópia. ¦ Writing is off: the saves folder isn't marked as a copy. ¦ Escritura desactivada: la carpeta de partidas no está marcada como copia.
+Gravação desligada: falta a pasta de dados (PKSERVER_DATA). ¦ Writing is off: the data folder (PKSERVER_DATA) is missing. ¦ Escritura desactivada: falta la carpeta de datos (PKSERVER_DATA).
+Gravação desligada: o container não consegue gravar nas pastas. Confira PUID e PGID. ¦ Writing is off: the container can't write to the folders. Check PUID and PGID. ¦ Escritura desactivada: el contenedor no puede escribir en las carpetas. Revisa PUID y PGID.
+# Página do save
+Este save não foi encontrado. Ele pode ter sido movido ou apagado. ¦ This save was not found. It may have been moved or deleted. ¦ No se encontró esta partida. Puede que se haya movido o borrado.
+Este save não foi encontrado. ¦ This save was not found. ¦ No se encontró esta partida.
+Não consegui abrir este save agora. Se o jogo está aberto, feche-o e recarregue a página. ¦ This save can't be opened right now. If the game is running, close it and reload the page. ¦ No se puede abrir esta partida ahora. Si el juego está abierto, ciérralo y recarga la página.
+Não consegui abrir este save agora. ¦ This save can't be opened right now. ¦ No se puede abrir esta partida ahora.
+Não consegui ler estes dados do save agora. ¦ This part of the save can't be read right now. ¦ No se pueden leer estos datos de la partida ahora.
+Marque os Pokémon, até {0}. ¦ Pick the Pokémon, up to {0}. ¦ Marca los Pokémon, hasta {0}.
+Marque os Pokémon. ¦ Pick the Pokémon. ¦ Marca los Pokémon.
+Marcar vários ¦ Pick several ¦ Marcar varios
+Mover ou copiar ¦ Move or copy ¦ Mover o copiar
+Copiar caixa ¦ Copy box ¦ Copiar caja
+Criar Pokémon ¦ Create Pokémon ¦ Crear Pokémon
+Organizar ¦ Organize ¦ Organizar
+Eventos ¦ Events ¦ Eventos
+Presentes ¦ Gifts ¦ Regalos
+Recursos ¦ Extras ¦ Extras
+Sinais ¦ Flags ¦ Señales
+Banco de itens ¦ Item bank ¦ Banco de objetos
+Resumo ¦ Summary ¦ Resumen
+Batalha ¦ Battle ¦ Combate
+Mochila ¦ Bag ¦ Mochila
+Legalidade ¦ Legality ¦ Legalidad
+Comparar ¦ Compare ¦ Comparar
+Baixar save ¦ Download save ¦ Descargar partida
+Baixar Pokémon ¦ Download Pokémon ¦ Descargar Pokémon
+Arquivo ¦ File ¦ Archivo
+Vazias: {0} ¦ Empty: {0} ¦ Vacías: {0}
+O formato deste save não é reconhecido com certeza. Gravar nele poderia estragá-lo. ¦ This save's format isn't recognized for sure. Writing to it could break it. ¦ El formato de esta partida no se reconoce con certeza. Escribir en ella podría dañarla.
+Este arquivo não é um save que o app consiga ler. ¦ This file isn't a save the app can read. ¦ Este archivo no es una partida que la app pueda leer.
+O app só grava em jogos de GBA e DS. ¦ The app only writes to GBA and DS games. ¦ La app solo escribe en juegos de GBA y DS.
+Esta ferramenta não funciona em romhacks. ¦ This tool doesn't work on ROM hacks. ¦ Esta herramienta no funciona en romhacks.
+# Mover
+Levar ¦ Send ¦ Llevar
+De: {0} ¦ From: {0} ¦ De: {0}
+De ¦ From ¦ De
+Para ¦ To ¦ A
+Para: {0} ¦ To: {0} ¦ A: {0}
+Para onde? ¦ Where to? ¦ ¿A dónde?
+Outra caixa ou vaga do banco ¦ Another box or slot in the bank ¦ Otra caja o hueco del banco
+Guardar fora dos jogos ¦ Keep outside the games ¦ Guardar fuera de los juegos
+Outra vaga deste mesmo save ¦ Another slot in this same save ¦ Otro hueco de esta misma partida
+Primeira vaga livre ¦ First free slot ¦ Primer hueco libre
+Colar em uma caixa vazia ¦ Paste into an empty box ¦ Pegar en una caja vacía
+Nenhuma caixa vazia. Crie uma no Banco, ou escolha uma vaga abaixo. ¦ No empty box. Create one in the Bank, or pick a slot below. ¦ No hay cajas vacías. Crea una en el Banco o elige un hueco abajo.
+Nenhuma caixa vazia. Escolha uma vaga abaixo. ¦ No empty box. Pick a slot below. ¦ No hay cajas vacías. Elige un hueco abajo.
+Ou a partir de uma vaga ¦ Or starting at a slot ¦ O a partir de un hueco
+Toque na vaga. ¦ Tap the slot. ¦ Toca el hueco.
+Toque na vaga do primeiro. Os outros {0} vão para as vagas livres seguintes. ¦ Tap the first one's slot. The other {0} go to the next free slots. ¦ Toca el hueco del primero. Los otros {0} van a los siguientes huecos libres.
+Tocar em um Pokémon troca os dois de lugar. ¦ Tapping a Pokémon swaps the two. ¦ Tocar un Pokémon intercambia los dos.
+Troca com ¦ Swaps with ¦ Se intercambia con
+Equipe, no fim ¦ Party, at the end ¦ Equipo, al final
+{0}, nas mesmas posições ¦ {0}, same positions ¦ {0}, en las mismas posiciones
+{0}, vaga {1} e as livres seguintes ¦ {0}, slot {1} and the next free ones ¦ {0}, hueco {1} y los libres siguientes
+Assim ele não passa ¦ It can't go as it is ¦ Así no puede pasar
+Assim eles não passam ¦ They can't go as they are ¦ Así no pueden pasar
+Dá para levar uma cópia com golpes, habilidade e nível que este jogo tem. ¦ You can send a copy with moves, an ability and a level this game has. ¦ Puedes llevar una copia con movimientos, habilidad y nivel que este juego tenga.
+Adaptar ao jogo de destino ¦ Adapt to the target game ¦ Adaptar al juego de destino
+{0} muda ao entrar neste jogo ¦ {0} changes when entering this game ¦ {0} cambia al entrar en este juego
+Chega legal. ¦ It arrives legal. ¦ Llega legal.
+Chega fora do que o jogo original geraria. Depois você pode usar Tornar legal. ¦ It arrives as something the original game wouldn't generate. You can use Make legal afterwards. ¦ Llega como algo que el juego original no generaría. Después puedes usar Hacer legal.
+As duas são romhacks do mesmo motor, então o Pokémon passa inteiro. Mas cada romhack pode numerar espécies, golpes e itens novos do seu jeito: confira na página do destino se ele chegou certo. ¦ Both are ROM hacks on the same engine, so the Pokémon goes across whole. But each hack may number new species, moves and items its own way: check on the target page that it arrived right. ¦ Los dos son romhacks del mismo motor, así que el Pokémon pasa entero. Pero cada romhack puede numerar especies, movimientos y objetos nuevos a su manera: comprueba en la página de destino que llegó bien.
+Copiar deixa o original onde está. ¦ Copy leaves the original where it is. ¦ Copiar deja el original donde está.
+Adaptar: escolher golpes, habilidade e nível ¦ Adapt: choose moves, ability and level ¦ Adaptar: elegir movimientos, habilidad y nivel
+Mudar nível, golpes ou habilidade antes ¦ Change level, moves or ability first ¦ Cambiar antes nivel, movimientos o habilidad
+O app guarda um backup antes e você pode desfazer no Histórico. ¦ The app keeps a backup first, and you can undo in History. ¦ La app guarda una copia antes y puedes deshacer en el Historial.
+Nenhum Pokémon foi escolhido. ¦ No Pokémon was picked. ¦ No se eligió ningún Pokémon.
+Escolha até {0} Pokémon por vez. ¦ Pick up to {0} Pokémon at a time. ¦ Elige hasta {0} Pokémon a la vez.
+O save de origem não foi encontrado. ¦ The source save was not found. ¦ No se encontró la partida de origen.
+O save de destino não foi encontrado. ¦ The target save was not found. ¦ No se encontró la partida de destino.
+O save mudou desde que você abriu a página. Volte e escolha de novo. ¦ The save changed since you opened the page. Go back and pick again. ¦ La partida cambió desde que abriste la página. Vuelve y elige de nuevo.
+Um dos Pokémon escolhidos não está mais lá. Volte e escolha de novo. ¦ One of the picked Pokémon is no longer there. Go back and pick again. ¦ Uno de los Pokémon elegidos ya no está. Vuelve y elige de nuevo.
+Essa caixa não existe no banco. ¦ That box doesn't exist in the bank. ¦ Esa caja no existe en el banco.
+Essa vaga não existe neste jogo. ¦ That slot doesn't exist in this game. ¦ Ese hueco no existe en este juego.
+# Adaptar
+Adaptar ¦ Adapt ¦ Adaptar
+Adaptar ao jogo ¦ Adapt to the game ¦ Adaptar al juego
+Para: {0}. O original fica onde está; entra no jogo uma cópia adaptada. ¦ To: {0}. The original stays where it is; an adapted copy goes into the game. ¦ A: {0}. El original se queda donde está; entra en el juego una copia adaptada.
+Nível de agora ¦ Current level ¦ Nivel actual
+Recomeçar no nível 5 ¦ Restart at level 5 ¦ Empezar en nivel 5
+Recomeçar no nível 1 ¦ Restart at level 1 ¦ Empezar en nivel 1
+Recomeçar volta para a primeira forma, com os golpes do nível e sem EVs. IVs, natureza e shiny ficam. ¦ Restarting goes back to the first stage, with that level's moves and no EVs. IVs, nature and shininess stay. ¦ Empezar de nuevo vuelve a la primera forma, con los movimientos del nivel y sin EV. Los IV, la naturaleza y el color se quedan.
+Abaixo está uma versão que o jogo aceita. Mude o que quiser. ¦ Below is a version the game accepts. Change whatever you like. ¦ Abajo hay una versión que el juego acepta. Cambia lo que quieras.
+Recalcular golpes e habilidades ¦ Recalculate moves and abilities ¦ Recalcular movimientos y habilidades
+{0}, nível {1} ¦ {0}, level {1} ¦ {0}, nivel {1}
+Aprende por nível ¦ Learns by level ¦ Aprende por nivel
+Outros que o jogo tem ¦ Others in the game ¦ Otros que tiene el juego
+Levar o item: {0} ¦ Take the item: {0} ¦ Llevar el objeto: {0}
+Manter os EVs ¦ Keep the EVs ¦ Mantener los EV
+Pôr a cópia no jogo ¦ Put the copy in the game ¦ Poner la copia en el juego
+Pôr as {0} cópias no jogo ¦ Put the {0} copies in the game ¦ Poner las {0} copias en el juego
+Nas romhacks, a lista "aprende por nível" vem dos jogos oficiais e pode não bater com a da romhack. O app só oferece golpes e habilidades que o destino conhece. ¦ On ROM hacks, the "learns by level" list comes from the official games and may differ from the hack's. The app only offers moves and abilities the target knows. ¦ En los romhacks, la lista "aprende por nivel" viene de los juegos oficiales y puede no coincidir con la del romhack. La app solo ofrece movimientos y habilidades que el destino conoce.
+{0} não existe neste jogo. A forma mais próxima que existe é {1}. ¦ {0} isn't in this game. The closest stage that exists is {1}. ¦ {0} no existe en este juego. La forma más cercana que existe es {1}.
+Golpes que este jogo não tem: {0}. ¦ Moves this game doesn't have: {0}. ¦ Movimientos que este juego no tiene: {0}.
+Neste jogo, {0} não pode ter a habilidade {1}. ¦ In this game, {0} can't have the ability {1}. ¦ En este juego, {0} no puede tener la habilidad {1}.
+O item {0} não existe neste jogo e fica para trás. ¦ The item {0} isn't in this game and stays behind. ¦ El objeto {0} no existe en este juego y se queda atrás.
+Ele tem uma forma especial, que pode não passar. ¦ It has a special form, which may not carry over. ¦ Tiene una forma especial que puede no pasar.
+Volte e escolha o Pokémon e a vaga de novo. ¦ Go back and pick the Pokémon and the slot again. ¦ Vuelve y elige de nuevo el Pokémon y el hueco.
+habilidade {0} ¦ ability {0} ¦ habilidad {0}
+# Banco
+A gravação está desligada neste app, então o banco também está. ¦ Writing is turned off in this app, so the bank is too. ¦ La escritura está desactivada en esta app, así que el banco también.
+Não consegui ler {0} Pokémon do banco. Os arquivos continuam guardados. ¦ {0} Pokémon in the bank can't be read. The files are still kept. ¦ No se pueden leer {0} Pokémon del banco. Los archivos siguen guardados.
+Apagar {0}, nível {1}, do banco? Dá para desfazer no Histórico. ¦ Delete {0}, level {1}, from the bank? You can undo it in History. ¦ ¿Borrar {0}, nivel {1}, del banco? Se puede deshacer en el Historial.
+Caixa anterior ¦ Previous box ¦ Caja anterior
+Próxima caixa ¦ Next box ¦ Caja siguiente
+Veio de {0} ¦ Came from {0} ¦ Vino de {0}
+criado para {0} ¦ created for {0} ¦ creado para {0}
+arquivo enviado ¦ uploaded file ¦ archivo subido
+Levar para um jogo ¦ Send to a game ¦ Llevar a un juego
+Mudar de vaga ¦ Change slot ¦ Cambiar de hueco
+Copiar caixa para um jogo ¦ Copy box to a game ¦ Copiar caja a un juego
+Baixar todos ¦ Download all ¦ Descargar todos
+O banco está vazio. Abra um save e use Copiar caixa, ou toque em um Pokémon. ¦ The bank is empty. Open a save and use Copy box, or tap a Pokémon. ¦ El banco está vacío. Abre una partida y usa Copiar caja, o toca un Pokémon.
+Todas as caixas ¦ All boxes ¦ Todas las cajas
+Arrumar ¦ Tidy up ¦ Ordenar
+Nome desta caixa ¦ This box's name ¦ Nombre de esta caja
+Renomear ¦ Rename ¦ Renombrar
+Caixa nova ¦ New box ¦ Caja nueva
+Arquivo .pk3, .pk4 ou .pk5 ¦ .pk3, .pk4 or .pk5 file ¦ Archivo .pk3, .pk4 o .pk5
+Pôr no banco ¦ Put in the bank ¦ Poner en el banco
+# Editar
+Trocar espécie ¦ Change species ¦ Cambiar especie
+Mostra as habilidades e os golpes da espécie nova. Só muda de verdade em Gravar. ¦ Shows the new species' abilities and moves. It only really changes when you Save. ¦ Muestra las habilidades y movimientos de la especie nueva. Solo cambia de verdad al Guardar.
+Vai virar ¦ Will become ¦ Se convertirá en
+Apelido ¦ Nickname ¦ Mote
+Forma ¦ Form ¦ Forma
+IVs, de 0 a {0} ¦ IVs, 0 to {0} ¦ IV, de 0 a {0}
+EVs, soma até {0} ¦ EVs, {0} in total ¦ EV, hasta {0} en total
+Sexo ¦ Gender ¦ Sexo
+macho ¦ male ¦ macho
+fêmea ¦ female ¦ hembra
+Amizade ¦ Friendship ¦ Amistad
+Bola ¦ Ball ¦ Ball
+nunca teve ¦ never had it ¦ nunca lo tuvo
+infectado ¦ infected ¦ infectado
+curado ¦ cured ¦ curado
+Origem ¦ Origin ¦ Origen
+ID do treinador ¦ Trainer ID ¦ ID de entrenador
+ID secreto ¦ Secret ID ¦ ID secreta
+Jogo ¦ Game ¦ Juego
+Lugar ¦ Place ¦ Lugar
+Nível ao ser pego ¦ Level when met ¦ Nivel al capturarlo
+Encontro de evento ¦ Event encounter ¦ Encuentro de evento
+Concursos ¦ Contests ¦ Concursos
+Fitas ¦ Ribbons ¦ Cintas
+Gravar mesmo se ele deixar de ser legal ¦ Save even if it stops being legal ¦ Guardar aunque deje de ser legal
+Um toque ¦ One tap ¦ Un toque
+IVs no máximo ¦ Max IVs ¦ IV al máximo
+Zerar EVs ¦ Clear EVs ¦ EV a cero
+PP no máximo ¦ Max PP ¦ PP al máximo
+Curar ¦ Heal ¦ Curar
+Fitas possíveis ¦ All possible ribbons ¦ Cintas posibles
+Virar ovo ¦ Turn into an egg ¦ Convertir en huevo
+Chocar agora ¦ Hatch now ¦ Eclosionar ahora
+É um ovo. O app só edita depois de chocar. ¦ It's an egg. The app only edits it after it hatches. ¦ Es un huevo. La app solo lo edita después de eclosionar.
+Tornar legal ¦ Make legal ¦ Hacer legal
+Este Pokémon já não passa na análise de legalidade. ¦ This Pokémon already fails the legality check. ¦ Este Pokémon ya no pasa el análisis de legalidad.
+Evoluir ¦ Evolve ¦ Evolucionar
+Evoluir para ¦ Evolve into ¦ Evolucionar a
+No jogo, só evolui por troca. ¦ In the game, it only evolves by trading. ¦ En el juego solo evoluciona por intercambio.
+O jogo já faria esta evolução. ¦ The game would already do this evolution. ¦ El juego ya haría esta evolución.
+Gasta ¦ Uses ¦ Gasta
+Número interno (PID): {0}. No GBA, natureza, shiny e sexo saem dele; ao mudar um, o app sorteia outro número que mantém os demais. ¦ Internal number (PID): {0}. On GBA, nature, shininess and gender come from it; when you change one, the app rolls another number that keeps the rest. ¦ Número interno (PID): {0}. En GBA, la naturaleza, el color y el sexo salen de él; al cambiar uno, la app sortea otro número que mantiene los demás.
+Este Pokémon não está mais no banco. ¦ This Pokémon is no longer in the bank. ¦ Este Pokémon ya no está en el banco.
+Não consegui ler este Pokémon agora. ¦ This Pokémon can't be read right now. ¦ No se puede leer este Pokémon ahora.
+Vaga inválida. ¦ Invalid slot. ¦ Hueco no válido.
+# Vários
+Editar vários ¦ Edit several ¦ Editar varios
+{0} Pokémon escolhidos ¦ {0} Pokémon picked ¦ {0} Pokémon elegidos
+Se um deles recusar a mudança, nenhum muda. ¦ If one of them refuses the change, none changes. ¦ Si uno rechaza el cambio, no cambia ninguno.
+Amizade no máximo ¦ Max friendship ¦ Amistad al máximo
+Deixar shiny ¦ Make shiny ¦ Hacer variocolor
+Tirar shiny ¦ Remove shiny ¦ Quitar variocolor
+Mudar nível ¦ Change level ¦ Cambiar nivel
+Mudar natureza ¦ Change nature ¦ Cambiar naturaleza
+Gravar mesmo se algum deixar de ser legal ¦ Save even if one stops being legal ¦ Guardar aunque alguno deje de ser legal
+Apagar todos ¦ Delete them all ¦ Borrar todos
+Tudo aqui pode ser desfeito no Histórico. ¦ Everything here can be undone in History. ¦ Todo aquí se puede deshacer en el Historial.
+# Criar
+O Pokémon é criado para um jogo e fica guardado no banco. ¦ The Pokémon is created for a game and kept in the bank. ¦ El Pokémon se crea para un juego y se guarda en el banco.
+Usar este jogo ¦ Use this game ¦ Usar este juego
+qualquer ¦ any ¦ cualquiera
+Colar do Showdown ¦ Paste from Showdown ¦ Pegar de Showdown
+Texto do Showdown ¦ Showdown text ¦ Texto de Showdown
+Vale um Pokémon ou o time inteiro, separados por uma linha vazia. ¦ One Pokémon or the whole team, separated by a blank line. ¦ Vale un Pokémon o el equipo entero, separados por una línea vacía.
+Criar do texto ¦ Create from text ¦ Crear del texto
+O app procura uma versão que o jogo geraria. Um nível baixo demais para a espécie pode subir ou ser recusado. ¦ The app looks for a version the game would generate. A level too low for the species may go up or be refused. ¦ La app busca una versión que el juego generaría. Un nivel demasiado bajo para la especie puede subir o ser rechazado.
+Em romhacks não há análise de legalidade: o app usa só o que o jogo tem. Depois você pode editar o resto. ¦ ROM hacks have no legality check: the app only uses what the game has. You can edit the rest afterwards. ¦ En los romhacks no hay análisis de legalidad: la app usa solo lo que el juego tiene. Después puedes editar el resto.
+É preciso pelo menos um save que o app consiga gravar. ¦ You need at least one save the app can write to. ¦ Hace falta al menos una partida en la que la app pueda escribir.
+# Treinador
+Nome ¦ Name ¦ Nombre
+menino ¦ boy ¦ chico
+menina ¦ girl ¦ chica
+Se mudar o nome ou o ID, os Pokémon que você já tem passam a contar como de outro treinador. ¦ If you change the name or the ID, the Pokémon you already have count as another trainer's. ¦ Si cambias el nombre o la ID, los Pokémon que ya tienes cuentan como de otro entrenador.
+Horas de jogo ¦ Hours played ¦ Horas de juego
+Minutos ¦ Minutes ¦ Minutos
+Nome do rival ¦ Rival's name ¦ Nombre del rival
+Insígnias ¦ Badges ¦ Medallas
+Pular insígnias no meio da história pode travar o jogo. ¦ Skipping badges mid-story can block the game. ¦ Saltarse medallas en mitad de la historia puede bloquear el juego.
+# Recursos
+Recursos do jogo ¦ Game extras ¦ Extras del juego
+Viagem ¦ Travel ¦ Viaje
+Lendários ¦ Legendaries ¦ Legendarios
+Itens dos jogos de DS ¦ DS game items ¦ Objetos de los juegos de DS
+Hall da Fama ¦ Hall of Fame ¦ Hall de la Fama
+Marcar todos como vistos ¦ Mark all as seen ¦ Marcar todos como vistos
+Marcar todos como capturados ¦ Mark all as caught ¦ Marcar todos como capturados
+Alguns prêmios do jogo dependem da Pokédex e podem sair todos de uma vez. ¦ Some in-game rewards depend on the Pokédex and may all unlock at once. ¦ Algunos premios del juego dependen de la Pokédex y pueden salir todos a la vez.
+Todas as insígnias ¦ All badges ¦ Todas las medallas
+Todos os destinos de voo ¦ All Fly destinations ¦ Todos los destinos de Vuelo
+Pontos de batalha (BP) ¦ Battle Points (BP) ¦ Puntos de batalla (PB)
+Sortear de novo o lendário errante ¦ Reroll the roaming legendary ¦ Volver a sortear el legendario errante
+Lendário errante shiny ¦ Shiny roaming legendary ¦ Legendario errante variocolor
+Quantidade de cada Apricorn ¦ Amount of each Apricorn ¦ Cantidad de cada Bonguri
+Liberar as rotas do Pokéwalker ¦ Unlock the Pokéwalker routes ¦ Desbloquear las rutas del Pokéwalker
+Watts do Pokéwalker ¦ Pokéwalker watts ¦ Vatios del Pokéwalker
+Munchlax pronto nas árvores de mel ¦ Munchlax ready on the honey trees ¦ Munchlax listo en los árboles de miel
+Encher as esferas do subterrâneo ¦ Fill the Underground spheres ¦ Llenar las esferas del subsuelo
+Encher os tesouros do subterrâneo ¦ Fill the Underground treasures ¦ Llenar los tesoros del subsuelo
+Encher as armadilhas do subterrâneo ¦ Fill the Underground traps ¦ Llenar las trampas del subsuelo
+Encher a caixa de Pokéblocks ou Poffins ¦ Fill the Pokéblock or Poffin case ¦ Llenar la caja de Pokécubos o Pokochos
+Liberar as áreas do Entralink ¦ Unlock the Entralink areas ¦ Desbloquear las zonas del Nexo
+Encher a floresta com Pokémon possíveis ¦ Fill the forest with possible Pokémon ¦ Llenar el bosque con Pokémon posibles
+Liberar as missões ¦ Unlock the missions ¦ Desbloquear las misiones
+Registrar a equipe de agora ¦ Record the current party ¦ Registrar el equipo actual
+# Sinais
+Sinais da história ¦ Story flags ¦ Señales de la historia
+Cada sinal é um interruptor interno do jogo, como "já pegou este lendário". Mudar o errado pode travar a história. O Histórico desfaz. ¦ Each flag is a switch inside the game, like "already caught this legendary". Changing the wrong one can block the story. History undoes it. ¦ Cada señal es un interruptor interno del juego, como "ya capturó este legendario". Cambiar la equivocada puede bloquear la historia. El Historial lo deshace.
+{0} encontrados ¦ {0} found ¦ {0} encontrados
+Ligar ¦ Turn on ¦ Activar
+Desligar ¦ Turn off ¦ Desactivar
+ligado ¦ on ¦ activado
+desligado ¦ off ¦ desactivado
+Faz parte da história. ¦ It's part of the story. ¦ Forma parte de la historia.
+# Presentes
+Presentes de evento ¦ Event gifts ¦ Regalos de evento
+São as distribuições oficiais antigas que este jogo aceita. O Pokémon vai para a primeira vaga livre das caixas. ¦ These are the old official distributions this game accepts. The Pokémon goes to the first free box slot. ¦ Son las antiguas distribuciones oficiales que este juego acepta. El Pokémon va al primer hueco libre de las cajas.
+Receber ¦ Receive ¦ Recibir
+# Batalha
+Equipe em batalha ¦ Party in battle ¦ Equipo en combate
+Atributos ¦ Stats ¦ Características
+Recebe ×{0} ¦ Takes ×{0} ¦ Recibe ×{0}
+Bate forte em ¦ Hits hard ¦ Pega fuerte a
+ninguém ¦ nobody ¦ nadie
+Tier ¦ Tier ¦ Tier
+Velocidade ¦ Speed ¦ Velocidad
+mais rápido que {0} de {1} ¦ faster than {0} of {1} ¦ más rápido que {0} de {1}
+A equipe toda ¦ The whole party ¦ Todo el equipo
+Mais de um Pokémon apanha destes tipos: ¦ More than one Pokémon is weak to: ¦ Más de un Pokémon es débil a:
+Não há dados de batalha para esta equipe. ¦ There is no battle data for this party. ¦ No hay datos de combate para este equipo.
+# Banco de itens
+Guarda itens fora do jogo e leva para outro que também os tenha. ¦ Keeps items outside the game and takes them to another one that has them too. ¦ Guarda objetos fuera del juego y los lleva a otro que también los tenga.
+Guardar ¦ Store ¦ Guardar
+Item da mochila ¦ Item in the bag ¦ Objeto de la mochila
+Quantos ¦ How many ¦ Cuántos
+Guardar no banco ¦ Store in the bank ¦ Guardar en el banco
+No banco ¦ In the bank ¦ En el banco
+Trazer para a mochila ¦ Bring to the bag ¦ Traer a la mochila
+# Mochila
+Itens ¦ Items ¦ Objetos
+Itens-chave ¦ Key items ¦ Objetos clave
+Poké Bolas ¦ Poké Balls ¦ Poké Balls
+TMs e HMs ¦ TMs and HMs ¦ MT y MO
+Frutas ¦ Berries ¦ Bayas
+Itens no PC ¦ PC items ¦ Objetos en el PC
+Dinheiro ¦ Money ¦ Dinero
+Fichas ¦ Coins ¦ Fichas
+Dinheiro: {0} ¦ Money: {0} ¦ Dinero: {0}
+Dinheiro: {0} · Fichas: {1} ¦ Money: {0} · Coins: {1} ¦ Dinero: {0} · Fichas: {1}
+Acrescentar item ¦ Add item ¦ Añadir objeto
+Acrescentar… ¦ Add… ¦ Añadir…
+Quantidade do item novo ¦ Amount of the new item ¦ Cantidad del objeto nuevo
+# Eventos
+Eventos e relógio ¦ Events and clock ¦ Eventos y reloj
+Ingressos ¦ Tickets ¦ Tiques
+Eram distribuídos em eventos da Nintendo. O app grava o mesmo que a distribuição oficial gravava. ¦ These were given out at Nintendo events. The app writes the same thing the official distribution did. ¦ Se repartían en eventos de Nintendo. La app escribe lo mismo que la distribución oficial.
+{0}: não liberado ¦ {0}: not enabled ¦ {0}: no liberado
+{0}: incompleto, o jogo ignora ¦ {0}: incomplete, the game ignores it ¦ {0}: incompleto, el juego lo ignora
+{0}: liberado ¦ {0}: enabled ¦ {0}: liberado
+{0}: liberado e já mostrado no porto ¦ {0}: enabled and already shown at the harbor ¦ {0}: liberado y ya mostrado en el puerto
+{0}: concluído ¦ {0}: done ¦ {0}: completado
+O barco só sai depois que o S.S. Anne deixa Vermilion. ¦ The ship only sails after the S.S. Anne leaves Vermilion. ¦ El barco solo zarpa después de que el S.S. Anne deje Ciudad Carmín.
+O barco só sai depois do Hall da Fama. ¦ The ship only sails after the Hall of Fame. ¦ El barco solo zarpa después del Hall de la Fama.
+Liberar ¦ Enable ¦ Liberar
+Relógio ¦ Clock ¦ Reloj
+Se as frutas não crescem ou os eventos diários pararam, libere o acerto: ao abrir o jogo, ele deixa ajustar a hora de novo. ¦ If berries don't grow or daily events stopped, enable the reset: next time you open the game, it lets you set the time again. ¦ Si las bayas no crecen o los eventos diarios se pararon, libera el ajuste: al abrir el juego te deja poner la hora otra vez.
+O acerto já está liberado. ¦ The reset is already enabled. ¦ El ajuste ya está liberado.
+Liberar acerto do relógio ¦ Enable clock reset ¦ Liberar ajuste del reloj
+Ruby e Sapphire têm um defeito que trava as frutas depois de um ano de jogo. ¦ Ruby and Sapphire have a bug that freezes berries after a year of play. ¦ Rubí y Zafiro tienen un fallo que detiene las bayas después de un año de juego.
+Aplicar correção das frutas ¦ Apply the berry fix ¦ Aplicar la corrección de las bayas
+# Organizar
+Organizar caixas ¦ Organize boxes ¦ Organizar cajas
+Ordenar ¦ Sort ¦ Ordenar
+Por ¦ By ¦ Por
+Onde ¦ Where ¦ Dónde
+Número da Pokédex ¦ Pokédex number ¦ Número de la Pokédex
+Nível, maior primeiro ¦ Level, highest first ¦ Nivel, mayor primero
+Soma dos IVs, maior primeiro ¦ IV total, highest first ¦ Suma de IV, mayor primero
+Tipo ¦ Type ¦ Tipo
+Shiny primeiro ¦ Shiny first ¦ Variocolor primero
+Treinador original ¦ Original trainer ¦ Entrenador original
+Junta os Pokémon no começo e deixa as vagas livres no fim. ¦ Groups the Pokémon at the start and leaves the free slots at the end. ¦ Junta los Pokémon al principio y deja los huecos libres al final.
+Trocar duas caixas de lugar ¦ Swap two boxes ¦ Intercambiar dos cajas
+Uma ¦ One ¦ Una
+Outra ¦ Other ¦ Otra
+Mudar o nome ¦ Change the name ¦ Cambiar el nombre
+Mudar nome ¦ Change name ¦ Cambiar nombre
+Papel de parede ¦ Wallpaper ¦ Fondo de caja
+Papel ¦ Wallpaper ¦ Fondo
+Trocar papel ¦ Change wallpaper ¦ Cambiar fondo
+# Legalidade
+A análise só vale para os jogos originais, não para romhacks. ¦ The check only applies to the original games, not to ROM hacks. ¦ El análisis solo vale para los juegos originales, no para romhacks.
+{0} de {1} passaram na análise do PKHeX. Os motivos aparecem em inglês, como ele escreve. ¦ {0} of {1} passed PKHeX's check. ¦ {0} de {1} pasaron el análisis de PKHeX. Los motivos salen en inglés, como los escribe él.
+Ilegal aqui quer dizer que o jogo original não geraria o Pokémon assim. Ele continua funcionando no jogo. ¦ Illegal here means the original game wouldn't generate the Pokémon like this. It still works in the game. ¦ Ilegal aquí quiere decir que el juego original no generaría así al Pokémon. Sigue funcionando en el juego.
+Confira antes de gravar. O app procura a versão mais parecida que o jogo original geraria. ¦ Check before saving. The app looks for the closest version the original game would generate. ¦ Revisa antes de guardar. La app busca la versión más parecida que el juego original generaría.
+Antes ¦ Before ¦ Antes
+Depois ¦ After ¦ Después
+Gravar esta versão ¦ Save this version ¦ Guardar esta versión
+# Comparar
+Não há outra versão desta partida para comparar. ¦ There is no other version of this playthrough to compare. ¦ No hay otra versión de esta partida para comparar.
+Com qual versão? ¦ With which version? ¦ ¿Con qué versión?
+Essa versão não foi encontrada. ¦ That version was not found. ¦ No se encontró esa versión.
+Nenhum Pokémon mudou. ¦ No Pokémon changed. ¦ Ningún Pokémon cambió.
+Chegaram ¦ Arrived ¦ Llegaron
+Saíram ¦ Left ¦ Salieron
+Evoluíram ¦ Evolved ¦ Evolucionaron
+Mudaram de nível ¦ Changed level ¦ Cambiaron de nivel
+Mudaram de lugar ¦ Changed place ¦ Cambiaron de sitio
+# Histórico
+Cada operação guarda uma cópia dos arquivos como estavam antes. Desfazer devolve todos juntos. ¦ Every operation keeps a copy of the files as they were before. Undo restores them all together. ¦ Cada operación guarda una copia de los archivos como estaban antes. Deshacer los devuelve todos juntos.
+{0} · falhou, nada mudou ¦ {0} · failed, nothing changed ¦ {0} · falló, no cambió nada
+{0} · resolvida ¦ {0} · resolved ¦ {0} · resuelta
+{0} · em andamento ¦ {0} · in progress ¦ {0} · en curso
+Voltar ao que era antes ¦ Go back to how it was ¦ Volver a como estaba
+Deixar como estão e desbloquear ¦ Leave as they are and unlock ¦ Dejar como están y desbloquear
+Mostrando as 100 mais recentes de {0}. ¦ Showing the 100 most recent of {0}. ¦ Mostrando las 100 más recientes de {0}.
+# Pokédex e busca
+Todas ¦ All ¦ Todas
+Tenho ¦ Have ¦ Tengo
+Faltam ¦ Missing ¦ Faltan
+Filtro ¦ Filter ¦ Filtro
+Você tem ¦ You have ¦ Tienes
+das {0} espécies, somando saves e banco. ¦ of the {0} species, counting saves and bank. ¦ de las {0} especies, sumando partidas y banco.
+Ver só as 386 dos jogos de GBA ¦ Show only the GBA games' 386 ¦ Ver solo las 386 de los juegos de GBA
+Ver as 9 gerações, para romhacks ¦ Show all 9 generations, for ROM hacks ¦ Ver las 9 generaciones, para romhacks
+Cheio: você tem. Borda verde: já capturou, mas não está mais nos saves. Apagado: só viu ou nunca viu. ¦ Filled: you have it. Green border: caught before, but no longer in the saves. Faded: only seen, or never seen. ¦ Lleno: lo tienes. Borde verde: ya lo capturaste, pero no está en las partidas. Apagado: solo visto o nunca visto.
+Esse número não existe. ¦ That number doesn't exist. ¦ Ese número no existe.
+Onde está ¦ Where it is ¦ Dónde está
+Você não tem. ¦ You don't have it. ¦ No lo tienes.
+Onde conseguir ¦ Where to get it ¦ Dónde conseguirlo
+Não existe nos jogos originais de GBA. O app não sabe onde ele aparece em cada romhack. ¦ It isn't in the original GBA games. The app doesn't know where it shows up in each ROM hack. ¦ No existe en los juegos originales de GBA. La app no sabe dónde aparece en cada romhack.
+Não aparece neste jogo. ¦ It doesn't appear in this game. ¦ No aparece en este juego.
+Nível mínimo ¦ Minimum level ¦ Nivel mínimo
+Ordem ¦ Order ¦ Orden
+Número ¦ Number ¦ Número
+Soma dos IVs ¦ IV total ¦ Suma de IV
+Só shiny ¦ Shiny only ¦ Solo variocolor
+Buscar ¦ Search ¦ Buscar
+Mostrando os {0} primeiros. Refine a busca para ver os outros. ¦ Showing the first {0}. Narrow the search to see the others. ¦ Mostrando los primeros {0}. Afina la búsqueda para ver los demás.
+Nenhum Pokémon encontrado. ¦ No Pokémon found. ¦ No se encontró ningún Pokémon.
+# Resumo
+Tempo ¦ Time ¦ Tiempo
+{0} capturados, {1} vistos ¦ {0} caught, {1} seen ¦ {0} capturados, {1} vistos
+Creche ¦ Day Care ¦ Guardería
+Há um ovo esperando. ¦ There's an egg waiting. ¦ Hay un huevo esperando.
+Lendário errante ¦ Roaming legendary ¦ Legendario errante
+Onde cada um foi pego ¦ Where each one was caught ¦ Dónde se capturó cada uno
+{0} lugares ¦ {0} places ¦ {0} lugares
+# Recusas
+Não deu ¦ That didn't work ¦ No se pudo
+Entendi e quero voltar tudo ao que era antes desta operação ¦ I understand and want everything back as it was before this operation ¦ Entiendo y quiero volver todo a como estaba antes de esta operación
+Desfazer mesmo assim ¦ Undo anyway ¦ Deshacer de todos modos
+O banco guarda qualquer Pokémon como ele é. ¦ The bank keeps any Pokémon as it is. ¦ El banco guarda cualquier Pokémon tal como es.
+Escolha um Pokémon por vez para ajustar à mão. ¦ Pick one Pokémon at a time to adjust by hand. ¦ Elige un Pokémon a la vez para ajustar a mano.
+A conferência final do destino não bateu. Nada foi gravado. ¦ The final check on the target didn't match. Nothing was written. ¦ La comprobación final del destino no cuadró. No se guardó nada.
+A conferência final da origem não bateu. Nada foi gravado. ¦ The final check on the source didn't match. Nothing was written. ¦ La comprobación final del origen no cuadró. No se guardó nada.
+A conferência final achou uma mudança fora do pedido. Nada foi gravado. ¦ The final check found a change that wasn't asked for. Nothing was written. ¦ La comprobación final encontró un cambio no pedido. No se guardó nada.
+A contagem dos Pokémon não bateu na conferência final. Nada foi gravado. ¦ The Pokémon count didn't match in the final check. Nothing was written. ¦ El recuento de Pokémon no cuadró en la comprobación final. No se guardó nada.
+O save gerado não passou na validação. Nada foi gravado. ¦ The generated save failed validation. Nothing was written. ¦ La partida generada no pasó la validación. No se guardó nada.
+A conferência de segurança barrou a gravação. Nada foi gravado. ({0}) ¦ The safety check stopped the write. Nothing was written. ({0}) ¦ La comprobación de seguridad frenó la escritura. No se guardó nada. ({0})
+Com essa mudança, sobrariam Pokémon de menos para o app reconhecer esta romhack de novo. Nada foi gravado. Deixe mais alguns nela. ¦ With this change, too few Pokémon would be left for the app to recognize this ROM hack again. Nothing was written. Leave a few more in it. ¦ Con este cambio quedarían muy pocos Pokémon para que la app reconozca de nuevo este romhack. No se guardó nada. Deja algunos más en él.
+O motor recusou a mudança. Nada foi gravado. ({0}) ¦ The engine refused the change. Nothing was written. ({0}) ¦ El motor rechazó el cambio. No se guardó nada. ({0})
+Escolha de 1 a {0} Pokémon. ¦ Pick 1 to {0} Pokémon. ¦ Elige de 1 a {0} Pokémon.
+Um dos Pokémon escolhidos não está mais no banco. ¦ One of the picked Pokémon is no longer in the bank. ¦ Uno de los Pokémon elegidos ya no está en el banco.
+Um dos Pokémon do banco não pôde ser lido. ¦ One of the bank's Pokémon could not be read. ¦ No se pudo leer uno de los Pokémon del banco.
+Vaga de origem inválida. ¦ Invalid source slot. ¦ Hueco de origen no válido.
+Vaga de destino inválida. ¦ Invalid target slot. ¦ Hueco de destino no válido.
+O app não adapta ovos. ¦ The app doesn't adapt eggs. ¦ La app no adapta huevos.
+O app não edita ovos. Choque o ovo primeiro. ¦ The app doesn't edit eggs. Hatch the egg first. ¦ La app no edita huevos. Haz eclosionar el huevo primero.
+O app não sabe qual Pokémon é {0} fora da romhack dele. ¦ The app doesn't know which Pokémon {0} is outside its ROM hack. ¦ La app no sabe qué Pokémon es {0} fuera de su romhack.
+{0} não existe no jogo de destino, nem as formas anteriores dele. ¦ {0} isn't in the target game, and neither are its earlier stages. ¦ {0} no existe en el juego de destino, ni tampoco sus formas anteriores.
+Essa espécie não faz parte da linha dele neste jogo. ¦ That species isn't part of its line in this game. ¦ Esa especie no forma parte de su línea en este juego.
+O nível vai de 1 a 100. ¦ Levels go from 1 to 100. ¦ El nivel va de 1 a 100.
+Escolha de 1 a 4 golpes diferentes que este jogo tenha. ¦ Pick 1 to 4 different moves this game has. ¦ Elige de 1 a 4 movimientos diferentes que este juego tenga.
+Ele não pode ter essa habilidade neste jogo. ¦ It can't have that ability in this game. ¦ No puede tener esa habilidad en este juego.
+O motor não consegue pôr {0} neste jogo. ¦ The engine can't put {0} in this game. ¦ El motor no puede poner {0} en este juego.
+O jogo não guardou {0} como pedido. Nada foi gravado. ¦ The game didn't keep {0} as asked. Nothing was written. ¦ El juego no guardó {0} como se pidió. No se guardó nada.
+O arquivo do banco de itens está ilegível. O app não mexe nele. ¦ The item bank file is unreadable. The app won't touch it. ¦ El archivo del banco de objetos es ilegible. La app no lo toca.
+Não entendi esse texto do Showdown. ¦ That Showdown text could not be understood. ¦ No se entendió ese texto de Showdown.
+Escolha a vaga de destino. ¦ Pick the target slot. ¦ Elige el hueco de destino.
+As caixas estão cheias. ¦ The boxes are full. ¦ Las cajas están llenas.
+As caixas do destino estão cheias. ¦ The target's boxes are full. ¦ Las cajas del destino están llenas.
+Este jogo não tem essa espécie. ¦ This game doesn't have that species. ¦ Este juego no tiene esa especie.
+Não achei uma versão legal de {0} neste jogo. ({1}) ¦ No legal version of {0} was found in this game. ({1}) ¦ No se encontró una versión legal de {0} en este juego. ({1})
+Escolha uma ordem. ¦ Pick an order. ¦ Elige un orden.
+Essa caixa não existe neste jogo. ¦ That box doesn't exist in this game. ¦ Esa caja no existe en este juego.
+Escolha duas caixas diferentes. ¦ Pick two different boxes. ¦ Elige dos cajas diferentes.
+Essa caixa não pode mudar de nome. ¦ That box can't be renamed. ¦ Esa caja no puede cambiar de nombre.
+O nome da caixa tem de 1 a {0} letras. ¦ Box names have 1 to {0} letters. ¦ El nombre de la caja tiene de 1 a {0} letras.
+O jogo não tem alguma das letras desse nome. ¦ The game doesn't have one of the letters in that name. ¦ El juego no tiene alguna de las letras de ese nombre.
+Essa evolução não está disponível. ¦ That evolution isn't available. ¦ Esa evolución no está disponible.
+Não evoluiu. ({0}) ¦ It didn't evolve. ({0}) ¦ No evolucionó. ({0})
+Escolha pelo menos 1. ¦ Pick at least 1. ¦ Elige al menos 1.
+Escolha um item. ¦ Pick an item. ¦ Elige un objeto.
+Esse item não está mais no banco. ¦ That item is no longer in the bank. ¦ Ese objeto ya no está en el banco.
+Não cabe mais desse item na mochila. ¦ The bag can't hold more of that item. ¦ No cabe más de ese objeto en la mochila.
+O jogo não aceita essa mudança. ({0}) ¦ The game doesn't accept that change. ({0}) ¦ El juego no acepta ese cambio. ({0})
+O nome do treinador tem de 1 a 7 letras. ¦ Trainer names have 1 to 7 letters. ¦ El nombre del entrenador tiene de 1 a 7 letras.
+Cada ID vai de 0 a 65535. ¦ Each ID goes from 0 to 65535. ¦ Cada ID va de 0 a 65535.
+O jogo não guardou o treinador como pedido. Nada foi gravado. ¦ The game didn't keep the trainer as asked. Nothing was written. ¦ El juego no guardó el entrenador como se pidió. No se guardó nada.
+Esse papel de parede não existe neste jogo. ¦ That wallpaper doesn't exist in this game. ¦ Ese fondo no existe en este juego.
+Esse evento não existe neste jogo. ¦ That event doesn't exist in this game. ¦ Ese evento no existe en este juego.
+O valor vai de {0} a {1}. ¦ The value goes from {0} to {1}. ¦ El valor va de {0} a {1}.
+Esse presente não existe para este jogo. ¦ That gift doesn't exist for this game. ¦ Ese regalo no existe para este juego.
+Este jogo não tem esse recurso. ¦ This game doesn't have that. ¦ Este juego no tiene eso.
+O app não mexe nos itens-chave. ¦ The app doesn't touch key items. ¦ La app no toca los objetos clave.
+Esse bolso não existe neste jogo. ¦ That pocket doesn't exist in this game. ¦ Ese bolsillo no existe en este juego.
+Não há nada para mudar. ¦ There is nothing to change. ¦ No hay nada que cambiar.
+Item ou quantidade inválida para esse bolso. ¦ Invalid item or amount for that pocket. ¦ Objeto o cantidad no válida para ese bolsillo.
+O jogo não aceita {0} de {1}. ¦ The game doesn't accept {0} of {1}. ¦ El juego no acepta {0} de {1}.
+O dinheiro vai de 0 a {0}. ¦ Money goes from 0 to {0}. ¦ El dinero va de 0 a {0}.
+As fichas vão de 0 a {0}. ¦ Coins go from 0 to {0}. ¦ Las fichas van de 0 a {0}.
+Este jogo não tem relógio. ¦ This game has no clock. ¦ Este juego no tiene reloj.
+Esse evento já está liberado. ¦ That event is already enabled. ¦ Ese evento ya está liberado.
+Não liberou o evento. ({0}) ¦ The event was not enabled. ({0}) ¦ No se liberó el evento. ({0})
+Há um Pokémon com dados inconsistentes nessas caixas. O app não mexe nelas. ¦ There is a Pokémon with inconsistent data in those boxes. The app won't touch them. ¦ Hay un Pokémon con datos inconsistentes en esas cajas. La app no las toca.
+Essa vaga está vazia. ¦ That slot is empty. ¦ Ese hueco está vacío.
+Esta vaga está vazia. ¦ This slot is empty. ¦ Este hueco está vacío.
+Os dados deste Pokémon estão inconsistentes. O app não mexe nele. ¦ This Pokémon's data is inconsistent. The app won't touch it. ¦ Los datos de este Pokémon son inconsistentes. La app no lo toca.
+Um destes arquivos está preso em uma operação que não terminou. Resolva no Histórico primeiro. ¦ One of these files is stuck in an operation that didn't finish. Resolve it in History first. ¦ Uno de estos archivos está atascado en una operación que no terminó. Resuélvelo primero en el Historial.
+{0} mudou desde que você abriu a página. Nada foi gravado. Abra de novo e repita. ¦ {0} changed since you opened the page. Nothing was written. Open it again and repeat. ¦ {0} cambió desde que abriste la página. No se guardó nada. Ábrela de nuevo y repite.
+Este Pokémon mudou desde que você abriu a página. Abra de novo e repita. ¦ This Pokémon changed since you opened the page. Open it again and repeat. ¦ Este Pokémon cambió desde que abriste la página. Ábrela de nuevo y repite.
+Não consegui guardar o backup, então nada foi gravado. ({0}) ¦ The backup could not be stored, so nothing was written. ({0}) ¦ No se pudo guardar la copia, así que no se escribió nada. ({0})
+A gravação falhou e tudo voltou ao que era. ({0}) ¦ The write failed and everything went back to how it was. ({0}) ¦ La escritura falló y todo volvió a como estaba. ({0})
+A gravação falhou no meio e não consegui voltar atrás. Os arquivos ficaram bloqueados: veja o Histórico. ¦ The write failed halfway and could not be rolled back. The files are locked: see History. ¦ La escritura falló a la mitad y no se pudo volver atrás. Los archivos quedaron bloqueados: mira el Historial.
+Esta operação não está mais no histórico. ¦ This operation is no longer in the history. ¦ Esta operación ya no está en el historial.
+Esta operação não alterou nada, então não há o que desfazer. ¦ This operation changed nothing, so there is nothing to undo. ¦ Esta operación no cambió nada, así que no hay nada que deshacer.
+Mudou depois desta operação: {0}. Desfazer agora também apaga essas mudanças, e um Pokémon movido depois pode sumir ou ficar duplicado. ¦ Changed after this operation: {0}. Undoing now also erases those changes, and a Pokémon moved later may vanish or be duplicated. ¦ Cambió después de esta operación: {0}. Deshacer ahora también borra esos cambios, y un Pokémon movido después puede desaparecer o quedar duplicado.
+O arquivo gravado não confere. ¦ The written file doesn't match. ¦ El archivo escrito no coincide.
+Caminho inválido. ¦ Invalid path. ¦ Ruta no válida.
+O backup desta operação está danificado. Nada foi gravado. ¦ This operation's backup is damaged. Nothing was written. ¦ La copia de esta operación está dañada. No se guardó nada.
+{0} já é legal. ¦ {0} is already legal. ¦ {0} ya es legal.
+O resultado para {0} ainda não passou na análise. Nada foi gravado. ¦ The result for {0} still failed the check. Nothing was written. ¦ El resultado para {0} aún no pasó el análisis. No se guardó nada.
+Essa prévia expirou. Abra de novo e confira o resultado. ¦ That preview expired. Open it again and check the result. ¦ Esa vista previa caducó. Ábrela de nuevo y revisa el resultado.
+Os PP Ups vão de 0 a 3. ¦ PP Ups go from 0 to 3. ¦ Los Más PP van de 0 a 3.
+Com essa mudança, {0} deixa de ser legal. Nada foi gravado. Para gravar assim mesmo, marque a opção no formulário. ({1}) ¦ With this change, {0} stops being legal. Nothing was written. To save anyway, tick the option in the form. ({1}) ¦ Con este cambio, {0} deja de ser legal. No se guardó nada. Para guardarlo igualmente, marca la opción del formulario. ({1})
+Essa natureza não existe. ¦ That nature doesn't exist. ¦ Esa naturaleza no existe.
+Cada IV vai de 0 a {0}. ¦ Each IV goes from 0 to {0}. ¦ Cada IV va de 0 a {0}.
+Cada EV vai de 0 a {0}, e a soma vai até {1}. ¦ Each EV goes from 0 to {0}, up to {1} in total. ¦ Cada EV va de 0 a {0}, y la suma llega hasta {1}.
+A amizade vai de 0 a 255. ¦ Friendship goes from 0 to 255. ¦ La amistad va de 0 a 255.
+O apelido tem de 1 a 12 letras. ¦ Nicknames have 1 to 12 letters. ¦ El mote tiene de 1 a 12 letras.
+Este jogo não tem um dos golpes escolhidos. ¦ This game doesn't have one of the picked moves. ¦ Este juego no tiene uno de los movimientos elegidos.
+O Pokémon precisa de pelo menos um golpe. ¦ The Pokémon needs at least one move. ¦ El Pokémon necesita al menos un movimiento.
+O mesmo golpe foi escolhido duas vezes. ¦ The same move was picked twice. ¦ Se eligió dos veces el mismo movimiento.
+O app não põe nem tira cartas (Mail): elas ficam em outra parte do save. ¦ The app doesn't add or remove Mail: it is stored in another part of the save. ¦ La app no pone ni quita cartas (Mail): se guardan en otra parte de la partida.
+O jogo não guarda essa combinação: {0}. Nada foi gravado. ¦ The game can't keep this combination: {0}. Nothing was written. ¦ El juego no guarda esa combinación: {0}. No se guardó nada.
+espécie ¦ species ¦ especie
+nível ¦ level ¦ nivel
+natureza ¦ nature ¦ naturaleza
+habilidade ¦ ability ¦ habilidad
+sexo ¦ gender ¦ sexo
+item ¦ item ¦ objeto
+bola ¦ ball ¦ ball
+amizade ¦ friendship ¦ amistad
+apelido ¦ nickname ¦ mote
+golpes ¦ moves ¦ movimientos
+O mesmo Pokémon foi escolhido duas vezes. ¦ The same Pokémon was picked twice. ¦ Se eligió dos veces el mismo Pokémon.
+Escolha uma vaga livre para a cópia. ¦ Pick a free slot for the copy. ¦ Elige un hueco libre para la copia.
+Este Pokémon já está na equipe. ¦ This Pokémon is already in the party. ¦ Este Pokémon ya está en el equipo.
+A troca é de um Pokémon por vez. ¦ Swaps are one Pokémon at a time. ¦ El intercambio es de un Pokémon a la vez.
+Escolha outra vaga. ¦ Pick another slot. ¦ Elige otro hueco.
+A equipe precisa ficar com pelo menos um Pokémon que não seja ovo. ¦ The party must keep at least one Pokémon that isn't an egg. ¦ El equipo debe quedarse con al menos un Pokémon que no sea huevo.
+Entre dois saves, a troca é só de caixa para caixa. ¦ Between two saves, swaps are only box to box. ¦ Entre dos partidas, el intercambio es solo de caja a caja.
+O jogo de destino não aceita {0}. ¦ The target game doesn't accept {0}. ¦ El juego de destino no acepta {0}.
+O jogo de destino não aceita {0}. ({1}) ¦ The target game doesn't accept {0}. ({1}) ¦ El juego de destino no acepta {0}. ({1})
+Não há vaga no banco a partir desse ponto. ¦ The bank has no free slot from there on. ¦ No hay huecos en el banco a partir de ahí.
+Essa vaga do banco já está ocupada. ¦ That bank slot is already taken. ¦ Ese hueco del banco ya está ocupado.
+O banco não tem equipe. ¦ The bank has no party. ¦ El banco no tiene equipo.
+O banco está cheio. ¦ The bank is full. ¦ El banco está lleno.
+Uma das vagas escolhidas está vazia. ¦ One of the picked slots is empty. ¦ Uno de los huecos elegidos está vacío.
+Os dados de {0} estão inconsistentes. O app não move Pokémon assim. ¦ {0}'s data is inconsistent. The app doesn't move Pokémon like that. ¦ Los datos de {0} son inconsistentes. La app no mueve Pokémon así.
+{0} está segurando uma carta (Mail), que fica guardada em outra parte do save. Tire a carta dentro do jogo primeiro. ¦ {0} is holding Mail, which is stored in another part of the save. Take it off inside the game first. ¦ {0} lleva una carta (Mail), que se guarda en otra parte de la partida. Quítasela primero dentro del juego.
+A caixa inteira não cabe nessa. Escolha uma caixa vazia. ¦ The whole box doesn't fit there. Pick an empty box. ¦ La caja entera no cabe en esa. Elige una caja vacía.
+A vaga de destino está ocupada. ¦ The target slot is taken. ¦ El hueco de destino está ocupado.
+A equipe só tem {0} vaga(s) livre(s). ¦ The party only has {0} free slot(s). ¦ El equipo solo tiene {0} hueco(s) libre(s).
+Só há {0} vaga(s) livre(s) a partir desse ponto. ¦ There are only {0} free slot(s) from there on. ¦ Solo hay {0} hueco(s) libre(s) a partir de ahí.
+{0} muda ao entrar neste jogo. Confira a prévia antes de mover. ¦ {0} changes when entering this game. Check the preview before moving. ¦ {0} cambia al entrar en este juego. Revisa la vista previa antes de mover.
+Um dos Pokémon muda ao entrar neste jogo. Confira a prévia antes de mover. ¦ One of the Pokémon changes when entering this game. Check the preview before moving. ¦ Uno de los Pokémon cambia al entrar en este juego. Revisa la vista previa antes de mover.
+Essa ação não existe. ¦ That action doesn't exist. ¦ Esa acción no existe.
+Envie um arquivo .pk3, .pk4 ou .pk5. ¦ Send a .pk3, .pk4 or .pk5 file. ¦ Sube un archivo .pk3, .pk4 o .pk5.
+Este arquivo não é um Pokémon íntegro de GBA ou DS. ¦ This file isn't an intact GBA or DS Pokémon. ¦ Este archivo no es un Pokémon íntegro de GBA o DS.
+Golpe inválido. ¦ Invalid move. ¦ Movimiento no válido.
+Algo deu errado. Veja no Histórico se a operação aconteceu. ¦ Something went wrong. Check History to see whether the operation happened. ¦ Algo salió mal. Mira en el Historial si la operación se hizo.
+# Títulos das operações
+Desfeito: {0} ¦ Undone: {0} ¦ Deshecho: {0}
+Cópia adaptada de {0} → {1} ¦ Adapted copy of {0} → {1} ¦ Copia adaptada de {0} → {1}
+Cópia de {0}: {1} → {2} ¦ Copy of {0}: {1} → {2} ¦ Copia de {0}: {1} → {2}
+Cópia de {0}: {1} ¦ Copy of {0}: {1} ¦ Copia de {0}: {1}
+{0}: {1} → {2} ¦ {0}: {1} → {2} ¦ {0}: {1} → {2}
+Troca de {0} com {1}: {2} ¦ Swap of {0} with {1}: {2} ¦ Intercambio de {0} con {1}: {2}
+Troca de {0} com {1} no banco ¦ Swap of {0} with {1} in the bank ¦ Intercambio de {0} con {1} en el banco
+Troca: {0} de {1} com {2} de {3} ¦ Swap: {0} from {1} with {2} from {3} ¦ Intercambio: {0} de {1} con {2} de {3}
+{0} para {1} do banco ¦ {0} to {1} in the bank ¦ {0} a {1} del banco
+{0}, para a equipe ¦ {0}, to the party ¦ {0}, al equipo
+{0}, para a caixa {1} ¦ {0}, to box {1} ¦ {0}, a la caja {1}
+{0} apagado do banco ¦ {0} deleted from the bank ¦ {0} borrado del banco
+{0} apagado: {1} ¦ {0} deleted: {1} ¦ {0} borrado: {1}
+{0} criado no banco ¦ {0} created in the bank ¦ {0} creado en el banco
+{0} criado: {1} ¦ {0} created: {1} ¦ {0} creado: {1}
+{0} no banco ¦ {0} in the bank ¦ {0} en el banco
+{0} de {1}: {2} ¦ {0}, {1}: {2} ¦ {0}, {1}: {2}
+{0} tornado legal: {1} ¦ {0} made legal: {1} ¦ {0} hecho legal: {1}
+Edição ¦ Edit ¦ Edición
+Evolução ¦ Evolution ¦ Evolución
+Cura ¦ Heal ¦ Curación
+Ovo chocado ¦ Hatched egg ¦ Huevo eclosionado
+Cor normal ¦ Normal color ¦ Color normal
+EVs zerados ¦ EVs cleared ¦ EV a cero
+Caixa {0} criada no banco ¦ Box {0} created in the bank ¦ Caja {0} creada en el banco
+Caixa do banco agora se chama {0} ¦ Bank box is now called {0} ¦ La caja del banco ahora se llama {0}
+Caixas do banco ¦ Bank boxes ¦ Cajas del banco
+outra caixa ¦ another box ¦ otra caja
+Caixas ordenadas por {0}: {1} ¦ Boxes sorted by {0}: {1} ¦ Cajas ordenadas por {0}: {1}
+{0} ordenada por {1}: {2} ¦ {0} sorted by {1}: {2} ¦ {0} ordenada por {1}: {2}
+número da pokédex ¦ Pokédex number ¦ número de la Pokédex
+nome ¦ name ¦ nombre
+nível, maior primeiro ¦ level, highest first ¦ nivel, mayor primero
+soma dos ivs, maior primeiro ¦ IV total, highest first ¦ suma de IV, mayor primero
+tipo ¦ type ¦ tipo
+shiny primeiro ¦ shiny first ¦ variocolor primero
+treinador original ¦ original trainer ¦ entrenador original
+{0} trocou de lugar com {1}: {2} ¦ {0} swapped with {1}: {2} ¦ {0} se intercambió con {1}: {2}
+{0} agora se chama {1}: {2} ¦ {0} is now called {1}: {2} ¦ {0} ahora se llama {1}: {2}
+{0} para o banco de itens: {1} ¦ {0} to the item bank: {1} ¦ {0} al banco de objetos: {1}
+{0} do banco de itens: {1} ¦ {0} from the item bank: {1} ¦ {0} del banco de objetos: {1}
+Treinador alterado: {0} ¦ Trainer changed: {0} ¦ Entrenador modificado: {0}
+Papel de parede de {0} trocado: {1} ¦ {0}'s wallpaper changed: {1} ¦ Fondo de {0} cambiado: {1}
+Presente recebido, {0}: {1} ¦ Gift received, {0}: {1} ¦ Regalo recibido, {0}: {1}
+Mochila, {0} em {1}: {2} ¦ Bag, {0} at {1}: {2} ¦ Mochila, {0} en {1}: {2}
+Mochila, {0} itens alterados: {1} ¦ Bag, {0} items changed: {1} ¦ Mochila, {0} objetos modificados: {1}
+Dinheiro e fichas alterados: {0} ¦ Money and coins changed: {0} ¦ Dinero y fichas modificados: {0}
+Acerto do relógio liberado: {0} ¦ Clock reset enabled: {0} ¦ Ajuste del reloj liberado: {0}
+Correção das frutas aplicada: {0} ¦ Berry fix applied: {0} ¦ Corrección de las bayas aplicada: {0}
+{0} liberado: {1} ¦ {0} enabled: {1} ¦ {0} liberado: {1}
+Arquivo → Banco ¦ File → Bank ¦ Archivo → Banco
+Pokémon enviado ¦ Uploaded Pokémon ¦ Pokémon subido
+{0} em {1}: {2} ¦ {0} at {1}: {2} ¦ {0} en {1}: {2}
+{0}: {1} ¦ {0}: {1} ¦ {0}: {1}
+{0} → {1} ¦ {0} → {1} ¦ {0} → {1}
+para ¦ to ¦ a
+{0} +{1} −{2} ¦ {0} +{1} −{2} ¦ {0} +{1} −{2}

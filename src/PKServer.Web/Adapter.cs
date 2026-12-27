@@ -160,6 +160,9 @@ public sealed partial class Mover
         if (Imports(session, place, traveler))
         {
             session.ApplyEdit(place.Box, place.Slot, edit with { Species = wish.Species != detail.Species ? wish.Species : null });
+            // As romhacks guardam o nome da espécie como apelido, e ele não muda sozinho.
+            if (nickname is null && session.ReadEntity(place.Box, place.Slot).Nickname is var kept && !kept.Equals(Collection.SpeciesName(wish.Species), StringComparison.OrdinalIgnoreCase))
+                session.ApplyEdit(place.Box, place.Slot, new(Nickname: Collection.SpeciesName(wish.Species)));
         }
         else
         {
@@ -183,9 +186,9 @@ public sealed partial class Mover
             throw new RefusedException($"O jogo não guardou {traveler.Name} como pedido. Nada foi gravado.");
     }
 
-    private static bool Imports(ISaveEngineSession session, Place place, Traveler traveler) => session is SaveEngineSession original
+    private static bool Imports(ISaveEngineSession session, Place place, Traveler traveler) => traveler.Data.Length > 0 && (session is SaveEngineSession original
         ? original.ImportSlotWithReport(place.Box, place.Slot, traveler.Data.ToArray(), out _, traveler.Format) is not null
-        : session.ImportSlot(place.Box, place.Slot, traveler.Data.ToArray(), traveler.Format);
+        : session.ImportSlot(place.Box, place.Slot, traveler.Data.ToArray(), traveler.Format));
 
     /// <summary>As romhacks da família do Seaglass sabem criar um Pokémon em uma vaga vazia; as outras recusam.</summary>
     private static bool Creates(ISaveEngineSession session, Place place, EntityEdit whole)
@@ -209,6 +212,7 @@ public sealed partial class Mover
             Language = (int)LanguageID.English, Version = GameVersion.SL, Ball = 4, OriginalTrainerFriendship = 70, MetLocation = Locations.LinkTrade6, MetDate = DateOnly.FromDateTime(DateTime.UtcNow),
         };
         mon.EncryptionConstant = mon.PID;
+        mon.Gender = mon.GetSaneGender();
         mon.CurrentLevel = mon.MetLevel = (byte)whole.Level!.Value;
         if (whole.Ability is { } ability) mon.Ability = ability;
         mon.SetMoves([(ushort)whole.Move1!.Value, (ushort)whole.Move2!.Value, (ushort)whole.Move3!.Value, (ushort)whole.Move4!.Value]);
@@ -236,7 +240,7 @@ public sealed partial class Mover
     private static List<int> Line(int species) =>
         [species, .. EvolutionTree.Evolves9.Reverse.GetPreEvolutions((ushort)species, 0).Select(p => (int)p.Species).Reverse().Where(s => s != species).Distinct()];
 
-    private static bool Exists(ISaveEngineSession session, int species)
+    internal static bool Exists(ISaveEngineSession session, int species)
     {
         if (species > session.MaxSpeciesId && IsOriginal(session)) return false;
         // Nas romhacks, só a tabela de atributos delas diz se a espécie está lá.
@@ -244,7 +248,7 @@ public sealed partial class Mover
         catch (Exception) { return false; }
     }
 
-    private static List<AdaptMove> Learned(ISaveEngineSession session, int species, int level)
+    internal static List<AdaptMove> Learned(ISaveEngineSession session, int species, int level)
     {
         var names = GameInfo.GetStrings("en").movelist;
         var versions = !IsOriginal(session) ? Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };

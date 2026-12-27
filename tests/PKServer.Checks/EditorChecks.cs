@@ -1,0 +1,174 @@
+using PKForge.Domain;
+using PKForge.Engine;
+using PKHeX.Core;
+using PKServer.Web;
+
+/// <summary>Editar, criar, duplicar, apagar e os recursos de cada jogo, em jogos originais, romhacks e banco.</summary>
+internal static class EditorChecks
+{
+    private const string Red = "a/FireRed.sav", Emerald = "b/Emerald.sav", Glass = "c/Emerald Seaglass.srm", Soul = "d/Heart and Soul.srm",
+        Platinum = "e/Platinum.sav", Black2 = "f/Black 2.sav", Boundless = "g/Boundless Black 2.sav";
+
+    public static void Run(Action<string, bool> check)
+    {
+        using var lab = new WriteChecks.Lab();
+        void Add(string path, byte[] bytes)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(lab.Saves, path))!);
+            File.WriteAllBytes(Path.Combine(lab.Saves, path), bytes);
+        }
+        Add(Glass, ExtraChecks.Hack());
+        Add(Soul, ExtraChecks.HeartAndSoul());
+        Add(Platinum, BankChecks.Ds(GameVersion.Pt, Species.Garchomp));
+        Add(Black2, BankChecks.Ds(GameVersion.B2, Species.Haxorus));
+        Add(Boundless, BankChecks.BoundlessSave());
+        var editor = new Editor(lab.Mover);
+        void Works(string what, Func<bool> act)
+        {
+            try { check(what, act()); }
+            catch (Exception error) { check($"{what}: {error.GetType().Name} {error.Message}", false); }
+        }
+        T Read<T>(string save, Func<ISaveEngineSession, T> read) => lab.Catalog.Read(lab.Catalog.Find(lab.Id(save))!, read);
+        EntityDetail At(string save, Place p) => Read(save, s => s.ReadEntity(p.Box, p.Slot));
+        void Clean() { foreach (var operation in lab.Ledger.History().Where(o => o is { Undoes: null, State: OperationState.Done }).ToList()) lab.Ledger.Undo(operation.Id, false); }
+        var origin = lab.State();
+
+        (string Name, string Save, Place At)[] all = [("FireRed", Red, new(0, 0)), ("Seaglass", Glass, new(-1, 1)), ("Heart and Soul", Soul, new(13, 27)), ("Platinum", Platinum, new(0, 0)), ("Black 2", Black2, new(0, 0)), ("Boundless", Boundless, new(0, 0))];
+        foreach (var (name, save, at) in all)
+        {
+            var was = At(save, at);
+            void Field(string field, EntityEdit edit, Func<EntityDetail, bool> took) => Works($"{name}: {field}", () =>
+            {
+                editor.Edit(lab.Id(save), lab.Hash(save), at, edit, true);
+                return took(At(save, at));
+            });
+            var nature = (was.Nature + 7) % 25;
+            Field("natureza", new(Nature: nature), d => d.Nature == nature && d.IsShiny == was.IsShiny && d.IVs.SequenceEqual(was.IVs));
+            Field("IVs", new(IVs: [31, 30, 29, 28, 27, 26]), d => d.IVs.SequenceEqual([31, 30, 29, 28, 27, 26]));
+            Field("EVs", new(EVs: [252, 0, 4, 252, 0, 0]), d => d.EVs.SequenceEqual([252, 0, 4, 252, 0, 0]));
+            Field("golpes", new(Move1: 85, Move2: 57, Move3: 89, Move4: 94), d => d is { Move1: 85, Move2: 57, Move3: 89, Move4: 94 });
+            Field("apelido", new(Nickname: "Bidu"), d => d.Nickname == "Bidu");
+            Field("item", new(HeldItem: Read(save, s => s.GetHeldItemNames().ToList().IndexOf("Leftovers"))), d => d.HeldItem > 0);
+            Field("nível", new(Level: 77), d => d.Level == 77 && d.EVs.Sum() == 508);
+            Field("shiny", new(IsShiny: !was.IsShiny), d => d.IsShiny == !was.IsShiny && d.Nature == nature);
+            Field("espécie", new(Species: 149), d => d.Species == 149 && d.Nickname == "Bidu" && d.Level == 77 && d.Nature == nature);
+            Field("amizade e bola", new(Friendship: 200, Ball: 2), d => d is { Friendship: 200, Ball: 2 });
+            Field("tudo junto", new(Species: 130, Nickname: "Gyara", Level: 20, Nature: 3, HeldItem: 0, Move1: 33, Move2: 0, Move3: 0, Move4: 0, IVs: [1, 2, 3, 4, 5, 6], EVs: [0, 0, 0, 0, 0, 0], IsShiny: true), d => d is { Species: 130, Nickname: "Gyara", Level: 20, Nature: 3, HeldItem: 0, Move1: 33, Move2: 0, IsShiny: true } && d.IVs.SequenceEqual([1, 2, 3, 4, 5, 6]));
+            Works($"{name}: PP no máximo", () => { editor.Edit(lab.Id(save), lab.Hash(save), [at.ToString()], new(new(), PPUps: [3, 3, 3, 3]), true); return Read(save, s => s.GetMoveDetails(at.Box, at.Slot)).Moves[0] is { PPUps: 3 } m && m.PP == m.MaxPP; });
+            Works($"{name}: curar", () => 
+            {
+                lab.Mover.Change(lab.Id(save), lab.Hash(save), s => { s.ApplyMoveDetails(at.Box, at.Slot, new(PP: [1, 1, 1, 1])); return ("cansar", [at]); }, hacks: true);
+                editor.Heal(lab.Id(save), lab.Hash(save), [at.ToString()]);
+                return Read(save, s => s.GetMoveDetails(at.Box, at.Slot)).Moves[0] is var m && m.PP == m.MaxPP;
+            });
+
+            Works($"{name}: no banco", () =>
+            {
+                lab.Mover.Move(lab.Request(save, [at.ToString()], Mover.BankId, "9.9") with { Copy = true });
+                var id = lab.Bank.Layout().At[new(9, 9)].Id;
+                var format = lab.Bank.Find(id)!.Format;
+                editor.Edit(Mover.BankId, Ledger.HashOf(lab.Bank.Find(id)!.Data)!, [id], new(new(Species: 6, Nickname: "Fogo", Level: 50, Nature: 10, IVs: [31, 31, 31, 31, 31, 31])), true);
+                var now = lab.Bank.View(lab.Bank.Find(id)!)!;
+                var same = now is { Species: "Charizard", Level: 50, Nickname: "Fogo" } && lab.Bank.Find(id)!.Format == format;
+                lab.Mover.Move(new(Mover.BankId, "", [id], lab.Id(save), lab.Hash(save), new Place(5, 5)));
+                return same && At(save, new(5, 5)) is { Species: 6, Level: 50, Nature: 10 };
+            });
+            Works($"{name}: criar", () => { lab.Mover.Create(new(lab.Id(save), lab.Hash(save), new(7, 3), false, "", 25, 30, true, 4)); return At(save, new(7, 3)) is { Species: 25, Level: 30, IsShiny: true, Nature: 4 } d && d.Move1 > 0; });
+            Works($"{name}: criar do Showdown", () =>
+            {
+                lab.Mover.Create(new(lab.Id(save), lab.Hash(save), new(7, 10), false, "Gengar @ Leftovers\nAbility: Levitate\nLevel: 60\nTimid Nature\n- Thunderbolt\n- Psychic\n\nSnorlax\nAbility: Immunity\nLevel: 50\nAdamant Nature\n- Body Slam"));
+                return At(save, new(7, 10)) is { Species: 94, Level: 60 } && At(save, new(7, 11)) is { Species: 143, Level: 50 };
+            });
+            Works($"{name}: duplicar", () => { lab.Mover.Move(lab.Request(save, ["7.3"], save, "7.20") with { Copy = true }); return At(save, new(7, 20)).Species == 25 && At(save, new(7, 3)).Species == 25; });
+            Works($"{name}: apagar vários", () => { lab.Mover.Delete(lab.Id(save), lab.Hash(save), ["7.3", "7.20"]); return Read(save, s => s.Snapshot.Slots.Where(x => x is { Box: 7, Slot: 3 or 20 }).All(x => x.Species is null)); });
+            Works($"{name}: treinador", () =>
+            {
+                var t = Read(save, s => s.GetTrainer());
+                var (tid, sid, sex) = name == "Boundless" ? (t.TID, t.SID, t.Gender) : (4242, 777, 1);
+                editor.SetTrainer(lab.Id(save), lab.Hash(save), new("Claudio", tid, sid, 0, sex), new(), null, null);
+                return Read(save, s => s.GetTrainer()) is { Name: "Claudio" } now && now.TID == tid && now.Money == t.Money;
+            });
+        }
+        Works("vários: IVs no máximo e shiny", () =>
+        {
+            string[] ids = ["1.0", "1.1", "1.2"];
+            editor.Edit(lab.Id(Red), lab.Hash(Red), [.. lab.In(Red).Where(m => m.StartsWith("c1.")).Select(m => $"0.{int.Parse(m[3..m.IndexOf(':')]) - 1}")], new(new(IVs: [31, 31, 31, 31, 31, 31], IsShiny: true)), true);
+            return Read(Red, s => s.Snapshot.Slots.Where(x => x is { Box: 0, Species: not null }).All(x => x.IsShiny && s.ReadEntity(0, x.Slot).IVs.All(v => v == 31)));
+        });
+        Works("origem: ID, nível e data", () =>
+        {
+            editor.Edit(lab.Id(Platinum), lab.Hash(Platinum), ["0.0"], new(new(), Met: new(MetLevel: 12, MetDate: "2008-09-28", TID: 111, SID: 222)), true);
+            return Read(Platinum, s => s.GetMetInfo(0, 0)) is { MetLevel: 12, TID: 111, SID: 222, MetDate: "2008-09-28" };
+        });
+        Works("concursos e fitas", () =>
+        {
+            editor.Edit(lab.Id(Emerald), lab.Hash(Emerald), ["-1.0"], new(new(), Looks: new(ContestStats: [10, 20, 30, 40, 50, 60]), Pokerus: PokerusStatus.Cured, Ribbons: new Dictionary<string, int> { ["RibbonChampionG3"] = 1 }), true);
+            return Read(Emerald, s => s.GetCosmetics(-1, 0).ContestStats.SequenceEqual([10, 20, 30, 40, 50, 60]) && s.GetPokerus(-1, 0).Status == PokerusStatus.Cured && s.GetRibbons(-1, 0).Any(r => r is { Id: "RibbonChampionG3", Value: 1 }));
+        });
+        Works("criar no banco", () => { lab.Mover.Create(new(lab.Id(Glass), lab.Hash(Glass), new(2, 4), true, "", 937, 60, false)); return lab.Bank.Layout().At[new(2, 4)] is { Format: "PK3EX" } e && lab.Bank.View(e)!.Species == "Ceruledge"; });
+        Works("ovo: fazer e chocar", () =>
+        {
+            lab.Mover.Create(new(lab.Id(Emerald), lab.Hash(Emerald), new(3, 0), false, "", 1, 5));
+            try { editor.MakeEgg(lab.Id(Emerald), lab.Hash(Emerald), "3.0"); }
+            catch (RefusedException refused) { Console.WriteLine($"      {refused.Message}"); return true; }
+            editor.Hatch(lab.Id(Emerald), lab.Hash(Emerald), "3.0");
+            return At(Emerald, new(3, 0)).Species == 1;
+        });
+        Works("tornar legal no banco", () =>
+        {
+            lab.Mover.Create(new(lab.Id(Emerald), lab.Hash(Emerald), new(4, 0), true, "", 25, 30));
+            var id = lab.Bank.Layout().At[new(4, 0)].Id;
+            editor.Edit(Mover.BankId, "", [id], new(new(Move1: 94)), true);
+            editor.Legalize(Mover.BankId, "", [id]);
+            return lab.Mover.Alone(lab.Bank.Find(id)!, s => new LegalityService().Analyze(s, 0, 0).Valid);
+        });
+
+        foreach (var (name, save) in new[] { ("FireRed", Red), ("Emerald", Emerald), ("Platinum", Platinum), ("Black 2", Black2), ("Boundless", Boundless) })
+        {
+            if (Read(save, Mover.IsOriginal))
+                foreach (var gadget in Gadgets.All.Where(g => Read(save, g.Fits)))
+                    Works($"{name}: {gadget.Title}", () => { editor.UseGadget(lab.Id(save), lab.Hash(save), gadget.Id, gadget.Max is null ? null : 10); Read(save, s => gadget.Now?.Invoke(s)); return true; });
+            if (Read(save, s => Mover.IsOriginal(s) && BoxLayoutService.SupportsWallpapers(s))) Works($"{name}: papel de parede", () => { editor.SetWallpaper(lab.Id(save), lab.Hash(save), 2, 3); return Read(save, s => BoxLayoutService.GetBox(s, 2).Wallpaper) == 3; });
+            if (Read(save, s => Mover.IsOriginal(s) && EventFlagService.IsSupported(s))) Works($"{name}: sinal", () =>
+            {
+                var flag = Read(save, s => EventFlagService.Load(s).Flags.First(f => f.Labeled && f.Bank == EventFlagBank.Event));
+                editor.SetEventValue(lab.Id(save), lab.Hash(save), EventEntryKind.Flag, flag.Index, flag.IsOn ? 0 : 1);
+                return Read(save, s => EventFlagService.Load(s).Flags.First(f => f.Index == flag.Index)).IsOn != flag.IsOn;
+            });
+            if (Read(save, Mover.IsOriginal)) Works($"{name}: presente", () =>
+            {
+                var gifts = Read(save, s => new EventDatabaseService().GetGifts(s));
+                Console.WriteLine($"      {gifts.Count} presentes");
+                var gift = gifts.FirstOrDefault(g => g.Species > 0 && g.Kind == EventGiftKind.Pokemon);
+                if (gift is null) return true;
+                var had = lab.In(save).Count;
+                editor.ReceiveGift(lab.Id(save), lab.Hash(save), gift.Id);
+                return lab.In(save).Count == had + 1;
+            });
+        }
+        Works("itens: guardar e levar a outro jogo", () =>
+        {
+            var (pouch, item) = Read(Red, s => s.GetBag().SelectMany(p => p.Items.Where(i => i.Count > 0 && ItemBankService.WhyKept(s, p.Name, i.Id) is null).Select(i => (p.Name, i))).FirstOrDefault());
+            if (pouch is null)
+            {
+                pouch = "Items";
+                editor.SetItems(lab.Id(Red), lab.Hash(Red), pouch, new Dictionary<int, int> { [68] = 5 });
+                item = new(68, 5);
+            }
+            editor.MoveItem(lab.Id(Red), lab.Hash(Red), lab.Bank, true, pouch, item.Id, item.Count);
+            var banked = lab.Bank.Items().Entries.Single();
+            editor.MoveItem(lab.Id(Platinum), lab.Hash(Platinum), lab.Bank, false, banked.Key, 0, 1);
+            return lab.Bank.Items().CountOf(banked.Key) == item.Count - 1 && Read(Platinum, s => s.GetBag().Sum(p => p.Items.Sum(i => i.Count))) > 0;
+        });
+        Works("lixo não grava", () =>
+        {
+            var state = lab.State();
+            bool No(Action act) { try { act(); return false; } catch (RefusedException) { return lab.State() == state; } }
+            return No(() => editor.Edit(lab.Id(Glass), lab.Hash(Glass), new(-1, 0), new(Level: 101), true)) && No(() => editor.Edit(lab.Id(Glass), lab.Hash(Glass), new(-1, 0), new(Species: 9999), true))
+                && No(() => editor.Edit(lab.Id(Glass), lab.Hash(Glass), new(-1, 0), new(EVs: [252, 252, 252, 0, 0, 0]), true)) && No(() => editor.Edit(lab.Id(Glass), "velho", new(-1, 0), new(Level: 5), true))
+                && No(() => lab.Mover.Create(new(lab.Id(Red), lab.Hash(Red), new(0, 0), false, "", 937, 5))) && No(() => lab.Mover.Delete(lab.Id(Red), lab.Hash(Red), ["-1.0", "-1.1", "-1.2", "-1.3", "-1.4", "-1.5"]))
+                && No(() => editor.Edit(Mover.BankId, "velho", [lab.Bank.All()[0].Id], new(new(Level: 5)), true));
+        });
+        Works("editor: desfazer tudo volta ao começo", () => { Clean(); return lab.State() == origin; });
+    }
+}

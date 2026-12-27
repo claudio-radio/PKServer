@@ -1,6 +1,7 @@
 @inject WriteMode Mode
+@inject IHttpContextAccessor Http
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="@_language">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,6 +25,12 @@
         {
             <span>somente leitura</span>
         }
+        <nav class="lang" aria-label="Idioma" translate="no">
+            @foreach (var (tongue, name) in Language.Choices)
+            {
+                <a href="/idioma/@tongue?volta=@Uri.EscapeDataString(_here)" title="@name" aria-current="@(tongue == _language ? "true" : null)" translate="no">@tongue.ToUpperInvariant()</a>
+            }
+        </nav>
     </header>
     <main>
         @if (Mode.Problem is { } problem)
@@ -45,6 +52,15 @@
 </html>
 
 @code {
+    private string _language = "pt", _here = "/";
+
+    protected override void OnInitialized()
+    {
+        if (Http.HttpContext?.Request is not { } request) return;
+        // Depois de um formulário recusado, o endereço é o da ação: não dá para abrir de novo.
+        (_language, _here) = (Language.Of(request), HttpMethods.IsGet(request.Method) ? request.Path + request.QueryString : "/");
+    }
+
     /// <summary>Preenchido quando um formulário foi recusado: a página mostra só o motivo.</summary>
     [Parameter] public Refusal? Refusal { get; set; }
 }

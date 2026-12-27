@@ -141,9 +141,9 @@ else
             <input type="hidden" name="aceita" value="1" />
         }
         <input type="hidden" name="forma" value="@Forma" />
-        @if (_swapWith is not null || De == Para)
+        @if (_swapWith is not null)
         {
-            <button class="action">@(_swapWith is null ? "Mover" : "Trocar")</button>
+            <button class="action">Trocar</button>
         }
         else if (Caixa == "1")
         {
@@ -154,10 +154,10 @@ else
             <div class="pair"><button class="action">Mover</button><button class="action quiet" name="copiar" value="1">Copiar</button></div>
         }
     </form>
-    @if (_swapWith is null && De != Para)
+    @if (_swapWith is null)
     {
         <p class="muted">Copiar deixa o original onde está.</p>
-        @if (Para != Mover.BankId)
+        @if (Para != Mover.BankId && De != Para)
         {
             <p><a class="action quiet" href="@Adapt">@(_crossings.Count > 0 ? "Adaptar: escolher golpes, habilidade e nível" : "Mudar nível, golpes ou habilidade antes")</a></p>
         }

@@ -1,0 +1,47 @@
+@page "/save/{Id}/batalha"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+@using PKForge.Domain.Strategy
+@using PKHeX.Core
+
+<ToolHead Title="Equipe em batalha" Id="@Id" Entry="Entry" Problem="@Problem" />
+@foreach (var (mon, stats, info) in _team)
+{
+    <h2>@if (mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@mon.Species</span> <small>Nv. @mon.Level</small></h2>
+    <dl class="summary">
+        <dt>Atributos</dt><dd>@string.Join(" · ", stats.Zip(StatNames, (v, n) => $"{n} {v}"))</dd>
+        @foreach (var (factor, types) in info.Defense.Groups.Where(g => g.Factor != 1))
+        {
+            <dt>Recebe ×@(factor switch { 0.5 => "½", 0.25 => "¼", _ => $"{factor:0.##}" })</dt><dd>@string.Join(", ", types.Select(t => TypeName(t.Type)))</dd>
+        }
+        @if (info.Coverage.HasAttacks)
+        {
+            <dt>Bate forte em</dt><dd>@(info.Coverage.SuperEffective.Count == 0 ? "ninguém" : string.Join(", ", info.Coverage.SuperEffective.Select(TypeName)))</dd>
+        }
+        @if (info.Tier is { } tier) { <dt>Tier</dt><dd>@tier</dd> }
+        @if (info.Speed is { } speed) { <dt>Velocidade</dt><dd>mais rápido que @speed.BeatenCount de @speed.Total</dd> }
+    </dl>
+}
+@if (_weak.Count > 0)
+{
+    <h2>A equipe toda</h2>
+    <p>Mais de um Pokémon apanha destes tipos: <span>@string.Join(", ", _weak)</span></p>
+}
+
+@code {
+    private static readonly string[] StatNames = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+
+    private List<(MonView Mon, IReadOnlyList<int> Stats, MonBattleInfo Info)> _team = [];
+    private List<string> _weak = [];
+
+    private static string TypeName(int type) => GameInfo.GetStrings("en").types.ElementAtOrDefault(type) ?? "?";
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        foreach (var slot in session.Snapshot.Slots.Where(s => s is { Box: Place.Party, Species: not null, IsEgg: false }).OrderBy(s => s.Slot))
+            if (StrategyService.Describe(session, slot.Box, slot.Slot) is { } info) _team.Add((SaveView.Mon(session, slot), session.ReadEntity(slot.Box, slot.Slot).Stats ?? [], info));
+        _weak = [.. _team.SelectMany(t => t.Info.Defense.Weak.Select(w => w.Type)).GroupBy(t => t).Where(g => g.Count() > 1).OrderByDescending(g => g.Count()).Select(g => $"{TypeName(g.Key)} ({g.Count()})")];
+        return _team.Count == 0 ? "Não há dados de batalha para esta equipe." : null;
+    }
+}

@@ -1,0 +1,54 @@
+@page "/save/{Id}/sinais"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Sinais da história" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <p class="notice">Cada sinal é um interruptor interno do jogo, como "já pegou este lendário". Mudar o errado pode travar a história. O Histórico desfaz.</p>
+    <form method="get" class="panel">
+        <label class="field"><span>Procurar</span><input type="search" name="q" value="@Q" placeholder="Mewtwo" /></label>
+        <button class="action quiet">Procurar</button>
+    </form>
+    <p class="muted">@_found encontrados</p>
+    @foreach (var entry in _entries)
+    {
+        <SaveForm Id="@Id" Hash="@Hash" Action="sinal" Button="@(entry.Kind == EventEntryKind.Flag ? (entry.IsOn ? "Desligar" : "Ligar") : "Gravar")">
+            <input type="hidden" name="tipo" value="@entry.Kind" /><input type="hidden" name="indice" value="@entry.Index" />
+            <p><strong>@entry.DisplayName</strong></p>
+            <p class="muted">@entry.Category</p>
+            @if (entry.Kind == EventEntryKind.Flag)
+            {
+                <p>@(entry.IsOn ? "ligado" : "desligado")</p>
+                <input type="hidden" name="valor" value="@(entry.IsOn ? 0 : 1)" />
+            }
+            else
+            {
+                <input type="number" name="valor" min="@entry.Min" max="@entry.Max" value="@entry.Value" required aria-label="Valor" />
+            }
+            @if (entry.Risky) { <p class="warn">Faz parte da história.</p> }
+        </SaveForm>
+    }
+}
+
+@code {
+    private const int Shown = 40;
+
+    [SupplyParameterFromQuery] private string? Q { get; set; }
+
+    protected override bool NeedsWrite => true;
+
+    private List<EventEntry> _entries = [];
+    private int _found;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        if (EventFlagService.UnsupportedReason(session) is not null) return "Este jogo não tem essa lista.";
+        var catalog = EventFlagService.Load(session);
+        var filter = new EventFilter(Query: Q);
+        var found = EventFlagService.Filter(catalog.Flags, filter).Concat(EventFlagService.Filter(catalog.Work, filter)).Where(e => e.Bank == EventFlagBank.Event).ToList();
+        (_found, _entries) = (found.Count, [.. found.Take(Shown)]);
+        return null;
+    }
+}

@@ -131,3 +131,16 @@ nav [aria-current] { background: var(--accent); color: var(--bg); }
 .cell b, .cell small { position: relative; }
 nav [aria-current] small { color: inherit; }
 .notice + .box, .panel + .box { margin-top: .8rem; }
+.move { display: grid; grid-template-columns: minmax(0, 1fr) 6.2rem; gap: .5rem; }
+.move select:only-child { grid-column: 1 / -1; }
+.stack { display: grid; gap: .6rem; }
+textarea { width: 100%; padding: .6rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--bg); color: var(--ink); font: inherit; }
+.panel h2 { margin: .4rem 0 0; }
+.panel .older { padding: 0; border-top: 1px solid var(--line); }
+.pair form { flex: 1 1 9rem; }
+.pair form .action { width: 100%; }
+a.cell.free.new { border-color: var(--line); }
+.bar.pair { margin-top: 1rem; }
+.lang { gap: .1rem; }
+.lang a { padding: .2rem .4rem; border: 0; background: none; font-size: .8rem; font-weight: 400; }
+.lang [aria-current] { background: none; color: var(--ink); font-weight: 700; }

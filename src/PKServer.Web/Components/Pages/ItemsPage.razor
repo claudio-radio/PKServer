@@ -1,0 +1,50 @@
+@page "/save/{Id}/itens"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Banco de itens" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <p>Guarda itens fora do jogo e leva para outro que também os tenha.</p>
+    <h2>Guardar</h2>
+    <SaveForm Id="@Id" Hash="@Hash" Action="guardar-item" Button="Guardar no banco">
+        <label class="field"><span>Item da mochila</span><select name="item">
+            @foreach (var (key, name, count) in _bag) { <option value="@key">@name × @count</option> }
+        </select></label>
+        <label class="field"><span>Quantos</span><input type="number" name="quantos" min="1" max="999" value="1" required /></label>
+    </SaveForm>
+    <h2>No banco</h2>
+    @if (_bank.Count == 0) { <p class="muted">Vazio</p> }
+    @foreach (var (entry, fits) in _bank)
+    {
+        @if (fits)
+        {
+            <SaveForm Id="@Id" Hash="@Hash" Action="trazer-item" Button="Trazer para a mochila">
+                <input type="hidden" name="item" value="@entry.Key" />
+                <label class="field"><span>@entry.Name × @entry.Count</span><input type="number" name="quantos" min="1" max="@Math.Min(entry.Count, 999)" value="1" required /></label>
+            </SaveForm>
+        }
+        else
+        {
+            <p class="muted">@entry.Name × @entry.Count <span>Este jogo não tem.</span></p>
+        }
+    }
+}
+
+@code {
+    protected override bool NeedsWrite => true;
+
+    private List<(string Key, string Name, int Count)> _bag = [];
+    private List<(ItemBankEntry Entry, bool Fits)> _bank = [];
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        if (!ItemBankService.IsSupported(session)) return "Esta ferramenta não funciona em romhacks.";
+        var names = session.GetItemNames();
+        _bag = [.. session.GetBag().SelectMany(p => p.Items.Where(i => i.Count > 0 && ItemBankService.WhyKept(session, p.Name, i.Id) is null).Select(i => ($"{p.Name}|{i.Id}", names[i.Id], i.Count)))];
+        var places = ItemBankService.Places(session);
+        _bank = [.. Services.GetRequiredService<Bank>().Items().Entries.OrderBy(e => e.Name, StringComparer.Ordinal).Select(e => (e, places.ContainsKey(e.Key)))];
+        return null;
+    }
+}

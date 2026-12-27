@@ -26,6 +26,7 @@ if (mode.On)
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(data!, "chaves")));
 }
 builder.Services.AddRazorComponents();
+builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();
 if (mode.Problem is { } problem) app.Logger.LogWarning("{Problem}", problem);
@@ -40,6 +41,29 @@ app.Use((context, next) =>
     headers.CacheControl = "no-store";
     return next();
 });
+// A página sai em português; esta etapa entrega no idioma escolhido.
+app.Use(async (context, next) =>
+{
+    if (Language.For(Language.Of(context.Request)) is not { } language)
+    {
+        await next();
+        return;
+    }
+    var real = context.Response.Body;
+    using var page = new MemoryStream();
+    context.Response.Body = page;
+    try { await next(); }
+    finally { context.Response.Body = real; }
+    page.Position = 0;
+    if (context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) != true)
+    {
+        await page.CopyToAsync(real);
+        return;
+    }
+    var html = System.Text.Encoding.UTF8.GetBytes(language.Page(System.Text.Encoding.UTF8.GetString(page.ToArray())));
+    context.Response.ContentLength = html.Length;
+    await real.WriteAsync(html);
+});
 app.UseStaticFiles();
 if (Path.Combine(AppContext.BaseDirectory, "icones") is var icons && Directory.Exists(icons))
     app.UseStaticFiles(new StaticFileOptions
@@ -49,6 +73,13 @@ if (Path.Combine(AppContext.BaseDirectory, "icones") is var icons && Directory.E
     });
 app.UseAntiforgery();
 app.MapGet("/health", () => "ok");
+app.MapGet("/idioma/{codigo}", IResult (string codigo, string? volta, HttpContext context) =>
+{
+    if (Language.Choices.Any(c => c.Code == codigo))
+        context.Response.Cookies.Append(Language.Cookie, codigo, new() { MaxAge = TimeSpan.FromDays(3650), HttpOnly = true, SameSite = SameSiteMode.Lax });
+    // Só endereços deste app.
+    return Results.LocalRedirect(volta is ['/', not ('/' or '\\'), ..] ? volta : "/");
+});
 app.MapGet("/save/{id}/arquivo", IResult (string id, SaveCatalog catalog) => catalog.Find(id) is { Description: not null } entry
     ? Results.File(catalog.Bytes(entry), "application/octet-stream", entry.FileName)
     : Results.NotFound());
@@ -106,16 +137,53 @@ if (mode.On)
     });
     Tool("ingresso", "eventos", (editor, id, h, f) => editor.EnableTicket(id, h, f["evento"].ToString()));
     Tool("relogio", "eventos", (editor, id, h, f) => editor.RepairClock(id, h, f["acao"] == nameof(ClockAction.BerryFix) ? ClockAction.BerryFix : ClockAction.ArmReset));
-    Tool("evoluir", "editar", (editor, id, h, f) => editor.Evolve(id, h, At(f), Number(f["opcao"]) ?? -1));
-    Tool("editar", "editar", (editor, id, h, f) =>
+    Tool("treinador", "treinador", (editor, id, h, f) => editor.SetTrainer(id, h, new(f["nome"].ToString().Trim(), Number(f["tid"]) ?? -1, Number(f["sid"]) ?? -1, 0, Number(f["sexo"]) ?? 0),
+        new(PlayTimeHours: Number(f["horas"]), PlayTimeMinutes: Number(f["minutos"])), f.ContainsKey("temInsignias") ? [.. Enumerable.Range(0, Number(f["temInsignias"]) ?? 0).Select(n => f["insignia"].Contains($"{n}"))] : null, f["rival"].ToString().Trim()));
+    Tool("papel", "organizar", (editor, id, h, f) => editor.SetWallpaper(id, h, Number(f["caixa"]) ?? -1, Number(f["papel"]) ?? -1));
+    Tool("recurso", "recursos", (editor, id, h, f) => editor.UseGadget(id, h, f["recurso"].ToString(), Number(f["numero"])));
+    Tool("sinal", "sinais", (editor, id, h, f) => editor.SetEventValue(id, h, f["tipo"] == nameof(EventEntryKind.Work) ? EventEntryKind.Work : EventEntryKind.Flag, Number(f["indice"]) ?? -1, Number(f["valor"]) ?? -1));
+    Tool("presente", "presentes", (editor, id, h, f) => editor.ReceiveGift(id, h, Number(f["presente"]) ?? -1));
+    var items = app.Services.GetRequiredService<Bank>();
+    Tool("guardar-item", "itens", (editor, id, h, f) => f["item"].ToString().Split('|') is [var pouch, var item] ? editor.MoveItem(id, h, items, true, pouch, Number(item) ?? -1, Number(f["quantos"]) ?? 0) : throw new RefusedException("Escolha um item."));
+    Tool("trazer-item", "itens", (editor, id, h, f) => editor.MoveItem(id, h, items, false, f["item"].ToString(), 0, Number(f["quantos"]) ?? 0));
+
+    // Um ou vários Pokémon, em um save ou no banco.
+    app.MapPost("/pokemon/{acao}", IResult (string acao, IFormCollection form, Editor editor, Mover mover, Bank bank) =>
     {
-        // Um campo que falta ou não é número vira -1, que a conferência recusa.
-        int Field(string name) => Number(f[name]) ?? -1;
-        var moves = f["golpe"].Select(m => Number(m) ?? 0).ToList();
-        if (moves.Count != 4 || moves.Any(m => m < 0)) throw new RefusedException("Golpe inválido.");
-        return editor.Edit(id, h, At(f), new(Nickname: f["apelido"].ToString().Trim(), Level: Field("nivel"), HeldItem: Field("item"),
-            Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], IVs: [.. f["iv"].Select(x => Number(x) ?? -1)],
-            EVs: [.. f["ev"].Select(x => Number(x) ?? -1)], Friendship: Field("amizade")), f["ilegal"] == "true");
+        string Field(string name) => form[name].FirstOrDefault() ?? "";
+        var (from, hash, ids) = (Field("de"), Field("h"), form["v"].OfType<string>().ToList());
+        var box = from == Mover.BankId && ids.Count > 0 ? bank.Find(ids[0])?.Box : null;
+        var accept = Field("ilegal") == "true";
+        Operation Set(MonForm change, string what) => editor.Edit(from, hash, ids, change, accept, what);
+        return Attempt(() => acao switch
+        {
+            "editar" => editor.Edit(from, hash, ids, ReadForm(form), accept),
+            "evoluir" => editor.Evolve(from, hash, ids.FirstOrDefault() ?? "", Number(Field("opcao")) ?? -1),
+            "curar" => editor.Heal(from, hash, ids),
+            "chocar" => editor.Hatch(from, hash, ids.FirstOrDefault() ?? ""),
+            "ovo" => editor.MakeEgg(from, hash, ids.FirstOrDefault() ?? ""),
+            "legalizar" => editor.Legalize(from, hash, ids),
+            "apagar" => mover.Delete(from, hash, ids),
+            "shiny" => Set(new(new(IsShiny: true)), "Shiny"),
+            "sem-shiny" => Set(new(new(IsShiny: false)), "Cor normal"),
+            "iv-max" => Set(new(new(IVs: [31, 31, 31, 31, 31, 31])), "IVs no máximo"),
+            "ev-zero" => Set(new(new(EVs: [0, 0, 0, 0, 0, 0])), "EVs zerados"),
+            "amizade" => Set(new(new(Friendship: 255)), "Amizade no máximo"),
+            "pp" => Set(new(new(), PPUps: [3, 3, 3, 3]), "PP no máximo"),
+            "fitas" => Set(new(new(), AllRibbons: true), "Fitas possíveis"),
+            "nivel" => Set(new(new(Level: Number(Field("nivel")) ?? -1)), "Nível"),
+            "natureza" => Set(new(new(Nature: Number(Field("natureza")) ?? -1)), "Natureza"),
+            _ => throw new RefusedException("Essa ação não existe."),
+        }, done => from == Mover.BankId ? BankPage(box, done) : acao is "editar" or "evoluir" ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}" : $"{Page(from)}?feito={done.Id}",
+            acao is "editar" or "evoluir" && ids.Count > 0 ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}" : Page(from));
+    });
+    app.MapPost("/criar", IResult (IFormCollection form, Mover mover) =>
+    {
+        string Field(string name) => form[name].FirstOrDefault() ?? "";
+        var toBank = Field("para") == Mover.BankId;
+        var place = Place.Parse(Field("em"));
+        return Attempt(() => mover.Create(new(Field("save"), Field("h"), place, toBank, Field("texto"), Number(Field("especie")) ?? 0, Number(Field("nivel")) ?? 0, Field("shiny") == "true", Number(Field("natureza")))),
+            done => toBank ? BankPage(place?.Box, done) : $"{Page(Field("save"))}?feito={done.Id}", toBank ? "/banco" : Page(Field("save")));
     });
     app.MapPost("/save/{id}/legalizar", IResult (string id, IFormCollection form, Legalizer legalizer) =>
         Attempt(() => legalizer.Commit(form["resultado"].ToString()), done => $"{Page(id)}?feito={done.Id}", Page(id) + "/legalidade"));
@@ -148,7 +216,22 @@ app.Run();
 
 static int? Number(string? text) => int.TryParse(text, out var number) ? number : null;
 
-static Place At(IFormCollection form) => Place.Parse(form["v"]) ?? throw new RefusedException("Vaga inválida.");
+static MonForm ReadForm(IFormCollection f)
+{
+    // Um campo do formulário que não é número vira -1, que a conferência recusa; um que não veio fica como está.
+    int? Field(string name) => !f.ContainsKey(name) ? null : Number(f[name]) ?? -1;
+    IReadOnlyList<int>? Many(string name) => f.ContainsKey(name) ? [.. f[name].Select(x => Number(x) ?? -1)] : null;
+    var moves = Many("golpe");
+    if (moves is not null && (moves.Count != 4 || moves.Any(m => m < 0))) throw new RefusedException("Golpe inválido.");
+    var met = f.ContainsKey("temOrigem") ? new MetEdit(MetLocation: Field("local"), MetLevel: Field("localNivel"), MetDate: f["data"].ToString(), Version: Field("versao"), Language: Field("idioma"),
+        Fateful: f["fateful"] == "true", TID: Field("tid"), SID: Field("sid")) : null;
+    var looks = Many("concurso") is { Count: 6 } contest && contest.All(c => c is >= 0 and <= 255) ? new CosmeticEdit(ContestStats: contest, Markings: Many("marca")) : null;
+    return new(new(Species: Field("especie"), Nickname: f.ContainsKey("apelido") ? f["apelido"].ToString() : null, Level: Field("nivel"), Nature: Field("natureza"), Ability: Field("habilidade"), HeldItem: Field("item"),
+        Move1: moves?[0], Move2: moves?[1], Move3: moves?[2], Move4: moves?[3], IVs: Many("iv"), EVs: Many("ev"), IsShiny: f.ContainsKey("cor") ? f["cor"] == "1" : null, Ball: Field("bola"),
+        OriginalTrainer: f.ContainsKey("treinador") ? f["treinador"].ToString() : null, Gender: Field("sexo"), Friendship: Field("amizade")),
+        Field("forma"), Many("ppup"), f.ContainsKey("pokerus") && Enum.TryParse<PokerusStatus>(f["pokerus"], out var virus) ? virus : null, met, looks,
+        f.ContainsKey("temFitas") ? f["fita"].OfType<string>().Select(x => x.Split('=')).Where(x => x.Length == 2).ToDictionary(x => x[0], x => Number(x[1]) ?? 0) : null);
+}
 
 static IResult OneOf(SaveCatalog catalog, string id, string? v, Func<ISaveEngineSession, Place, IResult> use) =>
     catalog.Find(id) is { Description: not null } entry && Place.Parse(v) is { } place

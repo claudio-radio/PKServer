@@ -35,16 +35,17 @@
             <input type="hidden" name="de" value="@Mover.BankId" />
             <p>Marque os Pokémon. <a href="@Link(_box.Number)">Cancelar</a></p>
             <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Pick="mon => IdOf(mon)" />
-            <div class="bar"><button class="action">Escolher destino</button></div>
+            <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button></div>
         </form>
     }
     else
     {
-        <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco">
+        <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Empty="NewAt">
             <Action Context="mon">
                 <p class="muted from">Veio de @EntryOf(mon).From</p>
                 <div class="links">
                     <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)">Levar para um jogo</a>
+                    <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)">Editar</a>
                     <a class="action quiet" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Mover.BankId">Mudar de vaga</a>
                     <a class="action quiet" href="/banco/@IdOf(mon)/arquivo">Arquivo</a>
                     <a class="action quiet" href="@Link(_box.Number)&apagar=@IdOf(mon)">Apagar</a>
@@ -61,6 +62,7 @@
             <a href="@Link(_box.Number)&varios=true">Marcar vários</a>
             <a href="@WholeBox()">Copiar caixa para um jogo</a>
         }
+        <a href="/criar?para=@Mover.BankId">Criar Pokémon</a>
         <a href="/banco/pokemon.zip">Baixar todos</a>
     </p>
     @if (_total == 0)
@@ -114,6 +116,8 @@
     private static string Link(int box) => $"/banco?caixa={box}";
 
     private BankEntry EntryOf(MonView mon) => _at[new Place(_box.Number - 1, mon.Slot - 1)];
+
+    private string NewAt(int slot) => $"/criar?para={Mover.BankId}&em={new Place(_box.Number - 1, slot - 1)}";
 
     private string WholeBox() => $"/mover?de={Mover.BankId}{string.Concat(_box.Mons.Select(m => "&v=" + IdOf(m)))}&caixa=1";
 

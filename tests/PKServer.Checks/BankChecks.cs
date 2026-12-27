@@ -140,7 +140,7 @@ internal static class BankChecks
     private static string Layout(WriteChecks.Lab lab) => string.Join(" ", lab.Bank.Layout().Boxes.SelectMany(b => b.Mons.Select(m => $"{b.Number}.{m.Slot}:{m.Species}")));
 
     /// <summary>Um save de DS inventado, com um Pokémon na equipe e um na caixa.</summary>
-    private static byte[] Ds(GameVersion version, Species species)
+    internal static byte[] Ds(GameVersion version, Species species)
     {
         SaveFile save;
         if (version == GameVersion.Pt)
@@ -174,7 +174,7 @@ internal static class BankChecks
         return save.Write().ToArray();
     }
 
-    private static byte[] BoundlessSave()
+    internal static byte[] BoundlessSave()
     {
         using var session = new BoundlessBlack2EngineSession(BoundlessBlack2Format.BlankImage(), null);
         var data = new byte[new PK5().SIZE_PARTY];

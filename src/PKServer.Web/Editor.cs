@@ -55,40 +55,115 @@ public sealed class Editor(Mover mover)
     public static IReadOnlyList<EvolutionOption> Evolutions(ISaveEngineSession session, Place place) =>
         [.. new EvolutionService().Plan(session, place.Box, place.Slot, hax: false).Options.Where(o => o.Readiness is EvolutionReadiness.Ready or EvolutionReadiness.Trade)];
 
-    public Operation Evolve(string id, string hash, Place place, int option) => mover.Change(id, hash, session =>
+    public Operation Evolve(string target, string hash, string item, int option) => mover.ChangeMons(target, hash, [item], "Evolução", (session, place) =>
     {
-        var name = Occupied(session, place).SpeciesName;
-        var chosen = Evolutions(session, place).FirstOrDefault(o => o.Id == option) ?? throw new RefusedException("Essa evolução não está disponível.");
+        if (Evolutions(session, place).All(o => o.Id != option)) throw new RefusedException("Essa evolução não está disponível.");
         var outcome = new EvolutionService().Evolve(session, place.Box, place.Slot, new(option, LearnIntoFreeSlots: true));
         if (!outcome.Success) throw new RefusedException($"Não evoluiu. ({outcome.Message})");
-        return ($"{name} evoluiu para {chosen.SpeciesName}", [place]);
     });
 
-    /// <param name="acceptIllegal">Grava mesmo que um Pokémon legal deixe de ser.</param>
-    public Operation Edit(string id, string hash, Place place, EntityEdit edit, bool acceptIllegal) => mover.Change(id, hash, session =>
-    {
-        var before = Occupied(session, place);
-        if (session.Snapshot.Slots.Any(s => s.Box == place.Box && s.Slot == place.Slot && s.IsEgg)) throw new RefusedException("O app não edita ovos.");
-        if (edit.Level is < 1 or > 100) throw new RefusedException("O nível vai de 1 a 100.");
-        if (edit.IVs is { } ivs && (ivs.Count != 6 || ivs.Any(v => v is < 0 or > 31))) throw new RefusedException("Cada IV vai de 0 a 31.");
-        if (edit.EVs is { } evs && (evs.Count != 6 || evs.Any(v => v is < 0 or > 255) || evs.Sum() > MaxEvTotal))
-            throw new RefusedException($"Cada EV vai de 0 a 255, e a soma vai até {MaxEvTotal}.");
-        if (edit.Friendship is < 0 or > 255) throw new RefusedException("A amizade vai de 0 a 255.");
-        if (edit.Nickname is { } nickname && (nickname.Trim().Length is 0 or > 10)) throw new RefusedException("O apelido tem de 1 a 10 letras.");
-        int?[] moves = [edit.Move1, edit.Move2, edit.Move3, edit.Move4];
-        if (moves.Any(m => m is { } id && !session.StoresMove(id))) throw new RefusedException("Este jogo não tem um dos golpes escolhidos.");
-        if (moves.All(m => m == 0)) throw new RefusedException("O Pokémon precisa de pelo menos um golpe.");
-        if (moves.Where(m => m > 0).GroupBy(m => m).Any(g => g.Count() > 1)) throw new RefusedException("O mesmo golpe foi escolhido duas vezes.");
-        if (edit.HeldItem is { } item && item != before.HeldItem && (IsMail(session, item) || IsMail(session, before.HeldItem)))
-            throw new RefusedException("O app não põe nem tira cartas (Mail): elas ficam em outra parte do save.");
+    public Operation Edit(string id, string hash, Place place, EntityEdit edit, bool acceptIllegal) => Edit(id, hash, [place.ToString()], new(edit), acceptIllegal);
 
-        var legality = new LegalityService();
-        var wasLegal = legality.Analyze(session, place.Box, place.Slot).Valid;
-        session.ApplyEdit(place.Box, place.Slot, edit);
-        var report = legality.Analyze(session, place.Box, place.Slot);
-        if (wasLegal && !report.Valid && !acceptIllegal)
-            throw new RefusedException($"Com essa mudança, {before.SpeciesName} deixa de ser legal. Nada foi gravado. Para gravar assim mesmo, marque a opção no formulário. ({string.Join(" ", report.Lines.Take(3))})");
-        return ($"{before.SpeciesName} editado", [place]);
+    /// <param name="acceptIllegal">Grava mesmo que um Pokémon legal deixe de ser.</param>
+    public Operation Edit(string target, string hash, IReadOnlyList<string> items, MonForm form, bool acceptIllegal, string what = "Edição") =>
+        mover.ChangeMons(target, hash, items, what, (session, place) => MonEditor.Apply(session, place, form, acceptIllegal));
+
+    public Operation Heal(string target, string hash, IReadOnlyList<string> items) => mover.ChangeMons(target, hash, items, "Cura", (session, place) =>
+    {
+        if (session is SaveEngineSession || BulkBoxActions.OwnBatch(session)) BulkBoxActions.Heal(session, [(place.Box, place.Slot)]);
+        else session.ApplyMoveDetails(place.Box, place.Slot, new(PP: [.. session.GetMoveDetails(place.Box, place.Slot).Moves.Select(m => m.MaxPP)]));
+    });
+
+    public Operation Hatch(string target, string hash, string item) => mover.ChangeMons(target, hash, [item], "Ovo chocado", (session, place) => Done(EggService.Hatch(session, place.Box, place.Slot)));
+
+    public Operation MakeEgg(string target, string hash, string item) => mover.ChangeMons(target, hash, [item], "Ovo", (session, place) => Done(EggService.MakeEgg(session, place.Box, place.Slot)));
+
+    /// <summary>Procura a versão legal mais parecida, sem prévia. O Histórico desfaz.</summary>
+    public Operation Legalize(string target, string hash, IReadOnlyList<string> items) => mover.ChangeMons(target, hash, items, "Tornar legal", (session, place) =>
+    {
+        var name = Occupied(session, place).SpeciesName;
+        if (!Mover.IsOriginal(session)) throw new RefusedException("Esta ferramenta não funciona em romhacks.");
+        if (new LegalityService().Analyze(session, place.Box, place.Slot).Valid) return;
+        var outcome = new LegalizerService().LegalizeSlot(session, place.Box, place.Slot);
+        if (!outcome.Success) throw new RefusedException($"Não achei uma versão legal de {name} neste jogo. ({outcome.Message})");
+    });
+
+    /// <summary>Guarda itens da mochila no banco de itens, ou traz de volta. Os dois arquivos mudam juntos.</summary>
+    public Operation MoveItem(string id, string hash, Bank bank, bool toBank, string pouchOrKey, int item, int amount) => mover.ChangeWithBank(id, hash, Bank.ItemsPath, "Banco de itens", session =>
+    {
+        if (!ItemBankService.IsSupported(session)) throw new RefusedException("Esta ferramenta não funciona em romhacks.");
+        if (amount < 1) throw new RefusedException("Escolha pelo menos 1.");
+        var before = bank.Items();
+        if (toBank)
+        {
+            var after = ItemBankService.Deposit(session, before, pouchOrKey, item, amount, out var deposit);
+            return ($"{deposit.Moved} {deposit.Name} para o banco de itens", Bank.Serialize(after));
+        }
+        var name = before.Find(pouchOrKey)?.Name ?? throw new RefusedException("Esse item não está mais no banco.");
+        var left = ItemBankService.Withdraw(session, before, pouchOrKey, amount, out var moved);
+        return moved > 0 ? ($"{moved} {name} do banco de itens", Bank.Serialize(left)) : throw new RefusedException("Não cabe mais desse item na mochila.");
+    });
+
+    internal static void Done(GenerationOutcome outcome)
+    {
+        if (!outcome.Success) throw new RefusedException($"O jogo não aceita essa mudança. ({outcome.Message})");
+    }
+
+    public Operation SetTrainer(string id, string hash, TrainerInfo trainer, TrainerStatsEdit stats, IReadOnlyList<bool>? badges, string? rival) => mover.Change(id, hash, session =>
+    {
+        if (trainer.Name.Length is 0 or > 7) throw new RefusedException("O nome do treinador tem de 1 a 7 letras.");
+        if (trainer.TID is < 0 or > 65535 || trainer.SID is < 0 or > 65535) throw new RefusedException("Cada ID vai de 0 a 65535.");
+        var now = session.GetTrainer();
+        if (now != trainer with { Money = now.Money }) session.SetTrainer(trainer with { Money = now.Money });
+        if (stats != new TrainerStatsEdit()) session.SetTrainerStats(stats);
+        if (TrainerCardService.IsSupported(session) && TrainerCardService.Get(session) is var card)
+        {
+            if (badges is not null && card.SupportsBadges && !badges.SequenceEqual(card.Badges.Select(b => b.Obtained))) TrainerCardService.Apply(session, new(Badges: badges));
+            if (!string.IsNullOrEmpty(rival) && card.SupportsRivalName && rival != card.RivalName) TrainerCardService.Apply(session, new(RivalName: rival));
+        }
+        var saved = session.GetTrainer();
+        if (saved.Name != trainer.Name || saved.TID != trainer.TID || saved.SID != trainer.SID || saved.Gender != trainer.Gender) throw new RefusedException("O jogo não guardou o treinador como pedido. Nada foi gravado.");
+        return ("Treinador alterado", []);
+    }, hacks: true);
+
+    public Operation SetWallpaper(string id, string hash, int box, int wallpaper) => mover.Change(id, hash, session =>
+    {
+        if (!Boxes(session).Contains(box) || !BoxLayoutService.SupportsWallpapers(session) || BoxLayoutService.GetWallpapers(session).All(w => w.Index != wallpaper)) throw new RefusedException("Esse papel de parede não existe neste jogo.");
+        BoxLayoutService.SetWallpaper(session, box, wallpaper);
+        return ($"Papel de parede de {session.GetBoxName(box)} trocado", []);
+    });
+
+    public Operation SetEventValue(string id, string hash, EventEntryKind kind, int index, long value) => mover.Change(id, hash, session =>
+    {
+        var catalog = EventFlagService.IsSupported(session) ? EventFlagService.Load(session) : throw new RefusedException("Este jogo não tem essa lista.");
+        var entry = (kind == EventEntryKind.Flag ? catalog.Flags : catalog.Work).FirstOrDefault(e => e.Index == index && e.Bank == EventFlagBank.Event) ?? throw new RefusedException("Esse evento não existe neste jogo.");
+        if (value < entry.Min || value > entry.Max) throw new RefusedException($"O valor vai de {entry.Min} a {entry.Max}.");
+        Done(kind == EventEntryKind.Flag ? EventFlagService.SetFlag(session, entry.Bank, index, value != 0) : EventFlagService.SetWork(session, index, value));
+        return ($"{entry.DisplayName} em {value}", []);
+    });
+
+    /// <summary>Recebe um presente de evento na primeira vaga livre das caixas, ou na mochila se for item.</summary>
+    public Operation ReceiveGift(string id, string hash, int gift) => mover.Change(id, hash, session =>
+    {
+        var events = new EventDatabaseService();
+        var card = events.GetGifts(session).FirstOrDefault(g => g.Id == gift) ?? throw new RefusedException("Esse presente não existe para este jogo.");
+        if (card.Kind == EventGiftKind.Item)
+        {
+            Done(events.ReceiveItems(session, gift));
+            return ($"Presente recebido, {card.Title}", []);
+        }
+        var free = session.Snapshot.Slots.FirstOrDefault(s => s is { Box: >= 0, Species: null }) ?? throw new RefusedException("As caixas estão cheias.");
+        var place = new Place(free.Box, free.Slot);
+        Done(events.Receive(session, gift, place.Box, place.Slot));
+        return ($"Presente recebido, {card.Title}", [place]);
+    });
+
+    public Operation UseGadget(string id, string hash, string gadget, int? number) => mover.Change(id, hash, session =>
+    {
+        var chosen = Gadgets.All.FirstOrDefault(g => g.Id == gadget && g.Fits(session)) ?? throw new RefusedException("Este jogo não tem esse recurso.");
+        if (chosen.Max is { } max && number is null or < 0 || number > chosen.Max) throw new RefusedException($"O valor vai de 0 a {chosen.Max}.");
+        chosen.Act(session, number ?? 0);
+        return (chosen.Title, []);
     });
 
     /// <summary>Muda as quantidades de um bolso; 0 tira o item.</summary>
@@ -151,7 +226,7 @@ public sealed class Editor(Mover mover)
         return [.. slots.Select(s => new Place(s.Box, s.Slot))];
     }
 
-    private static EntityDetail Occupied(ISaveEngineSession session, Place place)
+    internal static EntityDetail Occupied(ISaveEngineSession session, Place place)
     {
         var slot = session.Snapshot.Slots.FirstOrDefault(s => s.Box == place.Box && s.Slot == place.Slot);
         if (slot?.Species is null) throw new RefusedException("Essa vaga está vazia.");

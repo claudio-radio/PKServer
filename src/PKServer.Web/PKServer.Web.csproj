@@ -12,6 +12,9 @@
     <None Include="..\PKForge.App\Resources\Showdown\**" LinkBase="icones" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Idiomas\textos.txt" LogicalName="textos.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\PKForge.Engine\PKForge.Engine.csproj" />
     <ProjectReference Include="..\PKForge.Infrastructure\PKForge.Infrastructure.csproj" />
   </ItemGroup>

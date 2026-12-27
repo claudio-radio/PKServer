@@ -31,7 +31,7 @@
             <MonGrid Mons="view.Party" Slots="6" Place="equipe" Pick="@(mon => new Place(Place.Party, mon.Slot - 1).ToString())" />
             <h2>Caixas</h2>
             <BoxList Boxes="_filled" Page="@($"/save/{Id}?varios=true")" Pick="place => place.ToString()" />
-            <div class="bar"><button class="action">Escolher destino</button></div>
+            <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button></div>
         </form>
     }
     else
@@ -39,16 +39,26 @@
         <p class="tools">
             @if (_canMove)
             {
-                <a href="/save/@Id?varios=true">Mover vários</a>
+                <a href="/save/@Id?varios=true">Marcar vários</a>
+                <a href="/criar?de=@Id">Criar Pokémon</a>
+                <a href="/save/@Id/treinador">Treinador</a>
             }
             @if (_canEdit)
             {
                 <a href="/save/@Id/organizar">Organizar</a>
                 <a href="/save/@Id/eventos">Eventos</a>
+                @if (_gifts)
+                {
+                    <a href="/save/@Id/presentes">Presentes</a>
+                }
+                <a href="/save/@Id/recursos">Recursos</a>
+                <a href="/save/@Id/sinais">Sinais</a>
+                <a href="/save/@Id/itens">Banco de itens</a>
             }
             @if (_original)
             {
                 <a href="/save/@Id/resumo">Resumo</a>
+                <a href="/save/@Id/batalha">Batalha</a>
                 <a href="/save/@Id/mochila">Mochila</a>
                 <a href="/save/@Id/legalidade">Legalidade</a>
                 <a href="/save/@Id/comparar">Comparar</a>
@@ -59,7 +69,7 @@
         <h2>Equipe <small>@view.Party.Count/6</small></h2>
         <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" />
         <h2>Caixas</h2>
-        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" Head="_canMove ? Head : null" />
+        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" Head="_canMove ? Head : null" Empty="_canMove ? NewAt : null" />
         @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
         {
             <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
@@ -80,8 +90,10 @@ else
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
-    private bool _canMove, _canEdit, _original;
+    private bool _canMove, _canEdit, _original, _gifts;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
+
+    private string NewAt(Place place) => $"/criar?de={Id}&em={place}";
 
     private string WholeBox(BoxView box) => $"/mover?de={Id}&h={_hash}{string.Concat(box.Mons.Select(m => $"&v={new Place(box.Number - 1, m.Slot - 1)}"))}&caixa=1";
 
@@ -94,9 +106,9 @@ else
             {
                 <a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover ou copiar</a>
             }
-            @if (_canEdit && !mon.Egg)
+            @if (_canMove)
             {
-                <a class="action quiet" href="/save/@Id/editar?v=@(new Place(box, mon.Slot - 1))">Editar</a>
+                <a class="action quiet" href="/editar?de=@Id&v=@(new Place(box, mon.Slot - 1))">Editar</a>
             }
             <a class="action quiet" href="/save/@Id/pokemon?v=@(new Place(box, mon.Slot - 1))">Arquivo</a>
             @if (_original)
@@ -122,6 +134,8 @@ else
             _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
             if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null);
             _original = Catalog.Read(_entry, bytes, s => s is PKForge.Engine.SaveEngineSession);
+            // O catálogo de distribuições do PKHeX começa na geração 4.
+            _gifts = Catalog.Read(_entry, bytes, s => s.Generation >= 4);
         }
         catch (Exception error)
         {

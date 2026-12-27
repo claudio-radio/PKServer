@@ -1,0 +1,87 @@
+@page "/criar"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+@using PKForge.Domain
+@using PKHeX.Core
+
+<PageTitle>Criar Pokémon · PKServer</PageTitle>
+<p><a href="@(_toBank ? "/banco" : $"/save/{De}")">← Voltar</a></p>
+<h1>Criar Pokémon</h1>
+@if (_problem is not null)
+{
+    <p class="notice">@_problem</p>
+    return;
+}
+@if (_toBank)
+{
+    <p>O Pokémon é criado para um jogo e fica guardado no banco.</p>
+    <form method="get" action="/criar" class="panel">
+        <input type="hidden" name="para" value="@Mover.BankId" /><input type="hidden" name="em" value="@Em" />
+        <label class="field"><span>Jogo</span><select name="de">
+            @foreach (var save in _saves) { <option value="@save.Id" selected="@(save.Id == De)">@Mover.LabelOf(save)</option> }
+        </select></label>
+        <button class="action quiet">Usar este jogo</button>
+    </form>
+}
+else
+{
+    <p class="muted">@_label</p>
+}
+<form method="post" action="/criar" class="panel">
+    @Common()
+    <label class="field"><span>Espécie</span><select name="especie">
+        @foreach (var (id, name) in _species) { <option value="@id">@name</option> }
+    </select></label>
+    <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="5" required /></label>
+    <label class="field"><span>Natureza</span><select name="natureza">
+        <option value="">qualquer</option>
+        @for (var n = 0; n < 25; n++) { <option value="@n">@GameInfo.GetStrings("en").natures[n]</option> }
+    </select></label>
+    <label class="check"><input type="checkbox" name="shiny" value="true" /> Shiny</label>
+    <button class="action">Criar</button>
+</form>
+<h2>Colar do Showdown</h2>
+<form method="post" action="/criar" class="panel">
+    @Common()
+    <textarea name="texto" rows="8" required aria-label="Texto do Showdown" placeholder="Gardevoir @@ Leftovers"></textarea>
+    <p class="muted">Vale um Pokémon ou o time inteiro, separados por uma linha vazia.</p>
+    <button class="action quiet">Criar do texto</button>
+</form>
+<p class="muted">@(_original ? "O app procura uma versão que o jogo geraria. Um nível baixo demais para a espécie pode subir ou ser recusado." : "Em romhacks não há análise de legalidade: o app usa só o que o jogo tem. Depois você pode editar o resto.")</p>
+
+@code {
+    /// <summary>O save que recebe o Pokémon ou, para o banco, o que serve de molde.</summary>
+    [SupplyParameterFromQuery] private string? De { get; set; }
+    [SupplyParameterFromQuery] private string? Para { get; set; }
+    [SupplyParameterFromQuery] private string? Em { get; set; }
+
+    private string? _problem;
+    private string _label = "", _hash = "";
+    private bool _toBank, _original;
+    private List<SaveEntry> _saves = [];
+    private List<(int Id, string Name)> _species = [];
+
+    private RenderFragment Common() => @<text><AntiforgeryToken /><input type="hidden" name="save" value="@De" /><input type="hidden" name="h" value="@_hash" /><input type="hidden" name="para" value="@Para" /><input type="hidden" name="em" value="@Em" /></text>;
+
+    protected override void OnInitialized()
+    {
+        _toBank = Para == Mover.BankId;
+        try
+        {
+            var mover = Services.GetService<Mover>() ?? throw new RefusedException("A gravação está desligada neste app.");
+            if (_toBank)
+            {
+                _saves = [.. Catalog.List().Groups.Select(g => g.Latest).Where(s => mover.WhyReadOnly(s) is null)];
+                De ??= _saves.FirstOrDefault()?.Id ?? throw new RefusedException("É preciso pelo menos um save que o app consiga gravar.");
+            }
+            if (Catalog.Find(De ?? "") is not { Description: not null } save) throw new RefusedException("Este save não foi encontrado.");
+            if (mover.WhyReadOnly(save) is { } why) throw new RefusedException(why);
+            var bytes = Catalog.Bytes(save);
+            (_label, _hash) = (Mover.LabelOf(save), Ledger.HashOf(bytes)!);
+            (_species, _original) = Catalog.Read(save, bytes, session => (Enumerable.Range(1, Mover.IsOriginal(session) ? session.MaxSpeciesId : Collection.FullDexSize).Where(s => Mover.Exists(session, s))
+                .Select(s => (s, Collection.SpeciesName(s))).OrderBy(s => s.Item2, StringComparer.Ordinal).ToList(), Mover.IsOriginal(session)));
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
+    }
+}

@@ -1,0 +1,53 @@
+@page "/save/{Id}/treinador"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Treinador" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <SaveForm Id="@Id" Hash="@Hash" Action="treinador">
+        <label class="field"><span>Nome</span><input type="text" name="nome" maxlength="7" value="@_trainer!.Name" required autocomplete="off" /></label>
+        <label class="field"><span>Sexo</span><select name="sexo"><option value="0">menino</option><option value="1" selected="@(_trainer.Gender == 1)">menina</option></select></label>
+        <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@_trainer.TID" required /></label>
+        <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@_trainer.SID" required /></label>
+        <p class="muted">Se mudar o nome ou o ID, os Pokémon que você já tem passam a contar como de outro treinador.</p>
+        @if (_stats!.SupportsPlayTime)
+        {
+            <label class="field"><span>Horas de jogo</span><input type="number" name="horas" min="0" max="@_stats.PlayTimeHoursMax" value="@_stats.PlayTimeHours" required /></label>
+            <label class="field"><span>Minutos</span><input type="number" name="minutos" min="0" max="59" value="@_stats.PlayTimeMinutes" required /></label>
+        }
+        @if (_card is { SupportsRivalName: true })
+        {
+            <label class="field"><span>Nome do rival</span><input type="text" name="rival" maxlength="@_card.RivalNameMaxLength" value="@_card.RivalName" autocomplete="off" /></label>
+        }
+        @if (_card is { SupportsBadges: true })
+        {
+            <fieldset><legend>Insígnias</legend>
+                <input type="hidden" name="temInsignias" value="@_card.Badges.Count" />
+                @for (var i = 0; i < _card.Badges.Count; i++)
+                {
+                    var badge = _card.Badges[i];
+                    <label class="check"><input type="checkbox" name="insignia" value="@i" checked="@badge.Obtained" /> @badge.Name</label>
+                }
+            </fieldset>
+            <p class="muted">Pular insígnias no meio da história pode travar o jogo.</p>
+        }
+    </SaveForm>
+}
+
+@code {
+    protected override bool NeedsWrite => true;
+    protected override bool AllowsHacks => true;
+
+    private TrainerInfo? _trainer;
+    private TrainerStats? _stats;
+    private TrainerCardDetails? _card;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        (_trainer, _stats) = (session.GetTrainer(), session.GetTrainerStats());
+        if (TrainerCardService.IsSupported(session)) _card = TrainerCardService.Get(session);
+        return null;
+    }
+}

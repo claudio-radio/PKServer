@@ -39,9 +39,21 @@
             <label class="field"><span>Nome</span><input type="text" name="nome" maxlength="@_nameMax" required autocomplete="off" /></label>
         </SaveForm>
     }
+    @if (_walls.Count > 0)
+    {
+        <h2>Papel de parede</h2>
+        <SaveForm Id="@Id" Hash="@Hash" Action="papel" Button="Trocar papel">
+            <label class="field"><span>Caixa</span><select name="caixa">@Options()</select></label>
+            <label class="field"><span>Papel</span><select name="papel">
+                @foreach (var wall in _walls) { <option value="@wall.Index">@wall.Name</option> }
+            </select></label>
+        </SaveForm>
+    }
 }
 
 @code {
+    private IReadOnlyList<BoxWallpaperOption> _walls = [];
+
     protected override bool NeedsWrite => true;
 
     private List<(int Box, string Name)> _boxes = [];
@@ -58,6 +70,7 @@
     {
         _boxes = [.. session.Snapshot.Slots.Where(s => s.Box >= 0).Select(s => s.Box).Distinct().Order().Select(b => (b, session.GetBoxName(b)))];
         if (BoxLayoutService.SupportsNames(session)) _nameMax = BoxLayoutService.GetNameMaxLength(session);
+        if (BoxLayoutService.SupportsWallpapers(session)) _walls = BoxLayoutService.GetWallpapers(session);
         return null;
     }
 }
