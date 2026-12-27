@@ -8,14 +8,17 @@ Fork do [PKForge](https://github.com/sofianeelhor/PKForge), sobre o PKHeX.Core. 
 ## Instalar
 
 ```bash
-git clone --recurse-submodules -b etapa-1-leitura https://github.com/claudio-radio/PKServer.git
-cd PKServer/deploy
-cp .env.example .env
-nano .env
-sudo docker compose up -d --build
+git clone -b etapa-1-leitura https://github.com/claudio-radio/PKServer.git
+bash PKServer/deploy/instalar.sh
 ```
 
-Abra `http://IP-DO-SERVIDOR:8099`.
+O script acha o RomM, copia os saves para `~/pkserver-copias/DATA_HORA` e sobe o app apontando para a cópia.
+Os originais só são lidos. Rode de novo para atualizar a cópia; as anteriores ficam.
+Com `--verificar`, ele só mostra o que encontrou.
+
+Para configurar à mão, copie `.env.example` para `.env` e use `sudo docker compose up -d --build`.
+
+O endereço aparece no fim: `http://IP-DO-SERVIDOR:8099`.
 
 ## Cuidados
 
