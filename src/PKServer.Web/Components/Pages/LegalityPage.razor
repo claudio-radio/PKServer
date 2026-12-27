@@ -1,0 +1,46 @@
+@page "/save/{Id}/legalidade"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Legalidade" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (_checked is { } total)
+{
+    <p>@(total - _illegal.Count) de @total passaram na análise do PKHeX. Os motivos aparecem em inglês, como ele escreve.</p>
+    @if (_illegal.Count > 0)
+    {
+        <p class="muted">Ilegal aqui quer dizer que o jogo original não geraria o Pokémon assim. Ele continua funcionando no jogo.</p>
+    }
+    <ul class="saves">
+        @foreach (var (name, place, lines, at) in _illegal)
+        {
+            <li><div>
+                <strong>@name</strong>
+                <small>@place</small>
+                @foreach (var line in lines)
+                {
+                    <span class="warn">@line</span>
+                }
+                @if (CanWrite)
+                {
+                    <a class="action quiet" href="/save/@Id/legalizar?v=@at">Tornar legal</a>
+                }
+            </div></li>
+        }
+    </ul>
+}
+
+@code {
+    private int? _checked;
+    private List<(string Name, string Place, IReadOnlyList<string> Lines, Place At)> _illegal = [];
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        if (session is not SaveEngineSession) return "A análise só vale para os jogos originais, não para romhacks.";
+        var all = new LegalityService().Sweep(session);
+        _illegal = [.. all.Where(r => !r.Valid).Select(r => (session.ReadEntity(r.Box, r.Slot).SpeciesName,
+            r.Box < 0 ? $"Equipe, vaga {r.Slot + 1}" : $"{session.GetBoxName(r.Box)}, vaga {r.Slot + 1}", r.Report, new Place(r.Box, r.Slot)))];
+        _checked = all.Count;
+        return null;
+    }
+}

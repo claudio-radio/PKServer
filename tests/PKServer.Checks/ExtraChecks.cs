@@ -1,0 +1,200 @@
+using System.IO.Compression;
+using PKForge.Domain;
+using PKForge.Engine;
+using PKForge.Engine.Expansion;
+using PKHeX.Core;
+using PKServer.Web;
+
+/// <summary>Busca, Pokédex, edição, mochila, legalidade, exportação e romhacks.</summary>
+internal static class ExtraChecks
+{
+    private const string Red = "a/FireRed.sav", Emerald = "b/Emerald.sav", Glass = "c/Emerald Seaglass (v3) [2026].srm", Lazarus = "d/Lazarus.srm";
+
+    public static void Run(Action<string, bool> check)
+    {
+        using (var lab = new WriteChecks.Lab())
+        {
+            var editor = new Editor(lab.Mover);
+            var origin = lab.State();
+            Operation Do(string save, Func<string, string, Operation> act) => act(lab.Id(save), lab.Hash(save));
+            T See<T>(string save, Func<ISaveEngineSession, T> read) => lab.Catalog.Read(lab.Catalog.Find(lab.Id(save))!, read);
+
+            var collection = new Collection(lab.Catalog, new Provider(lab.Bank));
+            check("busca: soma os saves", collection.All().Count == 6);
+            check("pokédex: marca o que tem", collection.Dex()[6] == DexState.Owned && collection.Dex()[1] == DexState.Owned && collection.Dex()[151] == DexState.None);
+            var where = collection.WhereToFind(25);
+            check("pokédex: onde conseguir Pikachu", where.Count == 5 && where.Any(g => g.Obtainable));
+
+            var swap = lab.Mover.Move(lab.Request(Red, ["0.0"], Red, "0.29") with { Swap = true });
+            check("troca: mesma partida", lab.In(Red).Contains("c1.30:Bulbasaur") && lab.In(Red).Contains("c1.1:Mewtwo"));
+            lab.Ledger.Undo(swap.Id, false);
+            lab.Move(Emerald, ["-1.0"], Red, "-1.0", swap: true, refuse: check, what: "troca: equipe entre saves recusada");
+            var census = lab.Census();
+            lab.Move(Red, ["0.29"], Emerald, "2.2");
+            lab.Mover.Move(lab.Request(Red, ["0.0"], Emerald, "2.2") with { Swap = true });
+            check("troca: entre saves", lab.In(Emerald).Contains("c3.3:Bulbasaur") && lab.In(Red).Contains("c1.1:Mewtwo") && lab.Census() == census);
+            lab.Mover.Move(lab.Request(Red, ["-1.0"], Red, "13.14") with { Swap = true });
+            check("troca: equipe com caixa", lab.In(Red).Contains("c14.15:Charizard") && lab.In(Red).Any(m => m.StartsWith('e') && m.EndsWith("Snorlax")) && lab.Census() == census);
+
+            Do(Red, (id, h) => editor.Sort(id, h, SortCriteria.LevelDesc, null));
+            check("ordenar: por nível", lab.In(Red).Where(m => m.StartsWith('c')).SequenceEqual(["c1.1:Mewtwo", "c1.2:Charizard"]) && lab.Census() == census);
+            Do(Red, (id, h) => editor.SwapBoxes(id, h, 0, 4));
+            check("trocar caixas", lab.In(Red).Contains("c5.1:Mewtwo") && lab.Census() == census);
+            Do(Red, (id, h) => editor.RenameBox(id, h, 4, "FORTES"));
+            check("nome da caixa", See(Red, s => s.GetBoxName(4)) == "FORTES");
+            check("nome da caixa: letra que o jogo não tem", Refuses(() => Do(Red, (id, h) => editor.RenameBox(id, h, 4, "日本"))));
+
+            Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [4] = 50 }));
+            Do(Red, (id, h) => editor.SetItems(id, h, "TMHMs", new Dictionary<int, int> { [300] = 1, [290] = 1 }));
+            check("mochila: acrescenta", See(Red, s => s.GetBag().Single(p => p.Name == "Balls").Items.Single()) is { Id: 4, Count: 50 });
+            check("mochila: TMs em ordem", See(Red, s => s.GetBag().Single(p => p.Name == "TMHMs").Items.Select(i => i.Id).SequenceEqual([290, 300])));
+            check("mochila: recusa item de outro bolso", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [139] = 1 }))));
+            check("mochila: recusa quantidade absurda", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [4] = 100000 }))));
+            check("mochila: não mexe em itens-chave", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "KeyItems", new Dictionary<int, int> { [259] = 1 }))));
+            Do(Red, (id, h) => editor.SetMoney(id, h, 123456, 777));
+            check("dinheiro e fichas", See(Red, s => (s.GetTrainer().Money, s.GetTrainerStats().Coins, s.GetTrainer().Name)) == (123456u, 777, "TESTE"));
+            check("nada disso mexeu nos Pokémon", lab.Census() == census);
+
+            Do(Emerald, (id, h) => editor.RepairClock(id, h, ClockAction.ArmReset));
+            check("relógio: acerto liberado", See(Emerald, ClockRepairService.GetState).ResetArmed);
+            check("relógio: FireRed não tem", Refuses(() => Do(Red, (id, h) => editor.RepairClock(id, h, ClockAction.ArmReset))));
+            Do(Emerald, (id, h) => editor.EnableTicket(id, h, "e-mystic"));
+            check("ingresso liberado", See(Emerald, s => KeyItemEventService.GetEvents(s).Single(e => e.Id == "e-mystic")).State == KeyItemEventState.Enabled);
+
+            foreach (var operation in lab.Ledger.History().Where(o => o.Undoes is null && o.Id != swap.Id).ToList()) lab.Ledger.Undo(operation.Id, false);
+            check("desfazer tudo devolve os bytes originais", lab.State() == origin);
+        }
+
+        using (var lab = new WriteChecks.Lab())
+        {
+            var editor = new Editor(lab.Mover);
+            File.WriteAllBytes(Path.Combine(lab.Saves, Red), Synthetic.With(Species.Haunter, 30));
+            var place = new Place(0, 1);
+            var options = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => Editor.Evolutions(s, place));
+            check("evoluir: por troca", options is [{ SpeciesName: "Gengar", IsTrade: true }]);
+            editor.Evolve(lab.Id(Red), lab.Hash(Red), place, options[0].Id);
+            check("evoluir: Haunter virou Gengar", lab.In(Red).Contains("c1.2:Gengar"));
+            check("evoluir: Bulbasaur ainda não", lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => Editor.Evolutions(s, new Place(0, 0))).Count == 0);
+
+            var edit = new EntityEdit(Nickname: "SOMBRA", Level: 50, HeldItem: 200, Move1: 94, Move2: 0, Move3: 0, Move4: 0, IVs: [31, 30, 29, 28, 27, 26], EVs: [252, 0, 0, 252, 6, 0], Friendship: 200);
+            editor.Edit(lab.Id(Red), lab.Hash(Red), place, edit, acceptIllegal: true);
+            var now = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => s.ReadEntity(0, 1));
+            check("editar: campos gravados", now is { Nickname: "SOMBRA", Level: 50, HeldItem: 200, Move1: 94, Move2: 0, Friendship: 200 } && now.IVs.SequenceEqual(edit.IVs!) && now.EVs.SequenceEqual(edit.EVs!));
+            void Bad(string what, EntityEdit wrong) => check($"editar: recusa {what}", Refuses(() => editor.Edit(lab.Id(Red), lab.Hash(Red), place, wrong, true)));
+            Bad("IV 32", edit with { IVs = [32, 0, 0, 0, 0, 0] });
+            Bad("EVs demais", edit with { EVs = [255, 255, 1, 0, 0, 0] });
+            Bad("sem golpes", edit with { Move1 = 0 });
+            Bad("golpe repetido", edit with { Move2 = 94 });
+            Bad("carta", edit with { HeldItem = 121 });
+            Bad("apelido longo", edit with { Nickname = "ABCDEFGHIJK" });
+
+            var legalizer = new Legalizer(lab.Mover, lab.Catalog);
+            var bulbasaur = new Place(0, 0);
+            check("editar: avisa se deixa de ser legal", Refuses(() => editor.Edit(lab.Id(Red), lab.Hash(Red), bulbasaur, new(Move1: 94), acceptIllegal: false)));
+            editor.Edit(lab.Id(Red), lab.Hash(Red), bulbasaur, new(Move1: 94), acceptIllegal: true);
+            var before = lab.State();
+            var repair = legalizer.Preview(lab.Id(Red), lab.Hash(Red), bulbasaur);
+            check("tornar legal: a prévia não grava", lab.State() == before && repair.After.Species == "Bulbasaur" && !repair.After.Moves.Contains("Psychic"));
+            legalizer.Commit(repair.Token);
+            check("tornar legal: grava o que mostrou", lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => new LegalityService().Analyze(s, 0, 0).Valid && SaveView.From(s).Boxes[0].Mons[0].IVs.SequenceEqual(repair.After.IVs)));
+            check("tornar legal: prévia velha recusada", Refuses(() => legalizer.Commit(repair.Token)));
+            check("tornar legal: já é legal", Refuses(() => legalizer.Preview(lab.Id(Red), lab.Hash(Red), bulbasaur)));
+
+            var files = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, Exports.Mons);
+            using var zip = new ZipArchive(new MemoryStream(Exports.Zip(files)));
+            check("exportar: zip com todos", zip.Entries.Count == files.Count && files.All(f => f.Name.EndsWith(".pk3")));
+            var again = Exports.ReadPk3(files[^1].Data);
+            check("importar: volta igual", again is not null && again.AsSpan(0, 80).SequenceEqual(files[^1].Data.AsSpan(0, 80)));
+            check("importar: recusa lixo", Exports.ReadPk3(new byte[80]) is null && Exports.ReadPk3(new byte[79]) is null && Exports.ReadPk3([.. Enumerable.Repeat((byte)7, 100)]) is null);
+        }
+
+        using (var lab = new WriteChecks.Lab())
+        {
+            foreach (var path in new[] { Glass, Lazarus })
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(lab.Saves, path))!);
+                File.WriteAllBytes(Path.Combine(lab.Saves, path), Hack());
+            }
+            var glass = lab.Catalog.Find(lab.Id(Glass))!;
+            check("romhack: reconhecida e gravável", glass.Problem is null && lab.Mover.WhyReadOnly(glass) is null);
+            check("romhack: nome vem do arquivo", Mover.GameOf(glass) == "Emerald Seaglass");
+            check("romhack: sem edição", lab.Mover.WhyNotEditable(glass) is not null);
+            check("romhack: lê equipe e caixas", lab.In(Glass).SequenceEqual(["e1:Sceptile", "e2:Gardevoir", "c1.1:Umbreon", "c1.2:Bulbasaur", "c14.29:Lucario", "c14.30:Sylveon"]));
+
+            var census = lab.Everyone(Glass, Lazarus);
+            lab.Move(Glass, ["0.0"], Glass, "3.3");
+            check("romhack: mover dentro", lab.In(Glass).Contains("c4.4:Umbreon") && lab.Everyone(Glass, Lazarus) == census);
+            lab.Move(Glass, ["3.3", "-1.1"], Lazarus, "2.0");
+            check("romhack: entre as do mesmo motor passa inteiro", lab.In(Lazarus).Contains("c3.1:Umbreon") && lab.In(Lazarus).Contains("c3.2:Gardevoir") && lab.Everyone(Glass, Lazarus) == census);
+            lab.Move(Lazarus, ["2.0"], Mover.BankId);
+            var item = lab.Bank.All().Single();
+            check("romhack: banco guarda o registro dela", item.Format == "PK3EX" && lab.InBank().SequenceEqual(["Umbreon"]));
+            lab.Move(Mover.BankId, [item.Id], Glass, "0.0");
+            check("romhack: volta do banco igual", lab.In(Glass).Contains("c1.1:Umbreon") && lab.Everyone(Glass, Lazarus) == census);
+
+            check("romhack → Emerald: espécie que a geração 3 não tem", Refuses(() => lab.Mover.Move(lab.Request(Glass, ["13.29"], Emerald, "0.0") with { AcceptChanges = true })));
+            var state = lab.State();
+            check("romhack: jogo original não entra nela", Refuses(() => lab.Move(Red, ["0.0"], Glass, "5.0")) && lab.State() == state);
+            var request = lab.Request(Glass, ["0.0"], Emerald, "0.0");
+            var crossing = lab.Mover.Rehearse(request);
+            check("romhack → Emerald: prévia diz o que muda", crossing is [{ Name: "Umbreon" }] && crossing[0].Losses.Count + crossing[0].Changes.Count > 0 && lab.State() == state);
+            check("romhack → Emerald: sem aceitar a prévia, recusa", Refuses(() => lab.Mover.Move(request)) && lab.State() == state);
+            var crossed = lab.Mover.Move(request with { AcceptChanges = true });
+            check("romhack → Emerald: chega convertido", lab.In(Emerald).Contains("c1.1:Umbreon") && !lab.In(Glass).Contains("c1.1:Umbreon"));
+            var legalizer = new Legalizer(lab.Mover, lab.Catalog);
+            check("romhack → Emerald → legal", new Func<bool>(() =>
+            {
+                try { legalizer.Commit(legalizer.Preview(lab.Id(Emerald), lab.Hash(Emerald), new Place(0, 0)).Token); }
+                catch (RefusedException refused) { Console.WriteLine($"      {refused.Message}"); return false; }
+                return lab.Catalog.Read(lab.Catalog.Find(lab.Id(Emerald))!, s => new LegalityService().Analyze(s, 0, 0).Valid);
+            })());
+            lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+            lab.Ledger.Undo(crossed.Id, false);
+            check("romhack → Emerald: desfazer devolve o original dela", lab.State() == state);
+        }
+    }
+
+    /// <summary>Um save inventado no formato que Seaglass e Lazarus usam.</summary>
+    public static byte[] Hack()
+    {
+        byte[] Mon(int species, int level, int move)
+        {
+            var bytes = new byte[80];
+            var mon = new ExpansionMon(bytes, 0, false, ExpansionData.Instance);
+            mon.InitializeHeader(0xD431_3039, "NEMO");
+            mon.Pid = 0x5678_0000u + (uint)species;
+            mon.SetSpecies(species);
+            mon.SetLevel(level);
+            mon.SetMove(0, move, 10);
+            mon.SetIvs([20, 21, 22, 23, 24, 25]);
+            mon.Nickname = ExpansionData.Instance.SpeciesName(species);
+            mon.Commit();
+            // O tipo Tera, que o motor sorteia em todo Pokémon e que prova o formato do save.
+            var full = new byte[100];
+            bytes.CopyTo(full, 0);
+            var raw = new PK3(full);
+            raw.Data[0x21] |= 1 << 3;
+            raw.RefreshChecksum();
+            raw.WriteEncryptedDataStored(bytes);
+            return bytes;
+        }
+        using var session = ExpansionEngineSession.Blank(ExpansionProfile.StandardExpansion, null);
+        foreach (var (box, slot, species, level) in new[] { (-1, 0, 254, 50), (-1, 1, 282, 40), (0, 0, 197, 36), (0, 1, 1, 8), (13, 28, 448, 30), (13, 29, 700, 30) })
+        {
+            // Pulse de Fada, que a geração 3 não tem, em um; um golpe antigo nos outros.
+            if (!session.ImportSlot(box, slot, Mon(species, level, species == 282 ? 585 : 98), "PK3EX")) throw new InvalidOperationException($"não entrou: {species}");
+        }
+        return session.Serialize().ToArray();
+    }
+
+    private static bool Refuses(Action act)
+    {
+        try { act(); return false; }
+        catch (RefusedException) { return true; }
+    }
+
+    private sealed class Provider(Bank bank) : IServiceProvider
+    {
+        public object? GetService(Type type) => type == typeof(Bank) ? bank : null;
+    }
+}

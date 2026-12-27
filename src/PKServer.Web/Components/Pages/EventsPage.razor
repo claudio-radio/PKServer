@@ -1,0 +1,78 @@
+@page "/save/{Id}/eventos"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Eventos e relógio" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <h2>Ingressos</h2>
+    <p class="muted">Eram distribuídos em eventos da Nintendo. O app grava o mesmo que a distribuição oficial gravava.</p>
+    @if (_tickets.Count == 0)
+    {
+        <p class="muted">Este jogo não tem.</p>
+    }
+    <ul class="saves">
+        @foreach (var ticket in _tickets)
+        {
+            <li><div>
+                <strong>@ticket.Title</strong>
+                <span>@ticket.Destination: @Describe(ticket)</span>
+                @if (ticket.State is KeyItemEventState.NotEnabled or KeyItemEventState.Partial)
+                {
+                    @if (ticket.Prerequisite is not null)
+                    {
+                        <span class="warn">@(ticket.Id.StartsWith("frlg") ? "O barco só sai depois que o S.S. Anne deixa Vermilion." : "O barco só sai depois do Hall da Fama.")</span>
+                    }
+                    <SaveForm Id="@Id" Hash="@Hash" Action="ingresso" Button="Liberar">
+                        <input type="hidden" name="evento" value="@ticket.Id" />
+                    </SaveForm>
+                }
+            </div></li>
+        }
+    </ul>
+
+    @if (_clock is not null)
+    {
+        <h2>Relógio</h2>
+        <p>Se as frutas não crescem ou os eventos diários pararam, libere o acerto: ao abrir o jogo, ele deixa ajustar a hora de novo.</p>
+        @if (_clock.ResetArmed)
+        {
+            <p class="muted">O acerto já está liberado.</p>
+        }
+        else
+        {
+            <SaveForm Id="@Id" Hash="@Hash" Action="relogio" Button="Liberar acerto do relógio"><input type="hidden" name="acao" value="@ClockAction.ArmReset" /></SaveForm>
+        }
+        @if (!_isEmerald && !_clock.BerryFixApplied)
+        {
+            <p>Ruby e Sapphire têm um defeito que trava as frutas depois de um ano de jogo.</p>
+            <SaveForm Id="@Id" Hash="@Hash" Action="relogio" Button="Aplicar correção das frutas"><input type="hidden" name="acao" value="@ClockAction.BerryFix" /></SaveForm>
+        }
+    }
+}
+
+@code {
+    protected override bool NeedsWrite => true;
+
+    private IReadOnlyList<KeyItemEventStatus> _tickets = [];
+    private Gen3ClockState? _clock;
+    private bool _isEmerald;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        if (KeyItemEventService.IsSupported(session)) _tickets = KeyItemEventService.GetEvents(session);
+        if (ClockRepairService.IsSupported(session)) _clock = ClockRepairService.GetState(session);
+        _isEmerald = Entry!.Description!.GameName.Contains("Emerald");
+        return null;
+    }
+
+    private static string Describe(KeyItemEventStatus ticket) => ticket.State switch
+    {
+        KeyItemEventState.NotEnabled => "não liberado",
+        KeyItemEventState.Partial => "incompleto, o jogo ignora",
+        KeyItemEventState.Enabled => "liberado",
+        KeyItemEventState.Used => "liberado e já mostrado no porto",
+        _ => "concluído",
+    };
+}

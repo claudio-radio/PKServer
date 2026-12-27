@@ -8,6 +8,7 @@ using PKServer.Web;
 if (args is ["--demo", var demo])
 {
     Synthetic.Fill(demo);
+    File.WriteAllBytes(Path.Combine(demo, "usuario", "saves", "gba", "12", "mgba", "Emerald Seaglass [2026-12-27].srm"), ExtraChecks.Hack());
     return 0;
 }
 
@@ -51,6 +52,8 @@ try
     var damagedOnes = result.Saves.Where(s => s.Description is null).ToList();
     var groups = new CatalogResult([fireRed, fireRed with { Id = "velho" }, other, .. damagedOnes], 0, null).Groups;
     Check("versões da mesma partida ficam juntas", groups[0].Latest.Id == fireRed.Id && groups[0].Older.Single().Id == "velho");
+    var renamed = fireRed with { Id = "nome", Description = fireRed.Description! with { GameName = "FireRed / LeafGreen" } };
+    Check("nome incerto do jogo não separa a partida", new CatalogResult([fireRed, renamed], 0, null).Groups.Count == 1);
     Check("pasta diferente é outra partida", groups[1].Latest.Id == "x" && groups[1].Older.Count == 0);
     Check("arquivos ilegíveis não são agrupados", groups.Count == 2 + damagedOnes.Count);
     Check("Emerald: reconhecido", Named("Emerald.sav").Description?.GameName.Contains("Emerald") == true);
@@ -69,6 +72,7 @@ try
 finally { Directory.Delete(root, recursive: true); }
 
 WriteChecks.Run(Check);
+ExtraChecks.Run(Check);
 
 Console.WriteLine(failures == 0 ? "Tudo certo." : $"{failures} falha(s).");
 return failures == 0 ? 0 : 1;
@@ -110,6 +114,15 @@ internal static class Synthetic
         save.SetBoxSlotAtIndex(Mon(save, Species.Bulbasaur, 5), 0, 0);
         save.SetBoxSlotAtIndex(Mon(save, Species.Mewtwo, 70), 0, 29);
         save.SetBoxSlotAtIndex(Mon(save, Species.Snorlax, 30), 13, 14);
+        return save.Write().ToArray();
+    }
+
+    /// <summary>FireRed com mais um Pokémon na segunda vaga.</summary>
+    public static byte[] With(Species species, byte level)
+    {
+        SaveUtil.TryGetSaveFile(FireRed(), out var file);
+        var save = (SAV3)file!;
+        save.SetBoxSlotAtIndex(Mon(save, species, level), 0, 1);
         return save.Write().ToArray();
     }
 

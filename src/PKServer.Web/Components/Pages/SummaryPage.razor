@@ -1,0 +1,97 @@
+@page "/save/{Id}/resumo"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Resumo" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (_trainer is not null)
+{
+    <dl class="summary">
+        <dt>Treinador</dt><dd>@_trainer.Name</dd>
+        <dt>ID</dt><dd>@_trainer.TID.ToString("00000")</dd>
+        <dt>Tempo</dt><dd>@Entry!.Description!.PlayTime</dd>
+        <dt>Dinheiro</dt><dd>@_trainer.Money</dd>
+        @if (_stats!.SupportsCoins)
+        {
+            <dt>Fichas</dt><dd>@_stats.Coins</dd>
+        }
+        @if (_badges is not null)
+        {
+            <dt>Insígnias</dt><dd>@_badges.Earned/@_badges.Total@(_badges.Names.Count > 0 ? $": {string.Join(", ", _badges.Names)}" : "")</dd>
+        }
+        <dt>Pokédex</dt><dd>@_dex!.Caught capturados, @_dex.Seen vistos</dd>
+    </dl>
+
+    @if (_daycare.Count > 0)
+    {
+        <h2>Creche</h2>
+        <ul class="plain">
+            @foreach (var facility in _daycare)
+            {
+                @foreach (var slot in facility.Slots.Where(s => s.Occupied))
+                {
+                    <li>@slot.SpeciesName, Nv. @slot.Level</li>
+                }
+                @if (facility.EggAvailable)
+                {
+                    <li><strong>Há um ovo esperando.</strong></li>
+                }
+            }
+        </ul>
+    }
+    @if (_roamers.Count > 0)
+    {
+        <h2>Lendário errante</h2>
+        <ul class="plain">
+            @foreach (var roamer in _roamers)
+            {
+                <li>@roamer.SpeciesName, Nv. @roamer.Level</li>
+            }
+        </ul>
+    }
+    @if (_hall.Count > 0)
+    {
+        <h2>Hall da Fama</h2>
+        <ul class="plain">
+            @foreach (var team in _hall)
+            {
+                <li>@string.Join(", ", team.Members.Select(m => m.Level is { } level ? $"{m.SpeciesName} {level}" : m.SpeciesName))</li>
+            }
+        </ul>
+    }
+    @if (_routes.Count > 0)
+    {
+        <h2>Onde cada um foi pego</h2>
+        <details class="older">
+            <summary>@_routes.Count lugares</summary>
+            <ul class="plain">
+                @foreach (var route in _routes)
+                {
+                    <li><strong>@route.Key</strong>: @string.Join(", ", route.Select(c => c.Name))</li>
+                }
+            </ul>
+        </details>
+    }
+}
+
+@code {
+    private TrainerInfo? _trainer;
+    private TrainerStats? _stats;
+    private SaveBadges? _badges;
+    private DexProgress? _dex;
+    private IReadOnlyList<DaycareFacility> _daycare = [];
+    private IReadOnlyList<RoamerInfo> _roamers = [];
+    private IReadOnlyList<HallOfFameTeam> _hall = [];
+    private IReadOnlyList<IGrouping<string, NuzlockeCatch>> _routes = [];
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        (_stats, _badges, _dex) = (session.GetTrainerStats(), session.GetBadges(), session.GetDexProgress());
+        _daycare = [.. session.GetDaycare().Facilities.Where(f => f.EggAvailable || f.Slots.Any(s => s.Occupied))];
+        if (RoamerService.IsSupported(session)) _roamers = [.. RoamerService.GetRoamers(session).Where(r => r.Species != 0 && r.Level > 0)];
+        if (HallOfFameService.IsSupported(session)) _hall = HallOfFameService.Get(session).Teams;
+        _routes = [.. session.GetNuzlockeReport().GroupBy(c => c.Route)];
+        _trainer = session.GetTrainer();
+        return null;
+    }
+}

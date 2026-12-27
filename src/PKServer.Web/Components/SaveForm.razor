@@ -1,0 +1,15 @@
+@* Um formulário que muda um save: leva o token e a versão que a página leu. *@
+<form method="post" action="/save/@Id/@Action" class="panel">
+    <AntiforgeryToken />
+    <input type="hidden" name="h" value="@Hash" />
+    @ChildContent
+    <button class="action">@Button</button>
+</form>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter, EditorRequired] public string Hash { get; set; } = "";
+    [Parameter, EditorRequired] public string Action { get; set; } = "";
+    [Parameter] public string Button { get; set; } = "Gravar";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

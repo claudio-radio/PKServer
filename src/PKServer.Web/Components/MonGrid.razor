@@ -13,7 +13,14 @@
             }
             else if (Free is not null)
             {
-                <div class="cell taken t@(mon.Type)">@Face(mon)</div>
+                @if (Swap?.Invoke(slot) is { } swap)
+                {
+                    <a class="cell taken t@(mon.Type)" href="@swap">@Face(mon)</a>
+                }
+                else
+                {
+                    <div class="cell taken t@(mon.Type)">@Face(mon)</div>
+                }
             }
             else
             {
@@ -82,6 +89,9 @@ foreach (var mon in Mons)
 
     /// <summary>Troca o detalhe por links nas vagas livres.</summary>
     [Parameter] public Func<int, string?>? Free { get; set; }
+
+    /// <summary>Com <see cref="Free"/>, links também nas vagas ocupadas, para trocar.</summary>
+    [Parameter] public Func<int, string?>? Swap { get; set; }
 
     private static RenderFragment Face(MonView mon) => @<text>
         <b class="@(!mon.Egg && mon.Species.Length > 8 ? "long" : null)">@(mon.Egg ? "Ovo" : mon.Species)</b>

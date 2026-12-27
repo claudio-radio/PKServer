@@ -16,9 +16,13 @@ public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgn
     /// <summary>Mesma pasta, jogo e treinador contam como a mesma partida. A ordem da lista é mantida.</summary>
     public IReadOnlyList<SaveGroup> Groups =>
     [
-        .. Saves.GroupBy(s => s.Description is { } d ? (object)(s.Folder, d.GameName, d.TrainerName, d.TrainerId) : s.Id)
+        .. Saves.GroupBy(s => s.Description is { } d ? (object)(s.Folder, Family(d.GameName), d.TrainerName, d.TrainerId) : s.Id)
             .Select(g => new SaveGroup(g.First(), [.. g.Skip(1)])),
     ];
+
+    // O save não diz qual dos dois jogos da dupla é: o nome vem de um palpite que muda conforme os Pokémon.
+    private static string Family(string game) => game.Contains("FireRed /") || game is "FireRed" or "LeafGreen" ? "FRLG"
+        : game.Contains("Ruby /") || game is "Ruby" or "Sapphire" ? "RS" : game;
 }
 
 /// <summary>

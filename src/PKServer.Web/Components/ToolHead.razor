@@ -1,0 +1,20 @@
+<PageTitle>@Title · PKServer</PageTitle>
+<p><a href="/save/@Id">← Voltar ao save</a></p>
+<Done Id="@Feito" />
+<h1>@Title</h1>
+@if (Entry is not null)
+{
+    <p class="muted">@Mover.LabelOf(Entry)</p>
+}
+@if (Problem is not null)
+{
+    <p class="notice">@Problem</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    [Parameter] public string? Feito { get; set; }
+    [Parameter] public SaveEntry? Entry { get; set; }
+    [Parameter] public string? Problem { get; set; }
+}

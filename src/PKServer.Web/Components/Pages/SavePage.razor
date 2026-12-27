@@ -10,7 +10,7 @@
 @if (_entry?.Description is { } game && _view is { } view)
 {
     <Done Id="@Feito" />
-    <h1>@game.GameName</h1>
+    <h1>@Mover.GameOf(_entry)</h1>
     <p>@game.TrainerName · @game.PlayTime de jogo · @view.Total Pokémon</p>
     @if (_entry.Problem is { } risk)
     {
@@ -41,12 +41,25 @@
             {
                 <a href="/save/@Id?varios=true">Mover vários</a>
             }
+            @if (_canEdit)
+            {
+                <a href="/save/@Id/organizar">Organizar</a>
+                <a href="/save/@Id/eventos">Eventos</a>
+            }
+            @if (_original)
+            {
+                <a href="/save/@Id/resumo">Resumo</a>
+                <a href="/save/@Id/mochila">Mochila</a>
+                <a href="/save/@Id/legalidade">Legalidade</a>
+                <a href="/save/@Id/comparar">Comparar</a>
+            }
             <a href="/save/@Id/arquivo">Baixar save</a>
+            <a href="/save/@Id/pokemon.zip">Baixar Pokémon</a>
         </p>
         <h2>Equipe <small>@view.Party.Count/6</small></h2>
-        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="_canMove ? MoveLink(Place.Party) : null" />
+        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" />
         <h2>Caixas</h2>
-        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="_canMove ? MoveLink : null" />
+        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" />
         @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
         {
             <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
@@ -67,11 +80,25 @@ else
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
-    private bool _canMove;
+    private bool _canMove, _canEdit, _original;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
 
-    private RenderFragment<MonView> MoveLink(int box) => mon =>
-        @<a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover</a>;
+    private RenderFragment<MonView> Links(int box) => mon =>
+        @<div class="links">
+            @if (_canMove)
+            {
+                <a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover</a>
+            }
+            @if (_canEdit && !mon.Egg)
+            {
+                <a class="action quiet" href="/save/@Id/editar?v=@(new Place(box, mon.Slot - 1))">Editar</a>
+            }
+            <a class="action quiet" href="/save/@Id/pokemon?v=@(new Place(box, mon.Slot - 1))">Arquivo</a>
+            @if (_original)
+            {
+                <a class="action quiet" href="/save/@Id/showdown?v=@(new Place(box, mon.Slot - 1))">Showdown</a>
+            }
+        </div>;
 
     protected override void OnInitialized()
     {
@@ -88,7 +115,8 @@ else
             _hash = Ledger.HashOf(bytes);
             _view = Catalog.Read(_entry, bytes, SaveView.From);
             _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
-            if (Services.GetService<Mover>() is { } mover) _canMove = (_readOnly = mover.WhyReadOnly(_entry)) is null;
+            if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null);
+            _original = Catalog.Read(_entry, bytes, s => s is PKForge.Engine.SaveEngineSession);
         }
         catch (Exception error)
         {

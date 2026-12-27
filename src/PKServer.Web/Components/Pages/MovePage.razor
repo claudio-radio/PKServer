@@ -49,13 +49,18 @@ else if (Para != Mover.BankId && _start is null)
 {
     <p>Para: @_to</p>
     <p>Toque na vaga@(V.Length > 1 ? $" do primeiro. Os outros {V.Length - 1} vão para as vagas livres seguintes." : ".")</p>
-    @if (_view!.Party.Count < 6)
+    @if (V.Length == 1)
+    {
+        <p class="muted">Tocar em um Pokémon troca os dois de lugar.</p>
+    }
+    @if (_view!.Party.Count < 6 || Para == De)
     {
         <h2>Equipe <small>@_view.Party.Count/6</small></h2>
-        <MonGrid Mons="_view.Party" Slots="6" Place="equipe" Free="slot => slot == _view.Party.Count + 1 ? Link(Para, new Place(Place.Party, slot - 1)) : null" />
+        <MonGrid Mons="_view.Party" Slots="6" Place="equipe" Free="slot => slot == _view.Party.Count + 1 ? Link(Para, new Place(Place.Party, slot - 1)) : null"
+                 Swap="slot => SwapLink(new Place(Place.Party, slot - 1))" />
     }
     <h2>Caixas</h2>
-    <BoxList Boxes="_view.Boxes" Page="@Link(Para)" Free="place => Link(Para, place)" />
+    <BoxList Boxes="_view.Boxes" Page="@Link(Para)" Free="place => Link(Para, place)" Swap="SwapLink" />
 }
 else
 {
@@ -63,9 +68,33 @@ else
         <dt>Para</dt><dd>@_to</dd>
         @if (_start is { } start)
         {
-            <dt>Vaga</dt><dd>@(start.Box == Place.Party ? "Equipe, no fim" : $"{_view!.Boxes[start.Box].Name}, vaga {start.Slot + 1}{(V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
+            @if (_swapWith is not null)
+            {
+                <dt>Troca com</dt><dd>@_swapWith</dd>
+            }
+            <dt>Vaga</dt><dd>@(start.Box == Place.Party ? (_swapWith is null ? "Equipe, no fim" : "Equipe") : $"{_view!.Boxes[start.Box].Name}, vaga {start.Slot + 1}{(V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
         }
     </dl>
+    @foreach (var crossing in _crossings)
+    {
+        <div class="notice crossing">
+            <strong>@crossing.Name muda ao entrar neste jogo</strong>
+            <ul class="plain">
+                @foreach (var line in crossing.Losses.Concat(crossing.Changes))
+                {
+                    <li>@line</li>
+                }
+            </ul>
+            @if (crossing.Legal is { } legal)
+            {
+                <p>@(legal ? "Chega legal." : "Chega fora do que o jogo original geraria. Depois você pode usar Tornar legal.")</p>
+            }
+        </div>
+    }
+    @if (_shared)
+    {
+        <p class="notice">As duas são romhacks do mesmo motor, então o Pokémon passa inteiro. Mas cada romhack pode numerar espécies, golpes e itens novos do seu jeito: confira na página do destino se ele chegou certo.</p>
+    }
     <form method="post" action="/mover">
         <AntiforgeryToken />
         <input type="hidden" name="de" value="@De" />
@@ -77,7 +106,15 @@ else
         <input type="hidden" name="para" value="@Para" />
         <input type="hidden" name="hp" value="@_targetHash" />
         <input type="hidden" name="em" value="@Em" />
-        <button class="action">Mover</button>
+        @if (_swapWith is not null)
+        {
+            <input type="hidden" name="trocar" value="1" />
+        }
+        @if (_crossings.Count > 0)
+        {
+            <input type="hidden" name="aceita" value="1" />
+        }
+        <button class="action">@(_swapWith is null ? "Mover" : "Trocar")</button>
     </form>
     <p class="muted">O app guarda um backup antes e você pode desfazer no Histórico.</p>
 }
@@ -92,15 +129,26 @@ else
     private string? _problem, _targetHash;
     private string _names = "", _from = "", _to = "Banco", _back = "/";
     private Place? _start;
+    private string? _swapWith;
+    private bool _shared;
+    private IReadOnlyList<Crossing> _crossings = [];
     private SaveView? _view;
     private IReadOnlyList<(SaveEntry Entry, string? Blocked)> _targets = [];
 
     private string Link(string target, Place? place = null) =>
         $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}";
 
+    /// <summary>Trocar vale para um Pokémon de save; com a equipe, só dentro do mesmo save.</summary>
+    private string? SwapLink(Place place)
+    {
+        if (V is not [var only] || De == Mover.BankId || Place.Parse(only) is not { } from || (Para == De && from == place)) return null;
+        return Para != De && (from.Box == Place.Party || place.Box == Place.Party) ? null : Link(Para!, place);
+    }
+
     protected override void OnInitialized()
     {
         try { _problem = Load(); }
+        catch (RefusedException refused) { _problem = refused.Message; }
         catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
     }
 
@@ -144,7 +192,15 @@ else
             _view = Catalog.Read(target, bytes, SaveView.From);
             _to = Mover.LabelOf(target);
             _start = Place.Parse(Em);
-            if (_start is { } start && start.Box >= _view.Boxes.Count) return "Essa vaga não existe neste jogo.";
+            if (_start is { } start)
+            {
+                if (start.Box >= _view.Boxes.Count) return "Essa vaga não existe neste jogo.";
+                var mons = start.Box == Place.Party ? _view.Party : _view.Boxes[start.Box].Mons;
+                _swapWith = mons.FirstOrDefault(m => m.Slot == start.Slot + 1)?.Species;
+                if (_swapWith is null) _crossings = mover.Rehearse(new(De!, H ?? "", V, Para, _targetHash!, start));
+                _shared = De != Para && De != Mover.BankId && Catalog.Find(De!)?.Description?.GameName is { } game && game == target.Description.GameName
+                    && !Catalog.Read(target, bytes, s => s is PKForge.Engine.SaveEngineSession);
+            }
         }
         return null;
     }

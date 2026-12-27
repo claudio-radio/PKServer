@@ -13,7 +13,8 @@
     <h3 id="caixa@(box.Number)">@box.Name <small>@box.Mons.Count/@BoxView.Slots</small></h3>
     <MonGrid Mons="box.Mons" Slots="BoxView.Slots" Place="@($"c{box.Number}")" Action="Action is null ? null : Action(box.Number - 1)"
              Pick="Pick is null ? null : mon => Pick(new Place(box.Number - 1, mon.Slot - 1))"
-             Free="Free is null ? null : slot => Free(new Place(box.Number - 1, slot - 1))" />
+             Free="Free is null ? null : slot => Free(new Place(box.Number - 1, slot - 1))"
+             Swap="Swap is null ? null : slot => Swap(new Place(box.Number - 1, slot - 1))" />
 }
 
 @code {
@@ -24,4 +25,5 @@
     [Parameter] public Func<int, RenderFragment<MonView>>? Action { get; set; }
     [Parameter] public Func<Place, string>? Pick { get; set; }
     [Parameter] public Func<Place, string?>? Free { get; set; }
+    [Parameter] public Func<Place, string?>? Swap { get; set; }
 }

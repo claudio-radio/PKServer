@@ -1,0 +1,83 @@
+@page "/save/{Id}/mochila"
+@inherits SaveToolBase
+@using PKForge.Domain
+
+<ToolHead Title="Mochila" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    @if (CanWrite)
+    {
+        <h2>Dinheiro</h2>
+        <SaveForm Id="@Id" Hash="@Hash" Action="dinheiro">
+            <label class="field"><span>Dinheiro</span><input type="number" name="dinheiro" min="0" max="@Editor.MaxMoney" value="@_money" required /></label>
+            @if (_stats!.SupportsCoins)
+            {
+                <label class="field"><span>Fichas</span><input type="number" name="fichas" min="0" max="@_stats.CoinsMax" value="@_stats.Coins" required /></label>
+            }
+        </SaveForm>
+    }
+    else
+    {
+        <p>Dinheiro: @_money@(_stats!.SupportsCoins ? $" · Fichas: {_stats.Coins}" : "")</p>
+    }
+
+    @foreach (var pouch in _pouches)
+    {
+        <h2>@Label(pouch.Name) <small>@pouch.Items.Count</small></h2>
+        @if (CanWrite && pouch.Name != "KeyItems")
+        {
+            <SaveForm Id="@Id" Hash="@Hash" Action="mochila">
+                <input type="hidden" name="bolso" value="@pouch.Name" />
+                @foreach (var item in pouch.Items)
+                {
+                    <label class="field"><span>@_names[item.Id]</span><input type="number" name="i@(item.Id)" min="0" max="999" value="@item.Count" required /></label>
+                }
+                <label class="field">
+                    <select name="novo" aria-label="Acrescentar item">
+                        <option value="">Acrescentar…</option>
+                        @foreach (var id in _addable[pouch.Name])
+                        {
+                            <option value="@id">@_names[id]</option>
+                        }
+                    </select>
+                    <input type="number" name="quantos" min="1" max="999" value="1" aria-label="Quantidade do item novo" />
+                </label>
+            </SaveForm>
+        }
+        else if (pouch.Items.Count == 0)
+        {
+            <p class="muted">Vazio</p>
+        }
+        else
+        {
+            <ul class="plain">
+                @foreach (var item in pouch.Items)
+                {
+                    <li>@_names[item.Id]@(item.Count > 1 ? $" × {item.Count}" : "")</li>
+                }
+            </ul>
+        }
+    }
+}
+
+@code {
+    private uint _money;
+    private TrainerStats? _stats;
+    private IReadOnlyList<BagPouch> _pouches = [];
+    private IReadOnlyList<string> _names = [];
+    private Dictionary<string, List<int>> _addable = [];
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        (_money, _stats, _names) = (session.GetTrainer().Money, session.GetTrainerStats(), session.GetItemNames());
+        _pouches = [.. session.GetBag().Select(p => p with { Items = [.. p.Items.Where(i => i.Id < _names.Count)] })];
+        _addable = _pouches.ToDictionary(p => p.Name, p => session.GetPouchLegalItems(p.Name).Except(p.Items.Select(i => i.Id))
+            .Where(id => id > 0 && id < _names.Count && _names[id].Length > 0 && _names[id] != "???").OrderBy(id => _names[id], StringComparer.Ordinal).ToList());
+        return null;
+    }
+
+    private static string Label(string pouch) => pouch switch
+    {
+        "Items" => "Itens", "KeyItems" => "Itens-chave", "Balls" => "Poké Bolas", "TMHMs" => "TMs e HMs", "Berries" => "Frutas", "PCItems" => "Itens no PC", _ => pouch,
+    };
+}

@@ -16,6 +16,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="DexGen" />
     <InternalsVisibleTo Include="PKForge.Engine.Tests" />
+    <InternalsVisibleTo Include="PKServer.Checks" />
   </ItemGroup>
   <ItemGroup>
     <!-- Pokémon Unbound ROM-truth tables from the MIT-licensed PUSE project

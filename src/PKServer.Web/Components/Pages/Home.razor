@@ -20,7 +20,7 @@
             @if (save.Description is { } game)
             {
                 <a href="/save/@save.Id">
-                    <strong>@game.GameName</strong>
+                    <strong>@Mover.GameOf(save)</strong>
                     <span>@game.TrainerName · @game.PlayTime de jogo</span>
                     <Details Save="save" />
                 </a>

@@ -28,14 +28,24 @@ else if (Varios)
 }
 else
 {
-    <p class="tools"><span>@_mons.Count Pokémon</span><a href="/banco?varios=true">Mover vários</a></p>
+    <p class="tools"><span>@_mons.Count Pokémon</span><a href="/banco?varios=true">Mover vários</a><a href="/banco/pokemon.zip">Baixar todos</a></p>
     <MonGrid Mons="_mons" Slots="_mons.Count" Place="banco">
         <Action Context="mon">
             <p class="muted from">Veio de @_entries[mon.Slot - 1].From</p>
-            <a class="action" href="/mover?de=@Mover.BankId&v=@_entries[mon.Slot - 1].Id">Mover para um jogo</a>
+            <div class="links">
+                <a class="action" href="/mover?de=@Mover.BankId&v=@_entries[mon.Slot - 1].Id">Mover para um jogo</a>
+                <a class="action quiet" href="/banco/@_entries[mon.Slot - 1].Id/arquivo">Arquivo</a>
+            </div>
         </Action>
     </MonGrid>
 }
+
+<h2>Trazer um arquivo</h2>
+<form method="post" action="/banco/importar" enctype="multipart/form-data" class="panel">
+    <AntiforgeryToken />
+    <label class="field"><span>Arquivo .pk3</span><input type="file" name="arquivo" accept=".pk3" required /></label>
+    <button class="action quiet">Pôr no banco</button>
+</form>
 
 @code {
     [SupplyParameterFromQuery] private bool Varios { get; set; }

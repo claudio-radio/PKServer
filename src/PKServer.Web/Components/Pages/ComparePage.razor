@@ -1,0 +1,89 @@
+@page "/save/{Id}/comparar"
+@inherits SaveToolBase
+@using PKForge.Domain
+
+<ToolHead Title="Comparar" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null && _others.Count == 0)
+{
+    <p class="notice">Não há outra versão desta partida para comparar.</p>
+}
+else if (Problem is null && Com is null)
+{
+    <p>Com qual versão?</p>
+    <ul class="saves">
+        @foreach (var other in _others)
+        {
+            <li><a href="/save/@Id/comparar?com=@other.Id"><Details Save="other" /></a></li>
+        }
+    </ul>
+}
+else if (_changes is not null)
+{
+    <p>De <strong>@_older</strong> para <strong>@_newer</strong>:</p>
+    @if (_changes.Count == 0)
+    {
+        <p class="muted">Nenhum Pokémon mudou.</p>
+    }
+    @foreach (var group in _changes.GroupBy(c => c.Kind))
+    {
+        <h2>@group.Key <small>@group.Count()</small></h2>
+        <ul class="plain">
+            @foreach (var change in group)
+            {
+                <li>@change.Text</li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? Com { get; set; }
+
+    private sealed record Mon(string Name, int Level, string Place);
+
+    private IReadOnlyList<SaveEntry> _others = [];
+    private List<(string Kind, string Text)>? _changes;
+    private string _older = "", _newer = "";
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        var group = Catalog.List().Groups.First(g => g.Older.Append(g.Latest).Any(s => s.Id == Id));
+        _others = [.. group.Older.Prepend(group.Latest).Where(s => s.Id != Id)];
+        if (Com is null) return null;
+        if (_others.FirstOrDefault(s => s.Id == Com) is not { } other) return "Essa versão não foi encontrada.";
+        var (mine, theirs) = (Read(session), Catalog.Read(other, Read));
+        var otherIsOlder = other.ModifiedUtc <= Entry!.ModifiedUtc;
+        var (before, after) = otherIsOlder ? (theirs, mine) : (mine, theirs);
+        (_older, _newer) = otherIsOlder ? (other.FileName, Entry.FileName) : (Entry.FileName, other.FileName);
+        _changes =
+        [
+            .. after.Where(a => !before.ContainsKey(a.Key)).Select(a => ("Chegaram", $"{a.Value.Name}, Nv. {a.Value.Level} ({a.Value.Place})")),
+            .. before.Where(b => !after.ContainsKey(b.Key)).Select(b => ("Saíram", $"{b.Value.Name}, Nv. {b.Value.Level} ({b.Value.Place})")),
+        ];
+        foreach (var (key, was) in before)
+        {
+            if (!after.TryGetValue(key, out var now)) continue;
+            if (was.Name != now.Name) _changes.Add(("Evoluíram", $"{was.Name} → {now.Name}, Nv. {now.Level}"));
+            else if (was.Level != now.Level) _changes.Add(("Mudaram de nível", $"{now.Name}: {was.Level} → {now.Level}"));
+            if (was.Place != now.Place) _changes.Add(("Mudaram de lugar", $"{now.Name}: {was.Place} → {now.Place}"));
+        }
+        return null;
+    }
+
+    /// <summary>Cada Pokémon pela identidade que ele leva a vida toda; clones ganham um número.</summary>
+    private static Dictionary<string, Mon> Read(ISaveEngineSession session)
+    {
+        var mons = new Dictionary<string, Mon>();
+        foreach (var slot in session.Snapshot.Slots.Where(s => s.Species is not null))
+        {
+            var detail = session.ReadEntity(slot.Box, slot.Slot);
+            var met = session.GetMetInfo(slot.Box, slot.Slot);
+            var identity = $"{session.GetRngInfo(slot.Box, slot.Slot).Pid}:{met.TID}:{met.SID}:{detail.OriginalTrainer}";
+            var key = identity;
+            for (var copy = 2; mons.ContainsKey(key); copy++) key = $"{identity}#{copy}";
+            mons[key] = new(slot.IsEgg ? $"Ovo ({detail.SpeciesName})" : detail.SpeciesName, detail.Level,
+                slot.Box < 0 ? "Equipe" : $"{session.GetBoxName(slot.Box)}, vaga {slot.Slot + 1}");
+        }
+        return mons;
+    }
+}

@@ -1,0 +1,63 @@
+@page "/save/{Id}/organizar"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+
+<ToolHead Title="Organizar caixas" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <h2>Ordenar</h2>
+    <SaveForm Id="@Id" Hash="@Hash" Action="ordenar" Button="Ordenar">
+        <label class="field"><span>Por</span>
+            <select name="ordem">
+                @foreach (var (criteria, label) in Editor.Sorts)
+                {
+                    <option value="@criteria">@label</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span>Onde</span>
+            <select name="caixa">
+                <option value="">Todas as caixas</option>
+                @Options()
+            </select>
+        </label>
+        <p class="muted">Junta os Pokémon no começo e deixa as vagas livres no fim.</p>
+    </SaveForm>
+
+    <h2>Trocar duas caixas de lugar</h2>
+    <SaveForm Id="@Id" Hash="@Hash" Action="trocar-caixas" Button="Trocar">
+        <label class="field"><span>Uma</span><select name="a">@Options()</select></label>
+        <label class="field"><span>Outra</span><select name="b">@Options(1)</select></label>
+    </SaveForm>
+
+    @if (_nameMax > 0)
+    {
+        <h2>Mudar o nome</h2>
+        <SaveForm Id="@Id" Hash="@Hash" Action="nome-caixa" Button="Mudar nome">
+            <label class="field"><span>Caixa</span><select name="caixa">@Options()</select></label>
+            <label class="field"><span>Nome</span><input type="text" name="nome" maxlength="@_nameMax" required autocomplete="off" /></label>
+        </SaveForm>
+    }
+}
+
+@code {
+    protected override bool NeedsWrite => true;
+
+    private List<(int Box, string Name)> _boxes = [];
+    private int _nameMax;
+
+    private RenderFragment Options(int chosen = 0) => @<text>
+        @foreach (var (box, name) in _boxes)
+        {
+            <option value="@box" selected="@(chosen > 0 && box == chosen)">@name</option>
+        }
+    </text>;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        _boxes = [.. session.Snapshot.Slots.Where(s => s.Box >= 0).Select(s => s.Box).Distinct().Order().Select(b => (b, session.GetBoxName(b)))];
+        if (BoxLayoutService.SupportsNames(session)) _nameMax = BoxLayoutService.GetNameMaxLength(session);
+        return null;
+    }
+}

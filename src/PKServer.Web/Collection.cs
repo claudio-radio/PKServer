@@ -1,0 +1,82 @@
+using System.Collections.Concurrent;
+using PKForge.Domain;
+using PKForge.Engine;
+using PKHeX.Core;
+
+namespace PKServer.Web;
+
+/// <summary>Um Pokémon da coleção e onde ele está.</summary>
+/// <param name="Box">Nome da caixa, "Equipe" ou "Banco".</param>
+public sealed record Owned(MonView Mon, string Game, string Box, string Link);
+
+public enum DexState { None, Seen, Caught, Owned }
+
+/// <summary>Tudo o que há nos saves e no banco, para buscar e para a Pokédex. Só lê.</summary>
+public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
+{
+    /// <summary>A Pokédex Nacional da geração 3.</summary>
+    public const int DexSize = 386;
+
+    private sealed record Contents(SaveEntry Entry, IReadOnlyList<Owned> Mons, bool[] Seen, bool[] Caught);
+
+    private readonly ConcurrentDictionary<string, Contents> _saves = new();
+    private readonly ConcurrentDictionary<int, IReadOnlyList<GameEncounterListing>> _encounters = new();
+    private readonly EncounterLookupService _lookup = new();
+
+    public static readonly string[] TypeNames =
+        ["Normal", "Lutador", "Voador", "Venenoso", "Terrestre", "Pedra", "Inseto", "Fantasma", "Aço", "Fogo", "Água", "Planta", "Elétrico", "Psíquico", "Gelo", "Dragão", "Sombrio"];
+
+    public static string SpeciesName(int species) => GameInfo.GetStrings("en").specieslist[species];
+
+    /// <summary>De cada partida, só a versão mais nova: as antigas repetiriam os mesmos Pokémon.</summary>
+    public IReadOnlyList<Owned> All() => [.. Current().SelectMany(c => c.Mons), .. InBank()];
+
+    public IReadOnlyList<DexState> Dex()
+    {
+        var states = new DexState[DexSize + 1];
+        foreach (var save in Current())
+        {
+            for (var species = 1; species <= DexSize; species++)
+            {
+                var state = save.Caught[species] ? DexState.Caught : save.Seen[species] ? DexState.Seen : DexState.None;
+                if (state > states[species]) states[species] = state;
+            }
+        }
+        foreach (var owned in All().Where(o => !o.Mon.Egg && o.Mon.SpeciesId is > 0 and <= DexSize)) states[owned.Mon.SpeciesId] = DexState.Owned;
+        return states;
+    }
+
+    /// <summary>Onde conseguir a espécie nos cinco jogos de GBA.</summary>
+    public IReadOnlyList<GameEncounterListing> WhereToFind(int species) => _encounters.GetOrAdd(species, s =>
+        catalog.WithEngine(_ => (IReadOnlyList<GameEncounterListing>)[.. _lookup.Describe(s, 0).Where(g => g.Generation == 3)]));
+
+    private IEnumerable<Contents> Current() => catalog.List().Groups.Select(g => g.Latest).Where(s => s.Description is not null).Select(Read).OfType<Contents>().ToList();
+
+    private Contents? Read(SaveEntry entry)
+    {
+        if (_saves.TryGetValue(entry.Id, out var known) && known.Entry == entry) return known;
+        try
+        {
+            return _saves[entry.Id] = catalog.Read(entry, session =>
+            {
+                var view = SaveView.From(session);
+                var game = Mover.LabelOf(entry);
+                var (seen, caught) = (new bool[DexSize + 1], new bool[DexSize + 1]);
+                // A Pokédex das romhacks não segue a numeração nacional.
+                if (session.GetType() == typeof(SaveEngineSession))
+                {
+                    for (var species = 1; species <= Math.Min(DexSize, session.MaxSpeciesId); species++)
+                        (seen[species], caught[species]) = session.GetDexEntry(species) is var d ? (d.Seen, d.Caught) : default;
+                }
+                return new Contents(entry,
+                    [.. view.Party.Select(m => new Owned(m, game, "Equipe", $"/save/{entry.Id}")),
+                     .. view.Boxes.SelectMany(b => b.Mons.Select(m => new Owned(m, game, b.Name, $"/save/{entry.Id}#caixa{b.Number}")))], seen, caught);
+            });
+        }
+        // Um save que não abre não pode derrubar a busca nos outros.
+        catch (Exception) { return null; }
+    }
+
+    private IEnumerable<Owned> InBank() => services.GetService<Bank>() is not { } bank ? []
+        : bank.All().Select(bank.View).OfType<MonView>().Select(m => new Owned(m, "Banco", "Banco", "/banco"));
+}

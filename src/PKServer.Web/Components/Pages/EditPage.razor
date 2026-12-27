@@ -1,0 +1,100 @@
+@page "/save/{Id}/editar"
+@inherits SaveToolBase
+@using PKForge.Domain
+@using PKForge.Engine
+@using PKHeX.Core
+
+<ToolHead Title="@(_mon is null ? "Editar" : $"Editar {_mon.SpeciesName}")" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+@if (Problem is null && _mon is { } mon)
+{
+    @if (_legality is { Valid: false } report)
+    {
+        <p class="notice">Este Pokémon já não passa na análise de legalidade: @string.Join(" ", report.Lines.Take(3)) <a href="/save/@Id/legalizar?v=@V">Tornar legal</a></p>
+    }
+    @if (_evolutions.Count > 0)
+    {
+        <h2>Evoluir</h2>
+        @foreach (var option in _evolutions)
+        {
+            <SaveForm Id="@Id" Hash="@Hash" Action="evoluir" Button="@($"Evoluir para {option.SpeciesName}")">
+                <input type="hidden" name="v" value="@V" />
+                <input type="hidden" name="opcao" value="@option.Id" />
+                <p class="muted">@(option.IsTrade ? "No jogo, só evolui por troca." : "O jogo já faria esta evolução.")@(option.ConsumedItem is { } used ? $" Gasta {used}." : "")</p>
+            </SaveForm>
+        }
+    }
+    <h2>Dados</h2>
+    <SaveForm Id="@Id" Hash="@Hash" Action="editar">
+        <input type="hidden" name="v" value="@V" />
+        <label class="field"><span>Apelido</span><input type="text" name="apelido" maxlength="10" value="@mon.Nickname" required autocomplete="off" /></label>
+        <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@mon.Level" required /></label>
+        <label class="field"><span>Amizade</span><input type="number" name="amizade" min="0" max="255" value="@mon.Friendship" required /></label>
+        <label class="field"><span>Item</span>
+            <select name="item">
+                <option value="0">nenhum</option>
+                @foreach (var (id, name) in _items)
+                {
+                    <option value="@id" selected="@(id == mon.HeldItem)">@name</option>
+                }
+            </select>
+        </label>
+        @for (var i = 0; i < 4; i++)
+        {
+            var known = Moves(mon)[i];
+            <label class="field"><span>Golpe @(i + 1)</span>
+                <select name="golpe">
+                    <option value="0">nenhum</option>
+                    @foreach (var (id, name) in _moves)
+                    {
+                        <option value="@id" selected="@(id == known)">@name</option>
+                    }
+                </select>
+            </label>
+        }
+        <fieldset><legend>IVs, de 0 a 31</legend>@Six("iv", mon.IVs, 31)</fieldset>
+        <fieldset><legend>EVs, soma até @Editor.MaxEvTotal</legend>@Six("ev", mon.EVs, 255)</fieldset>
+        <label class="check"><input type="checkbox" name="ilegal" value="true" /> Gravar mesmo se ele deixar de ser legal</label>
+    </SaveForm>
+    <p class="muted">Na geração 3, natureza, shiny e sexo vêm todos do mesmo número interno. O app não mexe nele.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? V { get; set; }
+
+    protected override bool NeedsWrite => true;
+
+    private static readonly string[] StatNames = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+
+    private EntityDetail? _mon;
+    private LegalityReport? _legality;
+    private IReadOnlyList<EvolutionOption> _evolutions = [];
+    private List<(int Id, string Name)> _items = [], _moves = [];
+
+    private static int[] Moves(EntityDetail mon) => [mon.Move1, mon.Move2, mon.Move3, mon.Move4];
+
+    private static RenderFragment Six(string name, IReadOnlyList<int> values, int max) => @<div class="six">
+        @for (var i = 0; i < 6; i++)
+        {
+            <label><span>@StatNames[i]</span><input type="number" name="@name" min="0" max="@max" value="@values[i]" required /></label>
+        }
+    </div>;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        if (Place.Parse(V) is not { } place || session.Snapshot.Slots.FirstOrDefault(s => s.Box == place.Box && s.Slot == place.Slot) is not { Species: not null } slot)
+            return "Esta vaga está vazia.";
+        if (!slot.IsLegal) return "Os dados deste Pokémon estão inconsistentes. O app não mexe nele.";
+        if (slot.IsEgg) return "O app não edita ovos.";
+        var mon = session.ReadEntity(place.Box, place.Slot);
+        var names = session.GetHeldItemNames();
+        _items = [.. new MonInfoService().GetHeldItems(session).Where(i => i < names.Count && !SAV3.IsMail(i) || i == mon.HeldItem).Select(i => (i, names[i])).OrderBy(i => i.Item2, StringComparer.Ordinal)];
+        // Um item que a lista não traz ainda precisa aparecer, ou gravar o formulário o tiraria.
+        if (mon.HeldItem != 0 && _items.All(i => i.Id != mon.HeldItem)) _items.Insert(0, (mon.HeldItem, mon.HeldItem < names.Count ? names[mon.HeldItem] : $"nº {mon.HeldItem}"));
+        var moves = GameInfo.GetStrings("en").movelist;
+        _moves = [.. Enumerable.Range(1, 354).Select(m => (m, moves[m])).OrderBy(m => m.Item2, StringComparer.Ordinal)];
+        _evolutions = Editor.Evolutions(session, place);
+        _legality = new LegalityService().Analyze(session, place.Box, place.Slot);
+        _mon = mon;
+        return null;
+    }
+}

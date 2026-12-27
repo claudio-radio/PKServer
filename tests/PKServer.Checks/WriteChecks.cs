@@ -7,7 +7,7 @@ internal static class WriteChecks
 {
     private const string Red = "a/FireRed.sav", Emerald = "b/Emerald.sav";
 
-    private sealed class Lab : IDisposable
+    internal sealed class Lab : IDisposable
     {
         public readonly string Root = Directory.CreateTempSubdirectory("pkserver-mover-").FullName;
         public string Saves => Path.Combine(Root, "saves");
@@ -45,6 +45,14 @@ internal static class WriteChecks
 
         public Operation Move(string from, string[] items, string to, string? start = null) => Mover.Move(Request(from, items, to, start));
 
+        public void Move(string from, string[] items, string to, string start, bool swap, Action<string, bool> refuse, string what)
+        {
+            var before = State();
+            try { Mover.Move(Request(from, items, to, start) with { Swap = swap }); }
+            catch (RefusedException) { refuse(what, State() == before); return; }
+            refuse(what, false);
+        }
+
         public List<string> In(string path) => Catalog.Read(Catalog.Find(Id(path))!, s =>
         {
             var view = SaveView.From(s);
@@ -54,7 +62,9 @@ internal static class WriteChecks
         public List<string> InBank() => [.. Bank.All().Select(e => Bank.View(e)!.Species).Order()];
 
         /// <summary>Todos os Pokémon, onde quer que estejam, pelos bytes que os identificam.</summary>
-        public string Census() => string.Join(",", new[] { Red, Emerald }.SelectMany(p => Catalog.Read(Catalog.Find(Id(p))!, s =>
+        public string Census() => Everyone(Red, Emerald);
+
+        public string Everyone(params string[] saves) => string.Join(",", saves.SelectMany(p => Catalog.Read(Catalog.Find(Id(p))!, s =>
                 s.Snapshot.Slots.Where(x => x.Species is not null).Select(x => Convert.ToHexString(s.ExportSlot(x.Box, x.Slot).Data.AsSpan(0, 80))).ToList()))
             .Concat(Bank.All().Select(e => Convert.ToHexString(e.Data.AsSpan(0, 80)))).Order(StringComparer.Ordinal));
 

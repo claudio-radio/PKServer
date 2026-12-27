@@ -9,7 +9,7 @@ Com `--escrita`, também move Pokémon entre vagas, jogos e um banco, sempre **e
 ## Instalar
 
 ```bash
-git clone -b etapas-3-4-5 https://github.com/claudio-radio/PKServer.git
+git clone -b recursos-extras https://github.com/claudio-radio/PKServer.git
 bash PKServer/deploy/instalar.sh
 ```
 
@@ -31,7 +31,20 @@ bash PKServer/deploy/instalar.sh --escrita
 - Uma queda no meio é resolvida quando o app volta. Se outro programa mexeu no arquivo nesse intervalo, o app bloqueia os saves e pergunta.
 - Para levar o resultado ao jogo, use **Baixar save** e envie o arquivo pelo RomM, com o jogo fechado em todos os aparelhos.
 - Rodar `--escrita` de novo faz outra cópia, com banco e histórico vazios. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
-- Fica de fora: romhacks, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
+- Fica de fora: romhacks que o PKForge não conhece, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
+
+## O que mais tem
+
+- **Sem `--escrita`:** busca em todos os saves, Pokédex com o que falta e onde conseguir, resumo, mochila, análise de legalidade, comparação entre versões e exportação (`.pk3`, Showdown, zip).
+- **Com `--escrita`:** trocar, ordenar e renomear caixas, evoluir por troca, editar, tornar legal, mudar itens e dinheiro, liberar ingressos de evento, acertar o relógio e importar `.pk3` para o banco.
+
+## Romhacks
+
+- As que o PKForge conhece (Emerald Seaglass, Lazarus, Unbound, Radical Red e outras) abrem, e os Pokémon se movem dentro delas e pelo banco.
+- Entre duas romhacks do mesmo motor, o Pokémon passa inteiro, mas cada uma pode numerar espécies, golpes e itens novos do seu jeito.
+- De uma romhack para um jogo original, o Pokémon é convertido. O app mostra antes o que muda e o que se perde.
+- De um jogo original para as romhacks da família do Seaglass, não entra: o motor do PKForge não faz esse caminho.
+- Edição, mochila e legalidade valem só para os jogos originais.
 
 ## Atalho no Homepage
 

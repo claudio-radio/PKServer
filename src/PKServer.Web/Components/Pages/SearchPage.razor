@@ -1,0 +1,79 @@
+@page "/busca"
+@inject Collection Collection
+
+<PageTitle>Busca · PKServer</PageTitle>
+<h1>Busca</h1>
+<form method="get" action="/busca" class="panel">
+    <label class="field"><span>Nome</span><input type="search" name="nome" value="@Nome" autocomplete="off" /></label>
+    <label class="field"><span>Tipo</span>
+        <select name="tipo">
+            <option value="">qualquer</option>
+            @for (var i = 0; i < Collection.TypeNames.Length; i++)
+            {
+                <option value="@i" selected="@(Tipo == i)">@Collection.TypeNames[i]</option>
+            }
+        </select>
+    </label>
+    <label class="field"><span>Nível mínimo</span><input type="number" name="nivel" min="1" max="100" value="@Nivel" /></label>
+    <label class="field"><span>Ordem</span>
+        <select name="ordem">
+            @foreach (var (value, label) in Orders)
+            {
+                <option value="@value" selected="@(Ordem == value)">@label</option>
+            }
+        </select>
+    </label>
+    <label class="check"><input type="checkbox" name="shiny" value="true" checked="@Shiny" /> Só shiny</label>
+    <button class="action">Buscar</button>
+</form>
+<p>@_found.Count de @_total Pokémon nos seus saves e no banco</p>
+<ul class="list">
+    @foreach (var (mon, game, box, link) in _found.Take(Limit))
+    {
+        <li><a href="@link">
+            <span><strong>@(mon.Egg ? $"Ovo ({mon.Species})" : mon.Species)</strong>@(mon.Shiny ? " ★" : "") <small>@mon.Nickname</small></span>
+            <span>Nv. @mon.Level</span>
+            <small>@game@(box == game ? "" : $" · {box}, vaga {mon.Slot}")</small>
+            <small>IVs @mon.IVs.Sum()/186</small>
+        </a></li>
+    }
+</ul>
+@if (_found.Count > Limit)
+{
+    <p class="muted">Mostrando os @Limit primeiros. Refine a busca para ver os outros.</p>
+}
+
+@code {
+    private const int Limit = 200;
+
+    private static readonly (string Value, string Label)[] Orders = [("dex", "Número"), ("nivel", "Nível"), ("iv", "Soma dos IVs"), ("nome", "Nome")];
+
+    [SupplyParameterFromQuery] private string? Nome { get; set; }
+    [SupplyParameterFromQuery(Name = "tipo")] private string? TipoTexto { get; set; }
+    [SupplyParameterFromQuery(Name = "nivel")] private string? NivelTexto { get; set; }
+    [SupplyParameterFromQuery] private string? Ordem { get; set; }
+    [SupplyParameterFromQuery] private bool Shiny { get; set; }
+
+    // Campos vazios chegam como texto vazio, que não é um número.
+    private int? Tipo => int.TryParse(TipoTexto, out var type) ? type : null;
+    private int? Nivel => int.TryParse(NivelTexto, out var level) ? level : null;
+
+    private int _total;
+    private List<Owned> _found = [];
+
+    protected override void OnInitialized()
+    {
+        var all = Collection.All();
+        _total = all.Count;
+        var name = Nome?.Trim() ?? "";
+        var found = all.Where(o => name.Length == 0 || o.Mon.Species.Contains(name, StringComparison.OrdinalIgnoreCase) || o.Mon.Nickname?.Contains(name, StringComparison.OrdinalIgnoreCase) == true)
+            .Where(o => Tipo is not { } type || o.Mon.Types.Contains(type)).Where(o => Nivel is not { } level || o.Mon.Level >= level).Where(o => !Shiny || o.Mon.Shiny);
+        _found = [.. Ordem switch
+        {
+            "nivel" => found.OrderByDescending(o => o.Mon.Level).ThenBy(o => o.Mon.SpeciesId),
+            "iv" => found.OrderByDescending(o => o.Mon.IVs.Sum()).ThenBy(o => o.Mon.SpeciesId),
+            "nome" => found.OrderBy(o => o.Mon.Species, StringComparer.Ordinal),
+            _ => found.OrderBy(o => o.Mon.SpeciesId).ThenByDescending(o => o.Mon.Level),
+        }];
+    }
+}

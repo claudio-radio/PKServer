@@ -1,0 +1,58 @@
+@page "/save/{Id}/legalizar"
+@inherits SaveToolBase
+@using PKForge.Domain
+
+<ToolHead Title="Tornar legal" Id="@Id" Entry="Entry" Problem="@(Problem ?? _refused)" />
+@if (_repair is { } repair)
+{
+    <p>Confira antes de gravar. O app procura a versão mais parecida que o jogo original geraria.</p>
+    <table class="diff">
+        <thead><tr><th></th><th>Antes</th><th>Depois</th></tr></thead>
+        <tbody>
+            @foreach (var (label, before, after) in Rows(repair.Before, repair.After))
+            {
+                <tr class="@(before != after ? "changed" : null)"><th>@label</th><td>@before</td><td>@after</td></tr>
+            }
+        </tbody>
+    </table>
+    <p class="muted">@repair.Note</p>
+    <form method="post" action="/save/@Id/legalizar">
+        <AntiforgeryToken />
+        <input type="hidden" name="resultado" value="@repair.Token" />
+        <button class="action">Gravar esta versão</button>
+    </form>
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? V { get; set; }
+
+    protected override bool NeedsWrite => true;
+
+    private Repair? _repair;
+    private string? _refused;
+
+    protected override string? Load(ISaveEngineSession session) => null;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        if (Problem is not null) return;
+        if (Place.Parse(V) is not { } place)
+        {
+            _refused = "Vaga inválida.";
+            return;
+        }
+        try { _repair = Services.GetRequiredService<Legalizer>().Preview(Id, Hash, place); }
+        catch (RefusedException refused) { _refused = refused.Message; }
+    }
+
+    private static IEnumerable<(string Label, string Before, string After)> Rows(MonView before, MonView after)
+    {
+        (string, Func<MonView, string>)[] rows =
+        [
+            ("Espécie", m => m.Species), ("Nível", m => $"{m.Level}"), ("Shiny", m => m.Shiny ? "sim" : "não"), ("Golpes", m => string.Join(", ", m.Moves)), ("Item", m => m.Item ?? "nenhum"),
+            ("Natureza", m => m.Nature), ("Habilidade", m => m.Ability), ("Treinador", m => m.Trainer), ("IVs", m => string.Join(" ", m.IVs)), ("EVs", m => string.Join(" ", m.EVs)),
+        ];
+        return rows.Select(r => (r.Item1, r.Item2(before), r.Item2(after)));
+    }
+}
