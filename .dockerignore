@@ -3,6 +3,7 @@
 **/obj
 docs
 src/PKForge.App
+!src/PKForge.App/Resources/Showdown
 src/PKForge.Chrome
 tests/PKForge.*
 # O global.json fixa uma versão do SDK que a imagem pode não ter.

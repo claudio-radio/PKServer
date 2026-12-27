@@ -6,7 +6,7 @@ namespace PKServer.Web;
 /// <param name="Type">Tipo principal, na ordem do PKHeX (0 Normal … 17 Fairy).</param>
 public sealed record MonView(int Slot, int Type, string Species, string? Nickname, int Level, bool Shiny, bool Egg, bool Readable,
     string? Item, string Nature, string Ability, string Trainer, IReadOnlyList<string> Moves,
-    IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types);
+    IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types, string? Icon = null);
 
 public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons)
 {
@@ -37,7 +37,7 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
             slot.HeldItem == 0 ? null : Name(items, slot.HeldItem),
             Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
             [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
-            d.IVs, d.EVs, d.Species, d.Types ?? []);
+            d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Of(slot.IsEgg ? default : slot.Look));
     }
 
     private static string Name(IReadOnlyList<string> names, int id) =>

@@ -76,9 +76,10 @@ public sealed class Editor(Mover mover)
         if (edit.Friendship is < 0 or > 255) throw new RefusedException("A amizade vai de 0 a 255.");
         if (edit.Nickname is { } nickname && (nickname.Trim().Length is 0 or > 10)) throw new RefusedException("O apelido tem de 1 a 10 letras.");
         int?[] moves = [edit.Move1, edit.Move2, edit.Move3, edit.Move4];
+        if (moves.Any(m => m is { } id && !session.StoresMove(id))) throw new RefusedException("Este jogo não tem um dos golpes escolhidos.");
         if (moves.All(m => m == 0)) throw new RefusedException("O Pokémon precisa de pelo menos um golpe.");
         if (moves.Where(m => m > 0).GroupBy(m => m).Any(g => g.Count() > 1)) throw new RefusedException("O mesmo golpe foi escolhido duas vezes.");
-        if (edit.HeldItem is { } item && item != before.HeldItem && (SAV3.IsMail(item) || SAV3.IsMail(before.HeldItem)))
+        if (edit.HeldItem is { } item && item != before.HeldItem && (IsMail(session, item) || IsMail(session, before.HeldItem)))
             throw new RefusedException("O app não põe nem tira cartas (Mail): elas ficam em outra parte do save.");
 
         var legality = new LegalityService();
@@ -137,6 +138,9 @@ public sealed class Editor(Mover mover)
         if (!outcome.Success) throw new RefusedException($"Não liberou o evento. ({outcome.Message})");
         return ($"{chosen.Title} liberado", []);
     });
+
+    /// <summary>As cartas têm números próprios no GBA e outros no DS.</summary>
+    public static bool IsMail(ISaveEngineSession session, int item) => session.Generation == 3 ? SAV3.IsMail(item) : item is >= 137 and <= 148;
 
     private static List<int> Boxes(ISaveEngineSession session) => [.. session.Snapshot.Slots.Where(s => s.Box >= 0).Select(s => s.Box).Distinct().Order()];
 

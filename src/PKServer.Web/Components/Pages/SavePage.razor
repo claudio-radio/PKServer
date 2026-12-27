@@ -59,7 +59,7 @@
         <h2>Equipe <small>@view.Party.Count/6</small></h2>
         <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" />
         <h2>Caixas</h2>
-        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" />
+        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" Head="_canMove ? Head : null" />
         @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
         {
             <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
@@ -83,11 +83,16 @@ else
     private bool _canMove, _canEdit, _original;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
 
+    private string WholeBox(BoxView box) => $"/mover?de={Id}&h={_hash}{string.Concat(box.Mons.Select(m => $"&v={new Place(box.Number - 1, m.Slot - 1)}"))}&caixa=1";
+
+    private RenderFragment Head(BoxView box) =>
+        @<a class="copy" href="@WholeBox(box)">Copiar caixa</a>;
+
     private RenderFragment<MonView> Links(int box) => mon =>
         @<div class="links">
             @if (_canMove)
             {
-                <a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover</a>
+                <a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover ou copiar</a>
             }
             @if (_canEdit && !mon.Egg)
             {

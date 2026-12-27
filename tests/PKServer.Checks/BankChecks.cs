@@ -1,0 +1,197 @@
+using System.Buffers.Binary;
+using PKForge.Engine;
+using PKForge.Engine.BoundlessBlack2;
+using PKHeX.Core;
+using PKServer.Web;
+
+/// <summary>Banco com caixas, cópia, adaptação entre jogos e saves de DS.</summary>
+internal static class BankChecks
+{
+    private const string Red = "a/FireRed.sav", Emerald = "b/Emerald.sav", Glass = "c/Emerald Seaglass.srm", Soul = "d/Heart and Soul.srm",
+        Platinum = "e/Platinum.sav", Black2 = "f/Black 2.sav", Boundless = "g/Boundless Black 2.sav";
+
+    public static void Run(Action<string, bool> check)
+    {
+        using (var lab = new WriteChecks.Lab())
+        {
+            var origin = lab.State();
+            lab.Mover.Move(lab.Request(Red, ["0.0", "0.29"], Mover.BankId, "3.5") with { Copy = true });
+            check("banco: copiar não mexe no jogo", lab.In(Red).Count == 5 && Layout(lab) == "4.6:Bulbasaur 4.7:Mewtwo");
+            lab.Move(Red, ["0.0"], Mover.BankId);
+            check("banco: sem escolher, vai para a primeira vaga", Layout(lab) == "1.1:Bulbasaur 4.6:Bulbasaur 4.7:Mewtwo");
+            check("banco: vaga ocupada recusada", Refuses(() => lab.Move(Red, ["0.29"], Mover.BankId, "3.5")));
+            string Id(int box, int slot) => lab.Bank.Layout().At[new Place(box, slot)].Id;
+            lab.Mover.Move(new(Mover.BankId, "", [Id(3, 6)], Mover.BankId, "", new Place(0, 0)));
+            check("banco: trocar duas vagas", Layout(lab) == "1.1:Mewtwo 4.6:Bulbasaur 4.7:Bulbasaur");
+            lab.Mover.Move(new(Mover.BankId, "", [Id(3, 5), Id(3, 6)], Mover.BankId, "", new Place(9, 29)));
+            check("banco: mover vários passa de caixa", Layout(lab) == "1.1:Mewtwo 10.30:Bulbasaur 11.1:Bulbasaur" && lab.Bank.Names().Count == 11);
+            lab.Mover.RenameBankBox(0, "Lendários");
+            lab.Mover.RenameBankBox(11, "Nova");
+            check("banco: nomes e caixa nova", lab.Bank.Names() is ["Lendários", ..] && lab.Bank.Names()[^1] == "Nova" && lab.Bank.Names().Count == 12);
+            check("banco: nome vazio recusado", Refuses(() => lab.Mover.RenameBankBox(0, "  ")));
+            lab.Mover.Move(new(Mover.BankId, "", [Id(0, 0)], lab.Id(Emerald), lab.Hash(Emerald), new Place(0, 0), Copy: true));
+            check("banco: copiar para o jogo deixa no banco", lab.In(Emerald).Contains("c1.1:Mewtwo") && Layout(lab).Contains("Mewtwo"));
+            lab.Mover.DeleteFromBank(Id(0, 0));
+            check("banco: apagar", !Layout(lab).Contains("Mewtwo"));
+            foreach (var operation in lab.Ledger.History().Where(o => o.Undoes is null).ToList()) lab.Ledger.Undo(operation.Id, false);
+            check("banco: desfazer tudo", lab.State() == origin);
+
+            // Copiar a caixa inteira e colar, com as mesmas posições.
+            string[] whole = [.. lab.In(Red).Where(m => m.StartsWith("c1.")).Select(m => $"0.{int.Parse(m[3..m.IndexOf(':')]) - 1}")];
+            lab.Mover.Move(lab.Request(Red, whole, Mover.BankId, "1.0") with { Copy = true, Shape = true });
+            check("caixa inteira: copiada nas mesmas posições", whole.Length > 1 && Layout(lab) == string.Join(" ", lab.In(Red).Where(m => m.StartsWith("c1.")).Select(m => "2" + m[2..])));
+            check("caixa inteira: só cabe em caixa livre", Refuses(() => lab.Mover.Move(lab.Request(Red, whole, Mover.BankId, "1.0") with { Copy = true, Shape = true })));
+            lab.Mover.Move(new(Mover.BankId, "", [.. lab.Bank.All().Select(e => e.Id)], lab.Id(Emerald), lab.Hash(Emerald), new Place(11, 0), Copy: true, Shape: true));
+            check("caixa inteira: colada no jogo", lab.In(Emerald).Where(m => m.StartsWith("c12.")).Select(m => m[4..]).SequenceEqual(lab.In(Red).Where(m => m.StartsWith("c1.")).Select(m => m[3..])));
+
+            var shared = Path.Combine(lab.Root, "meu-banco");
+            var first = new Ledger(new DiskFiles(), lab.Saves, lab.Data, shared);
+            new Mover(lab.Catalog, first, new Bank(first, lab.Catalog)).Move(lab.Request(Red, ["0.0"], Mover.BankId, null) with { Copy = true });
+            var later = new Ledger(new DiskFiles(), lab.Saves, Path.Combine(lab.Root, "outra-copia"), shared);
+            check("banco: sobrevive a uma cópia nova dos saves", new Bank(later, lab.Catalog).All().Count == 1 && later.History().Count == 0);
+        }
+
+        using (var lab = new WriteChecks.Lab())
+        {
+            void Add(string path, byte[] bytes)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(lab.Saves, path))!);
+                File.WriteAllBytes(Path.Combine(lab.Saves, path), bytes);
+            }
+            Add(Glass, ExtraChecks.Hack());
+            Add(Soul, ExtraChecks.HeartAndSoul());
+            Add(Platinum, Ds(GameVersion.Pt, Species.Garchomp));
+            Add(Black2, Ds(GameVersion.B2, Species.Haxorus));
+            Add(Boundless, BoundlessSave());
+            foreach (var path in new[] { Platinum, Black2, Boundless })
+            {
+                var entry = lab.Catalog.Find(lab.Id(path))!;
+                check($"DS: {path[2..^4]} aberto e gravável", entry.Problem is null && lab.Mover.WhyReadOnly(entry) is null);
+                if (entry.Problem is not null || lab.Mover.WhyReadOnly(entry) is not null) Console.WriteLine($"      {entry.Description?.GameName} {entry.Problem} {lab.Mover.WhyReadOnly(entry)}");
+            }
+            lab.Move(Platinum, ["0.0"], Platinum, "5.5");
+            lab.Move(Platinum, ["5.5"], Mover.BankId);
+            var chomp = lab.Bank.All().Single();
+            lab.Move(Mover.BankId, [chomp.Id], Platinum, "0.0");
+            check("DS: mover e passar pelo banco", lab.In(Platinum).Contains("c1.1:Garchomp") && chomp.Format == "PK4");
+            lab.Mover.Move(lab.Request(Platinum, ["0.0"], Black2, "3.0") with { AcceptChanges = true, Copy = true });
+            var sent = Exports.ReadMon(chomp.Data, "Garchomp.pk4");
+            check("DS: arquivo .pk4 importado", sent is { Format: "PK4" } && sent.Value.Data.AsSpan(0, 136).SequenceEqual(chomp.Data.AsSpan(0, 136)) && Exports.ReadMon(new byte[136], "x.pk5") is null);
+            check("DS: Platinum → Black 2 convertido", lab.In(Black2).Contains("c4.1:Garchomp"));
+            lab.Mover.Move(lab.Request(Red, ["0.0"], Platinum, "2.0") with { AcceptChanges = true, Copy = true });
+            check("GBA → DS convertido", lab.In(Platinum).Contains("c3.1:Bulbasaur"));
+
+            // O caso de uso: um Pokémon de uma romhack recomeça em outra.
+            Operation Adapt(string from, string item, string to, string at, AdaptWish? wish = null, int? level = null) =>
+                lab.Mover.Adapt(new(from == Mover.BankId ? from : lab.Id(from), from == Mover.BankId ? "" : lab.Hash(from), [item], lab.Id(to), lab.Hash(to), Place.Parse(at)!.Value, wish, level));
+            AdaptPlan Plan(string from, string item, string to, int? level = null, int? species = null) =>
+                lab.Mover.PlanAdapt(new(lab.Id(from), lab.Hash(from), [item], lab.Id(to), lab.Hash(to), default, Level: level), species).Single();
+            MonView See(string save, string at) => lab.Catalog.Read(lab.Catalog.Find(lab.Id(save))!, s => SaveView.Mon(s, s.Snapshot.Slots.First(x => $"{x.Box}.{x.Slot}" == at)));
+
+            var plan = Plan(Glass, "-1.1", Emerald);
+            check("adaptar: avisa golpes que faltam", plan.Problems.Any(p => p.Contains("Moonblast") && p.Contains("Tera Blast")) && plan.Wish.Moves.Contains(94));
+            check("adaptar: só habilidades possíveis", plan.Abilities.Count > 0 && plan.Abilities.Any(a => a.Id == plan.Wish.Ability));
+            var before = lab.In(Glass);
+            Adapt(Glass, "-1.1", Emerald, "8.0", plan.Wish);
+            check("adaptar: Seaglass → Emerald, original fica", See(Emerald, "8.0") is { Species: "Gardevoir", Level: 40 } && lab.In(Glass).SequenceEqual(before));
+
+            var young = Plan(Red, "-1.0", Glass, level: 5, species: 4);
+            check("adaptar: volta para a primeira forma", young.Wish is { Species: 4, Level: 5, KeepEvs: false } && young.Line.Select(l => l.Name).SequenceEqual(["Charizard", "Charmeleon", "Charmander"]));
+            check("adaptar: recomeçar zera os EVs", !lab.Mover.PlanAdapt(new(lab.Id(Red), lab.Hash(Red), ["0.0"], lab.Id(Glass), lab.Hash(Glass), default, Level: 60, First: true)).Single().Wish.KeepEvs);
+            foreach (var (name, to) in new[] { ("Seaglass", Glass), ("Heart and Soul", Soul), ("Boundless Black 2", Boundless), ("Platinum", Platinum), ("Black 2", Black2) })
+            {
+                try
+                {
+                    var wish = Plan(Red, "-1.0", to, level: 5, species: 4).Wish;
+                    Adapt(Red, "-1.0", to, "9.9", wish);
+                    var now = See(to, "9.9");
+                    var from = See(Red, "-1.0");
+                    check($"adaptar: Charizard 42 vira Charmander 5 no {name}", now is { Species: "Charmander", Level: 5, Moves.Count: > 0 } && now.IVs.SequenceEqual(from.IVs) && now.EVs.Sum() == 0);
+                    if (now.Nature != from.Nature) check($"adaptar: natureza mantida no {name}", false);
+                }
+                catch (RefusedException refused) { check($"adaptar: Charizard → {name}: {refused.Message}", false); }
+            }
+            foreach (var (name, from, item, to, species) in new[]
+            {
+                ("Seaglass → Heart and Soul, geração 9", Glass, "13.27", Soul, "Ceruledge"), ("Heart and Soul → Boundless, geração 9", Soul, "13.27", Boundless, "Ceruledge"),
+                ("Boundless → Seaglass", Boundless, "0.0", Glass, "Lucario"), ("Platinum → Seaglass", Platinum, "0.0", Glass, "Garchomp"),
+            })
+            {
+                try
+                {
+                    Adapt(from, item, to, from == Platinum ? "6.1" : "6.0");
+                    var now = See(to, from == Platinum ? "6.1" : "6.0");
+                    check($"adaptar: {name}", now.Species == species && now.Level == See(from, item).Level);
+                }
+                catch (RefusedException refused) { check($"adaptar: {name}: {refused.Message}", false); }
+            }
+            string[] both = [.. lab.In(Glass).Where(m => m.StartsWith("c14.")).Select(m => $"13.{int.Parse(m[4..m.IndexOf(':')]) - 1}")];
+            lab.Mover.Adapt(new(lab.Id(Glass), lab.Hash(Glass), both, lab.Id(Soul), lab.Hash(Soul), new Place(9, 0), Level: 1, First: true, Shape: true));
+            check("adaptar: caixa inteira recomeça no nível 1", both.All(b => See(Soul, "9." + b[3..]).Level == 1) && See(Soul, "9.27").Species == "Charcadet");
+            var state = lab.State();
+            check("adaptar: espécie que o jogo não tem", Refuses(() => Adapt(Glass, "13.27", Emerald, "7.0")) && lab.State() == state);
+            check("adaptar: golpe que o jogo não tem", Refuses(() => Adapt(Glass, "-1.1", Emerald, "7.0", plan.Wish with { Moves = [585] })) && lab.State() == state);
+            check("adaptar: habilidade impossível", Refuses(() => Adapt(Glass, "-1.1", Emerald, "7.0", plan.Wish with { Ability = 25 })) && lab.State() == state);
+            check("adaptar: espécie de outra linha", Refuses(() => Adapt(Glass, "-1.1", Emerald, "7.0", plan.Wish with { Species = 150 })) && lab.State() == state);
+            check("adaptar: vaga ocupada", Refuses(() => Adapt(Glass, "-1.1", Emerald, "8.0", plan.Wish)) && lab.State() == state);
+        }
+    }
+
+    private static string Layout(WriteChecks.Lab lab) => string.Join(" ", lab.Bank.Layout().Boxes.SelectMany(b => b.Mons.Select(m => $"{b.Number}.{m.Slot}:{m.Species}")));
+
+    /// <summary>Um save de DS inventado, com um Pokémon na equipe e um na caixa.</summary>
+    private static byte[] Ds(GameVersion version, Species species)
+    {
+        SaveFile save;
+        if (version == GameVersion.Pt)
+        {
+            // Os rodapés do bloco geral e do das caixas, nas duas metades: tamanho e data do SDK, como o jogo grava.
+            var raw = new byte[0x80000];
+            foreach (var half in new[] { 0, 0x40000 })
+            foreach (var (end, size) in new[] { (0xCF2C, 0xCF2C), (0xCF2C + 0x121E4, 0x121E4) })
+            {
+                var footer = raw.AsSpan(half + end - 0xC);
+                BinaryPrimitives.WriteInt32LittleEndian(footer, size);
+                BinaryPrimitives.WriteUInt32LittleEndian(footer[4..], 0x2006_0623);
+            }
+            save = new SAV4Pt(raw) { OT = "TESTE", Language = 2 };
+        }
+        else save = BlankSaveFile.Get(version, "TESTE");
+        PKM Mon(Species which, byte level)
+        {
+            var mon = save.BlankPKM;
+            (mon.Species, mon.PID, mon.TID16, mon.SID16, mon.OriginalTrainerName, mon.Language, mon.Ball, mon.Version) = ((ushort)which, 0x1234_5678, 1234, 4321, "TESTE", 2, 4, version);
+            mon.CurrentLevel = level;
+            mon.ClearNickname();
+            mon.SetMoves([(ushort)Move.Tackle]);
+            mon.RefreshAbility(0);
+            mon.ResetPartyStats();
+            mon.RefreshChecksum();
+            return mon;
+        }
+        save.SetPartySlotAtIndex(Mon(Species.Bidoof, 10), 0);
+        save.SetBoxSlotAtIndex(Mon(species, 60), 0, 0);
+        return save.Write().ToArray();
+    }
+
+    private static byte[] BoundlessSave()
+    {
+        using var session = new BoundlessBlack2EngineSession(BoundlessBlack2Format.BlankImage(), null);
+        var data = new byte[new PK5().SIZE_PARTY];
+        var mon = new PK5 { Species = (ushort)Species.Lucario, PID = 0x1111_2222, TID16 = 1, OriginalTrainerName = "TESTE", Language = 2, Ball = 4, Version = GameVersion.B2, Nature = Nature.Adamant };
+        mon.CurrentLevel = 33;
+        mon.ClearNickname();
+        mon.SetMoves([(ushort)Move.Tackle]);
+        mon.RefreshAbility(0);
+        mon.RefreshChecksum();
+        mon.WriteDecryptedDataParty(data);
+        if (!session.ImportSlot(-1, 0, data.ToArray(), "PK5") || !session.ImportSlot(0, 0, data.ToArray(), "PK5")) throw new InvalidOperationException("Boundless não aceitou o Pokémon de teste");
+        return session.Serialize().ToArray();
+    }
+
+    private static bool Refuses(Action act)
+    {
+        try { act(); return false; }
+        catch (RefusedException) { return true; }
+    }
+}

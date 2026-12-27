@@ -73,6 +73,7 @@ finally { Directory.Delete(root, recursive: true); }
 
 WriteChecks.Run(Check);
 ExtraChecks.Run(Check);
+BankChecks.Run(Check);
 
 Console.WriteLine(failures == 0 ? "Tudo certo." : $"{failures} falha(s).");
 return failures == 0 ? 0 : 1;

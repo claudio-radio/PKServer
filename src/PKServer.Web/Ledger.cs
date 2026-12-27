@@ -50,11 +50,12 @@ public sealed class Ledger
     private readonly Dictionary<Area, string> _roots;
     private readonly Lock _gate = new();
 
-    public Ledger(IFiles files, string saves, string data)
+    /// <param name="bank">A pasta do banco, se ele não ficar junto do histórico.</param>
+    public Ledger(IFiles files, string saves, string data, string? bank = null)
     {
         _files = files;
         _operations = Path.Combine(Path.GetFullPath(data), "operacoes");
-        _roots = new() { [Area.Saves] = Path.GetFullPath(saves), [Area.Bank] = Path.Combine(Path.GetFullPath(data), "banco") };
+        _roots = new() { [Area.Saves] = Path.GetFullPath(saves), [Area.Bank] = bank is null ? Path.Combine(Path.GetFullPath(data), "banco") : Path.GetFullPath(bank) };
         Directory.CreateDirectory(_operations);
         Directory.CreateDirectory(_roots[Area.Bank]);
     }

@@ -13,15 +13,17 @@ public readonly record struct Place(int Box, int Slot)
 
     public static Place? Parse(string? text) =>
         text?.Split('.') is [var box, var slot] && int.TryParse(box, out var b) && int.TryParse(slot, out var s)
-        && b is >= Party and < 32 && s >= 0 && s < (b == Party ? 6 : BoxView.Slots) ? new Place(b, s) : null;
+        && b is >= Party and < Bank.MaxBoxes && s >= 0 && s < (b == Party ? 6 : BoxView.Slots) ? new Place(b, s) : null;
 }
 
 /// <param name="Items">Vagas do save de origem ou ids do banco.</param>
 /// <param name="SourceHash">O save de origem como estava na tela; vazio quando a origem é o banco.</param>
 /// <param name="Swap">Troca de lugar com o Pokémon que ocupa <paramref name="Start"/>.</param>
 /// <param name="AcceptChanges">O usuário viu a prévia de um Pokémon que não chega igual ao outro jogo.</param>
-/// <param name="Start">A primeira vaga de destino; as seguintes livres recebem os demais. Null para o banco.</param>
-public sealed record MoveRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place? Start, bool Swap = false, bool AcceptChanges = false);
+/// <param name="Copy">Deixa o original onde está.</param>
+/// <param name="Shape">Cada um fica na mesma posição que tinha na caixa de origem, como quem cola a caixa inteira.</param>
+/// <param name="Start">A primeira vaga de destino; as seguintes livres recebem os demais. Null só para o banco: a primeira livre.</param>
+public sealed record MoveRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place? Start, bool Swap = false, bool AcceptChanges = false, bool Copy = false, bool Shape = false);
 
 /// <summary>O que muda em um Pokémon ao entrar em outro jogo. Os textos do motor vêm em inglês.</summary>
 public sealed record Crossing(string Name, IReadOnlyList<string> Changes, IReadOnlyList<string> Losses, bool? Legal);
@@ -30,7 +32,7 @@ public sealed record Crossing(string Name, IReadOnlyList<string> Changes, IReadO
 public sealed record Prepared(string Title, FileChange Change);
 
 /// <summary>Move Pokémon entre vagas, saves e banco. Prepara e confere tudo em memória; só então entrega ao diário.</summary>
-public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
+public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
 {
     public const string BankId = "banco";
     public const int MaxItems = 30;
@@ -41,9 +43,11 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         public string Label => LabelOf(Entry);
     }
 
-    private sealed record Traveler(byte[] Data, string? Format, string Name, int Species);
+    /// <param name="Slot">A posição na caixa de onde ele sai.</param>
+    private sealed record Traveler(byte[] Data, string? Format, string Name, int Species, int Slot);
 
-    private const string OriginalFormat = "PK3";
+    /// <summary>O formato em que um jogo original guarda os Pokémon.</summary>
+    private static string NativeFormat(ISaveEngineSession session) => $"PK{session.Snapshot.Generation}";
 
     public static string LabelOf(SaveEntry entry) => entry.Description is not { } d ? entry.FileName
         : string.IsNullOrWhiteSpace(d.TrainerName) ? GameOf(entry) : $"{GameOf(entry)} ({d.TrainerName})";
@@ -64,7 +68,7 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (entry.Problem is not null) return "O formato deste save não é reconhecido com certeza. Gravar nele poderia estragá-lo.";
         try
         {
-            return catalog.Read(entry, session => session.Snapshot.Generation == 3 ? null : "Este save é de outra geração. Por enquanto, o app só mostra.");
+            return catalog.Read(entry, session => session.Snapshot.Generation is >= 3 and <= 5 ? null : "O app só grava em jogos de GBA e DS.");
         }
         catch (Exception) { return "Não consegui abrir este save agora."; }
     }
@@ -73,25 +77,26 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     public string? WhyNotEditable(SaveEntry entry)
     {
         if (WhyReadOnly(entry) is { } why) return why;
-        try { return catalog.Read(entry, session => IsPlainGen3(session) ? null : "Este save é de uma romhack. Nela o app só move Pokémon."); }
+        try { return catalog.Read(entry, session => IsOriginal(session) ? null : "Este save é de uma romhack. Nela o app só move, copia e adapta Pokémon."); }
         catch (Exception) { return "Não consegui abrir este save agora."; }
     }
 
     // As romhacks conhecidas têm sessões próprias, com outro formato de Pokémon.
-    private static bool IsPlainGen3(ISaveEngineSession session) => session.GetType() == typeof(SaveEngineSession) && session.Snapshot.Generation == 3;
+    internal static bool IsOriginal(ISaveEngineSession session) => session.GetType() == typeof(SaveEngineSession) && session.Snapshot.Generation is >= 3 and <= 5;
 
     public Operation Move(MoveRequest request)
     {
         if (request.Items.Count is 0 or > MaxItems) throw new RefusedException($"Escolha de 1 a {MaxItems} Pokémon.");
         if (request.Items.Distinct().Count() != request.Items.Count) throw new RefusedException("O mesmo Pokémon foi escolhido duas vezes.");
-        if (request is { Source: BankId, Target: BankId }) throw new RefusedException("Este Pokémon já está no banco.");
+        if (request is { Source: BankId, Target: BankId }) return Rearrange(request);
+        if (request.Copy && (request.Swap || request.Source == request.Target)) throw new RefusedException("Copiar vale para outro jogo ou para o banco.");
         if (request.Source == BankId) return Withdraw(request);
 
         var source = Load(request.Source, request.SourceHash);
         var places = request.Items.Select(i => Place.Parse(i) ?? throw new RefusedException("Vaga de origem inválida.")).ToList();
-        if (request.Target == BankId) return Deposit(source, places);
+        if (request.Target == BankId) return Deposit(source, places, request);
         if (request.Swap) return Swap(source, places, request);
-        return request.Target == request.Source ? Within(source, places, Start(request)) : Between(source, places, Load(request.Target, request.TargetHash), Start(request), request.AcceptChanges);
+        return request.Target == request.Source ? Within(source, places, Start(request)) : Between(source, places, Load(request.Target, request.TargetHash), Start(request), request);
     }
 
     private static Place Start(MoveRequest request) => request.Start ?? throw new RefusedException("Escolha a vaga de destino.");
@@ -190,8 +195,13 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         });
     }
 
-    private Operation Between(Loaded source, List<Place> places, Loaded target, Place start, bool accept)
+    private Operation Between(Loaded source, List<Place> places, Loaded target, Place start, MoveRequest request)
     {
+        if (request.Copy)
+        {
+            var copies = Read(source, session => Take(session, places, leaving: false));
+            return ledger.Apply($"Cópia de {Names(copies)}: {source.Label} → {target.Label}", [Change(target, Arrive(target, copies, start, request, out _))]);
+        }
         List<Traveler> travelers = [];
         var left = Edit(source, session =>
         {
@@ -199,14 +209,69 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             Release(session, places);
             return places;
         });
-        var arrived = Arrive(target, travelers, start, accept, out var changed);
+        var arrived = Arrive(target, travelers, start, request, out var changed);
         if (changed) CheckLeft(source.Bytes, left, travelers);
         else CheckNoneLost([source.Bytes, target.Bytes], [left, arrived], [], []);
         return ledger.Apply($"{Names(travelers)}: {source.Label} → {target.Label}", [Change(target, arrived), Change(source, left)]);
     }
 
-    private Operation Deposit(Loaded source, List<Place> places)
+    private List<FileChange> Entries(List<Traveler> travelers, string from, Place? start, bool shape, out List<BankEntry> entries)
     {
+        var free = shape && start is { } corner ? Shaped(travelers, corner, bank.FreeFrom(corner with { Slot = 0 }, BoxView.Slots)) : bank.FreeFrom(start ?? new(0, 0), travelers.Count);
+        if (start is { Box: < 0 } || free.Count < travelers.Count) throw new RefusedException("Não há vaga no banco a partir desse ponto.");
+        if (!shape && start is { } wanted && free[0] != wanted) throw new RefusedException("Essa vaga do banco já está ocupada.");
+        var now = DateTime.UtcNow;
+        entries = [.. travelers.Select((t, i) => new BankEntry(Guid.NewGuid().ToString("N"), t.Data, t.Format, now.AddTicks(i), from, free[i].Box, free[i].Slot))];
+        return [.. entries.Zip(travelers, (e, t) => new FileChange(Area.Bank, Bank.PathOf(e.Id), $"{t.Name} no banco", null, Bank.Serialize(e)))];
+    }
+
+    /// <summary>Muda de vaga dentro do banco. Uma vaga ocupada troca, se for um só.</summary>
+    private Operation Rearrange(MoveRequest request)
+    {
+        if (request.Copy) throw new RefusedException("Este Pokémon já está no banco.");
+        var start = Start(request);
+        var all = bank.All();
+        var moving = request.Items.Select(id => all.FirstOrDefault(e => e.Id == id) ?? throw new RefusedException("Um dos Pokémon escolhidos não está mais no banco.")).ToList();
+        FileChange To(BankEntry entry, Place place) => new(Area.Bank, Bank.PathOf(entry.Id), $"{bank.View(entry)?.Species} no banco",
+            ledger.Current(Area.Bank, Bank.PathOf(entry.Id)), Bank.Serialize(entry with { Box = place.Box, Slot = place.Slot }));
+        if (start.Box < 0) throw new RefusedException("O banco não tem equipe.");
+        if (all.FirstOrDefault(e => e.Place == start && !moving.Contains(e)) is { } there)
+        {
+            if (moving is not [var one]) throw new RefusedException("Essa vaga do banco já está ocupada.");
+            return ledger.Apply($"Troca de {bank.View(one)?.Species} com {bank.View(there)?.Species} no banco", [To(one, start), To(there, one.Place)]);
+        }
+        var free = bank.FreeFrom(start, moving.Count);
+        if (free.Count < moving.Count) throw new RefusedException("Não há vaga no banco a partir desse ponto.");
+        return ledger.Apply($"{(moving.Count == 1 ? bank.View(moving[0])?.Species : $"{moving.Count} Pokémon")} para {bank.Names().ElementAtOrDefault(start.Box) ?? "outra caixa"} do banco", [.. moving.Zip(free, To)]);
+    }
+
+    public Operation RenameBankBox(int box, string name)
+    {
+        var names = bank.Names().ToList();
+        name = name.Trim();
+        if (box < 0 || box > names.Count || box >= Bank.MaxBoxes) throw new RefusedException("Essa caixa não existe no banco.");
+        if (name.Length is 0 or > Bank.MaxName) throw new RefusedException($"O nome da caixa tem de 1 a {Bank.MaxName} letras.");
+        var before = ledger.Current(Area.Bank, Bank.NamesPath);
+        var added = box == names.Count;
+        if (added) names.Add(name);
+        else names[box] = name;
+        return ledger.Apply(added ? $"Caixa {name} criada no banco" : $"Caixa do banco agora se chama {name}", [new(Area.Bank, Bank.NamesPath, "Caixas do banco", before, Bank.Serialize(names))]);
+    }
+
+    public Operation DeleteFromBank(string id)
+    {
+        var entry = bank.Find(id) ?? throw new RefusedException("Este Pokémon não está mais no banco.");
+        var name = bank.View(entry)?.Species ?? "Pokémon";
+        return ledger.Apply($"{name} apagado do banco", [new(Area.Bank, Bank.PathOf(id), $"{name} no banco", ledger.Current(Area.Bank, Bank.PathOf(id)), null)]);
+    }
+
+    private Operation Deposit(Loaded source, List<Place> places, MoveRequest request)
+    {
+        if (request.Copy)
+        {
+            var copies = Read(source, session => Take(session, places, leaving: false));
+            return ledger.Apply($"Cópia de {Names(copies)}: {source.Label} → Banco", Entries(copies, source.Label, request.Start, request.Shape, out _));
+        }
         List<Traveler> travelers = [];
         var left = Edit(source, session =>
         {
@@ -214,19 +279,19 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             Release(session, places);
             return places;
         });
-        var now = DateTime.UtcNow;
-        var entries = travelers.Select((t, i) => new BankEntry(Guid.NewGuid().ToString("N"), t.Data, t.Format, now.AddTicks(i), source.Label)).ToList();
+        var changes = Entries(travelers, source.Label, request.Start, request.Shape, out var entries);
         CheckNoneLost([source.Bytes], [left], [], entries);
         return ledger.Apply($"{Names(travelers)}: {source.Label} → Banco",
-            [.. entries.Zip(travelers, (e, t) => new FileChange(Area.Bank, Bank.PathOf(e.Id), $"{t.Name} no banco", null, Bank.Serialize(e))), Change(source, left)]);
+            [.. changes, Change(source, left)]);
     }
 
     private Operation Withdraw(MoveRequest request)
     {
         var target = Load(request.Target, request.TargetHash);
         var entries = request.Items.Select(id => bank.Find(id) ?? throw new RefusedException("Um dos Pokémon escolhidos não está mais no banco.")).ToList();
-        var travelers = entries.Select(e => bank.View(e) is { } view ? new Traveler(e.Data, e.Format, view.Species, view.SpeciesId) : throw new RefusedException("Um dos Pokémon do banco não pôde ser lido.")).ToList();
-        var arrived = Arrive(target, travelers, Start(request), request.AcceptChanges, out var changed);
+        var travelers = entries.Select(e => bank.View(e) is { } view ? new Traveler(e.Data, e.Format, view.Species, view.SpeciesId, e.Slot) : throw new RefusedException("Um dos Pokémon do banco não pôde ser lido.")).ToList();
+        var arrived = Arrive(target, travelers, Start(request), request, out var changed);
+        if (request.Copy) return ledger.Apply($"Cópia de {Names(travelers)}: Banco → {target.Label}", [Change(target, arrived)]);
         if (!changed) CheckNoneLost([target.Bytes], [arrived], entries, []);
         return ledger.Apply($"{Names(travelers)}: Banco → {target.Label}",
             [Change(target, arrived), .. entries.Zip(travelers, (e, t) => new FileChange(Area.Bank, Bank.PathOf(e.Id), $"{t.Name} no banco", ledger.Current(Area.Bank, Bank.PathOf(e.Id)), null))]);
@@ -255,7 +320,7 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (candidate.Length != save.Bytes.Length || !engine.Validate(candidate))
             throw new RefusedException("O save gerado não passou na validação. Nada foi gravado.");
         if (engine.CheckWriteSafety(save.Bytes, candidate, WriteScope.Only([.. touched.Select(p => new SlotRef(p.Box, p.Slot))])) is { } reason)
-            throw new RefusedException(reason.Contains("couldn't be checked") && !IsPlainGen3(session)
+            throw new RefusedException(reason.Contains("couldn't be checked") && !IsOriginal(session)
                 ? "Com essa mudança, sobrariam Pokémon de menos para o app reconhecer esta romhack de novo. Nada foi gravado. Deixe mais alguns nela."
                 : $"A conferência de segurança barrou a gravação. Nada foi gravado. ({reason})");
         return candidate;
@@ -272,9 +337,9 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             var name = detail.SpeciesName;
             if (!slot.IsLegal) throw new RefusedException($"Os dados de {name} estão inconsistentes. O app não move Pokémon assim.");
             var export = session.ExportSlot(place.Box, place.Slot);
-            if (export.Format == OriginalFormat && SAV3.IsMail(new PK3(export.Data.ToArray()).HeldItem))
+            if (HoldsMail(export))
                 throw new RefusedException($"{name} está segurando uma carta (Mail), que fica guardada em outra parte do save. Tire a carta dentro do jogo primeiro.");
-            travelers.Add(new(export.Data, export.Format, name, detail.Species));
+            travelers.Add(new(export.Data, export.Format, name, detail.Species, place.Slot));
         }
         var staying = session.Snapshot.Slots.Where(s => s is { Box: Place.Party, Species: not null } && !places.Contains(new Place(s.Box, s.Slot))).ToList();
         if (leaving && places.Any(p => p.Box == Place.Party) && staying.All(s => s.IsEgg))
@@ -282,14 +347,32 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         return travelers;
     }
 
-    private static List<Place> Land(ISaveEngineSession session, List<Traveler> travelers, Place start, bool accept = false)
+    private static bool HoldsMail(SlotExport export) => export.Format switch
+    {
+        "PK3" => SAV3.IsMail(new PK3(export.Data.ToArray()).HeldItem),
+        "PK4" => new PK4(export.Data.ToArray()).HeldItem is >= 137 and <= 148,
+        "PK5" => new PK5(export.Data.ToArray()).HeldItem is >= 137 and <= 148,
+        _ => false,
+    };
+
+    /// <summary>As mesmas posições da caixa de origem, na caixa de <paramref name="corner"/>.</summary>
+    private static List<Place> Shaped(List<Traveler> travelers, Place corner, IEnumerable<Place> free)
+    {
+        var places = travelers.Select(t => new Place(corner.Box, t.Slot)).ToList();
+        if (corner.Box < 0 || places.Distinct().Count() != places.Count || places.Except(free).Any()) throw new RefusedException("A caixa inteira não cabe nessa. Escolha uma caixa vazia.");
+        return places;
+    }
+
+    private static List<Place> Landing(ISaveEngineSession session, List<Traveler> travelers, Place start, bool shape = false)
     {
         var slots = session.Snapshot.Slots;
+        if (shape) return Shaped(travelers, start, slots.Where(s => s.Species is null).Select(s => new Place(s.Box, s.Slot)));
+        var count = travelers.Count;
         List<Place> free;
         if (start.Box == Place.Party)
         {
-            var count = slots.Count(s => s is { Box: Place.Party, Species: not null });
-            free = [.. Enumerable.Range(count, 6 - count).Select(s => new Place(Place.Party, s))];
+            var present = slots.Count(s => s is { Box: Place.Party, Species: not null });
+            free = [.. Enumerable.Range(present, 6 - present).Select(s => new Place(Place.Party, s))];
         }
         else
         {
@@ -298,14 +381,19 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             free = [.. slots.Where(s => s.Box >= 0 && s.Species is null && (s.Box, s.Slot).CompareTo((start.Box, start.Slot)) >= 0)
                 .OrderBy(s => s.Box).ThenBy(s => s.Slot).Select(s => new Place(s.Box, s.Slot))];
         }
-        if (free.Count < travelers.Count)
+        if (free.Count < count)
             throw new RefusedException(start.Box == Place.Party ? $"A equipe só tem {free.Count} vaga(s) livre(s)." : $"Só há {free.Count} vaga(s) livre(s) a partir desse ponto.");
+        return free[..count];
+    }
 
+    private static List<Place> Land(ISaveEngineSession session, List<Traveler> travelers, Place start, bool accept = false, bool shape = false)
+    {
+        var free = Landing(session, travelers, start, shape);
         for (var i = 0; i < travelers.Count; i++)
         {
             var (place, traveler) = (free[i], travelers[i]);
             // De uma romhack para um jogo original, o Pokémon é convertido e perde o que o jogo não tem.
-            if (session is SaveEngineSession original && traveler.Format != OriginalFormat)
+            if (session is SaveEngineSession original && traveler.Format != NativeFormat(session))
             {
                 if (!accept) throw new RefusedException($"{traveler.Name} muda ao entrar neste jogo. Confira a prévia antes de mover.");
                 if (original.ImportSlotWithReport(place.Box, place.Slot, traveler.Data.ToArray(), out var why, traveler.Format) is null)
@@ -313,19 +401,20 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             }
             else if (!session.ImportSlot(place.Box, place.Slot, traveler.Data.ToArray(), traveler.Format))
             {
-                var why = TransferCompatibility.ExplainRefusal(traveler.Data, traveler.Name, session.Snapshot.Format, 3, "this game", traveler.Format);
+                var why = TransferCompatibility.ExplainRefusal(traveler.Data, traveler.Name, session.Snapshot.Format, session.Snapshot.Generation, "this game", traveler.Format);
                 throw new RefusedException($"O jogo de destino não aceita {traveler.Name}.{(why is null ? "" : $" ({why})")}");
             }
         }
-        return free[..travelers.Count];
+        return free;
     }
 
     /// <summary>Põe os Pokémon no destino e confere que nada mais mudou nele.</summary>
     /// <param name="changed">Se algum chegou diferente do que saiu.</param>
-    private byte[] Arrive(Loaded target, List<Traveler> travelers, Place start, bool accept, out bool changed)
+    private byte[] Arrive(Loaded target, List<Traveler> travelers, Place start, MoveRequest request, out bool changed)
     {
+        var accept = request.AcceptChanges;
         List<Place> landed = [];
-        var after = Edit(target, session => landed = Land(session, travelers, start, accept));
+        var after = Edit(target, session => landed = Land(session, travelers, start, accept, request.Shape));
         var (arrivals, species) = catalog.WithEngine(engine =>
         {
             using var session = engine.OpenSession(after);
@@ -357,8 +446,8 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         return session.Snapshot.Slots.Where(s => s.Species is not null).Select(s => Key(session.ExportSlot(s.Box, s.Slot).Data)).ToList();
     });
 
-    // Os 80 bytes que viajam entre jogos; o resto são os atributos de batalha da equipe, que o jogo recalcula.
-    private static string Key(byte[] data) => Convert.ToHexString(data.AsSpan(0, Math.Min(80, data.Length)));
+    // Os bytes que viajam entre jogos (80 no GBA, 136 no DS); o resto são os atributos de batalha da equipe, que o jogo recalcula.
+    private static string Key(byte[] data) => Convert.ToHexString(data.AsSpan(0, data.Length switch { 100 => 80, 220 or 236 => 136, _ => data.Length }));
 
     /// <summary>Ensaia a entrada no destino, sem gravar. Vazio quando todos chegam iguais.</summary>
     public IReadOnlyList<Crossing> Rehearse(MoveRequest request)
@@ -368,7 +457,7 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         List<Traveler> travelers;
         if (request.Source == BankId)
         {
-            travelers = [.. request.Items.Select(bank.Find).OfType<BankEntry>().Select(e => bank.View(e) is { } view ? new Traveler(e.Data, e.Format, view.Species, view.SpeciesId) : null).OfType<Traveler>()];
+            travelers = [.. request.Items.Select(bank.Find).OfType<BankEntry>().Select(e => bank.View(e) is { } view ? new Traveler(e.Data, e.Format, view.Species, view.SpeciesId, e.Slot) : null).OfType<Traveler>()];
         }
         else
         {
@@ -381,7 +470,7 @@ public sealed class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             var preview = new TransferPreviewService(new LegalityService()).Preview(scratch, free.Box, free.Slot, t.Data.ToArray(), t.Format);
             if (preview is null)
             {
-                var why = TransferCompatibility.ExplainRefusal(t.Data, t.Name, scratch.Snapshot.Format, 3, "this game", t.Format);
+                var why = TransferCompatibility.ExplainRefusal(t.Data, t.Name, scratch.Snapshot.Format, scratch.Snapshot.Generation, "this game", t.Format);
                 throw new RefusedException($"O jogo de destino não aceita {t.Name}.{(why is null ? "" : $" ({why})")}");
             }
             var same = Key(scratch.ExportSlot(free.Box, free.Slot).Data) == Key(t.Data);

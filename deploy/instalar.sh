@@ -7,7 +7,7 @@
 #   bash deploy/instalar.sh --app        só atualiza o app, mantendo a cópia e o modo atuais
 #   bash deploy/instalar.sh --verificar  só mostra o que encontrou, sem copiar nem instalar
 #
-# Opcional: ROMM_CONTAINER=nome, PKSERVER_PORT=8099, PKSERVER_COPIAS=/pasta
+# Opcional: ROMM_CONTAINER=nome, PKSERVER_PORT=8099, PKSERVER_COPIAS=/pasta, PKSERVER_BANCO=/pasta
 set -euo pipefail
 
 falha() { echo "ERRO: $*" >&2; exit 1; }
@@ -17,6 +17,7 @@ case "$modo" in ""|--verificar|--escrita|--app) ;; *) falha "opção desconhecid
 
 cd "$(dirname "$0")"
 copias="${PKSERVER_COPIAS:-$HOME/pkserver-copias}"
+banco="${PKSERVER_BANCO:-$HOME/pkserver-banco}"
 
 command -v docker >/dev/null || falha "não encontrei o docker."
 sudo docker compose version >/dev/null 2>&1 || falha "não encontrei o 'docker compose'."
@@ -50,7 +51,7 @@ echo "Save states: $estados (o app não lê)"
 if [ "$modo" = --verificar ]; then exit 0; fi
 
 # 3. Cópia com data e hora. As anteriores ficam.
-# Histórico e banco ficam ao lado da cópia a que pertencem: com outra cópia, eles começam vazios.
+# O histórico fica ao lado da cópia a que pertence. O banco é um só, para todas.
 pasta="$copias/$(date +%Y-%m-%d_%H%M%S)"
 destino="$pasta/saves"
 mkdir -p "$destino" "$pasta/dados"
@@ -75,8 +76,11 @@ PGID=$(id -g)
 EOF
 if [ "$modo" = --escrita ]; then
   touch "$destino/.pkserver-copia"
+  mkdir -p "$banco"
+  chmod 700 "$banco"
   cat >> .env <<EOF
 DATA_DIR=$pasta/dados
+BANK_DIR=$banco
 COMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml
 EOF
 fi

@@ -8,6 +8,10 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Os ícones que já vêm no app original, com a atribuição deles. -->
+    <None Include="..\PKForge.App\Resources\Showdown\**" LinkBase="icones" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\PKForge.Engine\PKForge.Engine.csproj" />
     <ProjectReference Include="..\PKForge.Infrastructure\PKForge.Infrastructure.csproj" />
   </ItemGroup>

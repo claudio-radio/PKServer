@@ -36,18 +36,29 @@ public static class Exports
     public static string FileName(BankEntry entry, MonView? view) => entry.Format == "PK3"
         ? Safe(new PK3(entry.Data.ToArray()).FileName) : $"{Safe(view?.Species ?? "Pokemon")} {entry.Id[..6]}.{entry.Format?.ToLowerInvariant()}";
 
-    /// <summary>Confere um .pk3 enviado; null se não for um Pokémon de GBA íntegro.</summary>
-    public static byte[]? ReadPk3(byte[] bytes)
+    /// <summary>Confere um .pk3, .pk4 ou .pk5 enviado; null se não for um Pokémon íntegro.</summary>
+    public static (byte[] Data, string Format)? ReadMon(byte[] bytes, string fileName)
     {
-        if (bytes.Length is not (80 or 100)) return null;
-        // Com 80 bytes faltam só os atributos de batalha, que o jogo recalcula.
-        var data = new byte[100];
-        bytes.CopyTo(data, 0);
-        var mon = new PK3(data);
-        if (!mon.ChecksumValid || mon.Species is 0 or > Collection.DexSize || mon.FlagIsBadEgg || SAV3.IsMail(mon.HeldItem)) return null;
+        // Sem a parte da equipe faltam só os atributos de batalha, que o jogo recalcula.
+        PKM? mon = (Path.GetExtension(fileName).ToLowerInvariant(), bytes.Length) switch
+        {
+            (".pk3", 80 or 100) => new PK3(Whole(100)),
+            (".pk4", 136 or 236) => new PK4(Whole(236)),
+            (".pk5", 136 or 220) => new PK5(Whole(220)),
+            _ => null,
+        };
+        if (mon is null || !mon.ChecksumValid || mon.Species == 0 || mon.Species > mon.MaxSpeciesID || mon is PK3 { FlagIsBadEgg: true }) return null;
+        if (mon is PK3 ? SAV3.IsMail(mon.HeldItem) : mon.HeldItem is >= 137 and <= 148) return null;
         var decrypted = new byte[mon.SIZE_PARTY];
         mon.WriteDecryptedDataParty(decrypted);
-        return decrypted;
+        return (decrypted, mon.GetType().Name);
+
+        byte[] Whole(int size)
+        {
+            var data = new byte[size];
+            bytes.CopyTo(data, 0);
+            return data;
+        }
     }
 
     private static string Safe(string name) => string.Concat(name.Select(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '_' or ' ' ? c : '_'));

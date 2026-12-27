@@ -5,6 +5,9 @@ services:
     environment:
       PKSERVER_WRITE: "1"
       PKSERVER_DATA: /dados
+      PKSERVER_BANK: /banco
     volumes:
       - "${SAVES_DIR}:/saves"
       - "${DATA_DIR:?defina DATA_DIR no arquivo .env}:/dados"
+      # O banco fica fora da cópia: continua o mesmo quando você copia os saves de novo.
+      - "${BANK_DIR:?defina BANK_DIR no arquivo .env}:/banco"

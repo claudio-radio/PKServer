@@ -1,0 +1,177 @@
+@page "/adaptar"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+
+<PageTitle>Adaptar · PKServer</PageTitle>
+<p><a href="@Back">← Voltar</a></p>
+<h1>Adaptar ao jogo</h1>
+@if (_problem is not null)
+{
+    <p class="notice">@_problem</p>
+    return;
+}
+<p>Para: @_to. O original fica onde está; entra no jogo uma cópia adaptada.</p>
+<nav aria-label="Nível">
+    <a href="@Link()" aria-current="@(Nivel is null ? "page" : null)">Nível de agora</a>
+    <a href="@Link(5, true)" aria-current="@(Nivel == 5 && Inicio ? "page" : null)">Recomeçar no nível 5</a>
+    <a href="@Link(1, true)" aria-current="@(Nivel == 1 && Inicio ? "page" : null)">Recomeçar no nível 1</a>
+</nav>
+@if (Inicio)
+{
+    <p class="muted">Recomeçar volta para a primeira forma, com os golpes do nível e sem EVs. IVs, natureza e shiny ficam.</p>
+}
+
+@if (_plans is [var plan])
+{
+    <h2>@if (plan.Mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } @plan.Mon.Species <small>Nv. @plan.Mon.Level</small></h2>
+    @Problems(plan)
+    <form method="get" action="/adaptar" class="panel">
+        <input type="hidden" name="de" value="@De" /><input type="hidden" name="h" value="@H" /><input type="hidden" name="v" value="@V[0]" />
+        <input type="hidden" name="para" value="@Para" /><input type="hidden" name="em" value="@Em" />
+        <label class="field"><span>Pokémon</span>
+            <select name="especie">
+                @foreach (var (id, name) in plan.Line)
+                {
+                    <option value="@id" selected="@(id == plan.Wish.Species)">@name</option>
+                }
+            </select>
+        </label>
+        <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@plan.Wish.Level" required /></label>
+        <button class="action quiet">Recalcular golpes e habilidades</button>
+    </form>
+    <form method="post" action="/adaptar" class="panel">
+        @Common()
+        <input type="hidden" name="especie" value="@plan.Wish.Species" />
+        <input type="hidden" name="nivel" value="@plan.Wish.Level" />
+        <p><strong>@plan.Line.First(l => l.Id == plan.Wish.Species).Name, nível @plan.Wish.Level</strong></p>
+        @for (var i = 0; i < 4; i++)
+        {
+            var chosen = plan.Wish.Moves[i];
+            <label class="field"><span>Golpe @(i + 1)</span>
+                <select name="golpe">
+                    <option value="0">nenhum</option>
+                    @if (plan.Learned.Count > 0)
+                    {
+                        <optgroup label="Aprende por nível">
+                            @foreach (var move in plan.Learned)
+                            {
+                                <option value="@move.Id" selected="@(move.Id == chosen)">@move.Name (Nv. @move.Level)</option>
+                            }
+                        </optgroup>
+                    }
+                    <optgroup label="Outros que o jogo tem">
+                        @foreach (var move in plan.Others)
+                        {
+                            <option value="@move.Id" selected="@(move.Id == chosen)">@move.Name</option>
+                        }
+                    </optgroup>
+                </select>
+            </label>
+        }
+        @if (plan.Abilities.Count > 0)
+        {
+            <label class="field"><span>Habilidade</span>
+                <select name="habilidade">
+                    @foreach (var (id, name) in plan.Abilities)
+                    {
+                        <option value="@id" selected="@(id == plan.Wish.Ability)">@name</option>
+                    }
+                </select>
+            </label>
+        }
+        @if (plan.Item is { } item)
+        {
+            <label class="check"><input type="checkbox" name="item" value="true" checked /> Levar o item: @item</label>
+        }
+        <label class="check"><input type="checkbox" name="evs" value="true" checked="@plan.Wish.KeepEvs" /> Manter os EVs</label>
+        <button class="action">Pôr a cópia no jogo</button>
+    </form>
+}
+else
+{
+    <ul class="plain">
+        @foreach (var each in _plans)
+        {
+            <li>
+                @if (each.Mon.Icon is { } small) { <img class="mini" src="@small" alt="" /> }
+                <strong>@each.Mon.Species → @each.Line.First(l => l.Id == each.Wish.Species).Name, nível @each.Wish.Level</strong><br />
+                <small>@string.Join(", ", each.Wish.Moves.Where(m => m > 0).Select(m => each.Learned.Concat(each.Others).FirstOrDefault(x => x.Id == m)?.Name))
+                @if (each.Abilities.FirstOrDefault(a => a.Id == each.Wish.Ability).Name is { } ability) { <text> · @ability</text> }</small>
+                @foreach (var line in each.Problems)
+                {
+                    <br /><small class="warn">@line</small>
+                }
+            </li>
+        }
+    </ul>
+    <form method="post" action="/adaptar">
+        @Common()
+        <input type="hidden" name="nivel" value="@Nivel" />
+        <input type="hidden" name="inicio" value="@(Inicio ? "1" : "")" />
+        <button class="action">Pôr as @_plans.Count cópias no jogo</button>
+    </form>
+}
+<p class="muted">Nas romhacks, a lista "aprende por nível" vem dos jogos oficiais e pode não bater com a da romhack. O app só oferece golpes e habilidades que o destino conhece.</p>
+
+@code {
+    [SupplyParameterFromQuery] private string? De { get; set; }
+    [SupplyParameterFromQuery] private string? H { get; set; }
+    [SupplyParameterFromQuery] private string[] V { get; set; } = [];
+    [SupplyParameterFromQuery] private string? Para { get; set; }
+    [SupplyParameterFromQuery] private string? Em { get; set; }
+    [SupplyParameterFromQuery] private int? Nivel { get; set; }
+    [SupplyParameterFromQuery] private int? Especie { get; set; }
+    [SupplyParameterFromQuery] private bool Inicio { get; set; }
+    [SupplyParameterFromQuery] private string? Forma { get; set; }
+
+    private string? _problem;
+    private string _to = "", _targetHash = "";
+    private IReadOnlyList<AdaptPlan> _plans = [];
+
+    private string Base => $"de={Uri.EscapeDataString(De ?? "")}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={Uri.EscapeDataString(Para ?? "")}&em={Uri.EscapeDataString(Em ?? "")}{(Forma == "1" ? "&forma=1" : "")}";
+
+    private string Back => $"/mover?{Base}";
+
+    private string Link(int? level = null, bool restart = false) => $"/adaptar?{Base}{(level is null ? "" : $"&nivel={level}")}{(restart ? "&inicio=true" : "")}";
+
+    private RenderFragment Problems(AdaptPlan plan) => @<text>
+        @if (plan.Problems.Count > 0)
+        {
+            <div class="notice crossing">
+                <strong>Assim ele não passa</strong>
+                <ul class="plain">
+                    @foreach (var line in plan.Problems)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+                <p>Abaixo está uma versão que o jogo aceita. Mude o que quiser.</p>
+            </div>
+        }
+    </text>;
+
+    private RenderFragment Common() => @<text>
+        <AntiforgeryToken />
+        <input type="hidden" name="de" value="@De" /><input type="hidden" name="h" value="@H" />
+        @foreach (var item in V)
+        {
+            <input type="hidden" name="v" value="@item" />
+        }
+        <input type="hidden" name="para" value="@Para" /><input type="hidden" name="hp" value="@_targetHash" /><input type="hidden" name="em" value="@Em" />
+        <input type="hidden" name="forma" value="@Forma" />
+    </text>;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            if (Services.GetService<Mover>() is not { } mover) throw new RefusedException("A gravação está desligada neste app.");
+            if (V.Length == 0 || Place.Parse(Em) is not { } place) throw new RefusedException("Volte e escolha o Pokémon e a vaga de novo.");
+            if (Para is null || Catalog.Find(Para) is not { Description: not null } target) throw new RefusedException("O save de destino não foi encontrado.");
+            (_to, _targetHash) = (Mover.LabelOf(target), Ledger.HashOf(Catalog.Bytes(target))!);
+            _plans = mover.PlanAdapt(new(De ?? "", H ?? "", V, Para, _targetHash, place, Level: Nivel, First: Inicio), V.Length == 1 ? Especie : null);
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
+    }
+}

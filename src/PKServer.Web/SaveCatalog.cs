@@ -31,11 +31,11 @@ public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgn
 /// </summary>
 public sealed class SaveCatalog(ISaveEngine engine, string root)
 {
-    /// <summary>Um save de GBA tem até 128 KB, mais alguma sobra do emulador.</summary>
+    /// <summary>Um save de GBA tem até 128 KB e um de DS, 512 KB, mais alguma sobra do emulador.</summary>
     public const long MaxBytes = 1024 * 1024;
 
     private static readonly HashSet<string> SaveExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".sav", ".srm", ".sa1", ".fla" };
+        new(StringComparer.OrdinalIgnoreCase) { ".sav", ".srm", ".sa1", ".fla", ".dsv" };
 
     // Links simbólicos ficam de fora: poderiam apontar para fora da pasta montada.
     private static readonly EnumerationOptions Walk = new()
@@ -110,7 +110,7 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
         try
         {
             if (file.Length > MaxBytes)
-                problem = "Arquivo grande demais para um save de GBA. Pode ser um save state.";
+                problem = "Arquivo grande demais para um save de GBA ou DS. Pode ser um save state.";
             else
             {
                 var bytes = ReadStable(file);

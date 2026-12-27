@@ -104,9 +104,9 @@ internal static class ExtraChecks
             var files = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, Exports.Mons);
             using var zip = new ZipArchive(new MemoryStream(Exports.Zip(files)));
             check("exportar: zip com todos", zip.Entries.Count == files.Count && files.All(f => f.Name.EndsWith(".pk3")));
-            var again = Exports.ReadPk3(files[^1].Data);
+            var again = Exports.ReadMon(files[^1].Data, "x.pk3")?.Data;
             check("importar: volta igual", again is not null && again.AsSpan(0, 80).SequenceEqual(files[^1].Data.AsSpan(0, 80)));
-            check("importar: recusa lixo", Exports.ReadPk3(new byte[80]) is null && Exports.ReadPk3(new byte[79]) is null && Exports.ReadPk3([.. Enumerable.Repeat((byte)7, 100)]) is null);
+            check("importar: recusa lixo", Exports.ReadMon(new byte[80], "x.pk3")?.Data is null && Exports.ReadMon(new byte[79], "x.pk3")?.Data is null && Exports.ReadMon([.. Enumerable.Repeat((byte)7, 100)], "x.pk3")?.Data is null);
         }
 
         using (var lab = new WriteChecks.Lab())
@@ -200,7 +200,7 @@ internal static class ExtraChecks
     public static byte[] Hack() => Hack(ExpansionProfile.StandardExpansion, "PK3EX");
 
     /// <summary>O mesmo no perfil do Heart and Soul 2.0, com a assinatura que ele grava no save.</summary>
-    private static byte[] HeartAndSoul()
+    public static byte[] HeartAndSoul()
     {
         var bytes = Hack(ExpansionProfile.HeartAndSoul20, "PK3HNS");
         // Posição 0x10E0 do bloco, que cai no segundo setor dele.

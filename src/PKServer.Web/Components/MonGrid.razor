@@ -43,6 +43,10 @@ foreach (var mon in Mons)
 {
     <div class="sheet" popover id="@Place-@mon.Slot">
         <h4>
+            @if (mon.Icon is { } icon)
+            {
+                <img src="@icon" alt="" loading="lazy" />
+            }
             @(mon.Egg ? $"Ovo ({mon.Species})" : mon.Species)
             @if (mon.Nickname is { } nick && !mon.Egg)
             {
@@ -94,6 +98,10 @@ foreach (var mon in Mons)
     [Parameter] public Func<int, string?>? Swap { get; set; }
 
     private static RenderFragment Face(MonView mon) => @<text>
+        @if (mon.Icon is { } icon)
+        {
+            <img src="@icon" alt="" loading="lazy" />
+        }
         <b class="@(!mon.Egg && mon.Species.Length > 8 ? "long" : null)">@(mon.Egg ? "Ovo" : mon.Species)</b>
         <small>@(mon.Readable ? $"Nv. {mon.Level}" : "Erro")@(mon.Shiny ? " ★" : "")</small>
     </text>;

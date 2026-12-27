@@ -1,15 +1,15 @@
 # PKServer
 
-App web, em container, para ver os Pokémon dos saves de GBA guardados no servidor.
+App web, em container, para ver, guardar e levar entre jogos os Pokémon dos saves de GBA e DS do servidor.
 Fork do [PKForge](https://github.com/sofianeelhor/PKForge), sobre o PKHeX.Core. Licença GPLv3, como o original.
 
 O app lista os saves e mostra equipe e caixas. Por padrão, é **somente leitura**.
-Com `--escrita`, também move Pokémon entre vagas, jogos e um banco, sempre **em uma cópia dos saves**: o RomM não muda.
+Com `--escrita`, também move, copia e adapta Pokémon entre jogos e um banco próprio, sempre **em uma cópia dos saves**: o RomM não muda.
 
 ## Instalar
 
 ```bash
-git clone -b recursos-extras https://github.com/claudio-radio/PKServer.git
+git clone -b banco-e-adaptacao https://github.com/claudio-radio/PKServer.git
 bash PKServer/deploy/instalar.sh
 ```
 
@@ -30,23 +30,40 @@ bash PKServer/deploy/instalar.sh --escrita
 - Cada operação guarda antes uma cópia de todos os arquivos envolvidos. O Histórico desfaz a operação inteira.
 - Uma queda no meio é resolvida quando o app volta. Se outro programa mexeu no arquivo nesse intervalo, o app bloqueia os saves e pergunta.
 - Para levar o resultado ao jogo, use **Baixar save** e envie o arquivo pelo RomM, com o jogo fechado em todos os aparelhos.
-- Rodar `--escrita` de novo faz outra cópia, com banco e histórico vazios. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
+- Rodar `--escrita` de novo faz outra cópia, com histórico vazio. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
 - Fica de fora: romhacks que o PKForge não conhece, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
+
+## Banco
+
+- Caixas próprias, com nome, em `~/pkserver-banco`. São as mesmas para todas as cópias de saves. **Inclua essa pasta no seu backup.**
+- **Copiar caixa**, em cada caixa do jogo, leva a caixa inteira ao banco, nas mesmas posições. No banco, **Copiar caixa para um jogo** faz o contrário.
+- Cada Pokémon fica guardado com os bytes exatos que tinha no jogo de origem, de qualquer geração.
+- Mover para o banco tira o Pokémon da cópia do save, não do RomM. Se depois você copiar os saves de novo, ele aparece nos dois lugares.
+
+## Adaptar ao jogo de destino
+
+Quando o Pokémon não cabe no outro jogo, o app diz o que falta (golpes, habilidade, item, espécie) e propõe uma versão que cabe.
+Você escolhe nível, golpes, habilidade e se volta a uma forma anterior. **Recomeçar no nível 5** ou **no nível 1** prepara o Pokémon para o começo da história.
+
+- Vai sempre uma cópia: o original não muda.
+- IVs, natureza e shiny ficam. Ao baixar o nível, os EVs zeram.
+- Os golpes que ele aprende por nível vêm dos jogos oficiais. Em uma romhack que mudou essa lista, a sugestão é aproximada.
+- O resultado serve para jogar, não para passar em verificadores de legalidade.
 
 ## O que mais tem
 
 - **Sem `--escrita`:** busca em todos os saves, Pokédex com o que falta e onde conseguir, resumo, mochila, análise de legalidade, comparação entre versões e exportação (`.pk3`, Showdown, zip).
-- **Com `--escrita`:** trocar, ordenar e renomear caixas, evoluir por troca, editar, tornar legal, mudar itens e dinheiro, liberar ingressos de evento, acertar o relógio e importar `.pk3` para o banco.
+- **Com `--escrita`:** trocar, ordenar e renomear caixas, evoluir por troca, editar, tornar legal, mudar itens e dinheiro, liberar ingressos de evento, acertar o relógio e importar `.pk3`, `.pk4` ou `.pk5` para o banco.
 
 ## Romhacks
 
 - As que o PKForge conhece (Emerald Seaglass, Lazarus, Unbound, Radical Red e outras) abrem, e os Pokémon se movem dentro delas e pelo banco.
-- Heart and Soul 2.x tem formato próprio: move dentro dela, pelo banco e para os jogos originais, mas não para o Seaglass.
+- Heart and Soul 2.x tem formato próprio: move dentro dela, pelo banco e para os jogos originais. Para o Seaglass, vai pela adaptação.
 - Uma romhack nova do mesmo motor, como o Pokémon Journey, só é gravável se o motor reconhecer o formato do save. Se não, abre só para leitura ou não abre.
-- Romhacks de DS, como Boundless Black 2, ficam em somente leitura.
+- Boundless Black 2, de DS, recebe e manda Pokémon. Só foi testado com save sintético.
 - Entre duas romhacks do mesmo motor, o Pokémon passa inteiro, mas cada uma pode numerar espécies, golpes e itens novos do seu jeito.
 - De uma romhack para um jogo original, o Pokémon é convertido. Golpes que a geração 3 não tem viram golpes que ele aprende por nível, e o app mostra tudo antes.
-- De um jogo original para as romhacks da família do Seaglass, não entra: o motor do PKForge não faz esse caminho.
+- De um jogo original para as romhacks da família do Seaglass, ele entra pela adaptação.
 - Edição, mochila e legalidade valem só para os jogos originais.
 
 ## Atalho no Homepage
@@ -66,3 +83,7 @@ dotnet run -c Release --project tests/PKServer.Checks
 ```
 
 Usam só saves sintéticos e também rodam durante o `docker compose build`.
+
+## Ícones
+
+Vêm da pasta do app original. Autores e origem: [ATTRIBUTION.md](../src/PKForge.App/Resources/Showdown/ATTRIBUTION.md).

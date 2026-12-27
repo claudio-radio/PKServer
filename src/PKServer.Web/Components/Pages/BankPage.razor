@@ -13,62 +13,119 @@
 {
     <p class="notice">Não consegui ler @_unreadable Pokémon do banco. Os arquivos continuam guardados.</p>
 }
-@if (_mons.Count == 0)
+@if (_erase is { } gone)
 {
-    <p class="muted">Vazio. Abra um save, toque em um Pokémon e escolha Mover.</p>
-}
-else if (Varios)
-{
-    <form method="get" action="/mover">
-        <input type="hidden" name="de" value="@Mover.BankId" />
-        <p>Marque os Pokémon, até @Mover.MaxItems. <a href="/banco">Cancelar</a></p>
-        <MonGrid Mons="_mons" Slots="_mons.Count" Place="banco" Pick="mon => _entries[mon.Slot - 1].Id" />
-        <div class="bar"><button class="action">Escolher destino</button></div>
+    <form method="post" action="/banco/apagar" class="panel">
+        <AntiforgeryToken />
+        <input type="hidden" name="id" value="@Apagar" />
+        <p>Apagar @gone.Species, nível @gone.Level, do banco? Dá para desfazer no Histórico.</p>
+        <div class="pair"><button class="action danger">Apagar</button><a class="action quiet" href="@Link(_box.Number)">Cancelar</a></div>
     </form>
 }
-else
+
+<section class="box">
+    <div class="boxhead">
+        <a href="@Link(_box.Number == 1 ? _boxes.Count : _box.Number - 1)" aria-label="Caixa anterior">‹</a>
+        <span><strong>@_box.Name</strong><small>@_box.Mons.Count/@BoxView.Slots</small></span>
+        <a href="@Link(_box.Number == _boxes.Count ? 1 : _box.Number + 1)" aria-label="Próxima caixa">›</a>
+    </div>
+    @if (Varios)
+    {
+        <form method="get" action="/mover">
+            <input type="hidden" name="de" value="@Mover.BankId" />
+            <p>Marque os Pokémon. <a href="@Link(_box.Number)">Cancelar</a></p>
+            <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Pick="mon => IdOf(mon)" />
+            <div class="bar"><button class="action">Escolher destino</button></div>
+        </form>
+    }
+    else
+    {
+        <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco">
+            <Action Context="mon">
+                <p class="muted from">Veio de @EntryOf(mon).From</p>
+                <div class="links">
+                    <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)">Levar para um jogo</a>
+                    <a class="action quiet" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Mover.BankId">Mudar de vaga</a>
+                    <a class="action quiet" href="/banco/@IdOf(mon)/arquivo">Arquivo</a>
+                    <a class="action quiet" href="@Link(_box.Number)&apagar=@IdOf(mon)">Apagar</a>
+                </div>
+            </Action>
+        </MonGrid>
+    }
+</section>
+@if (!Varios)
 {
-    <p class="tools"><span>@_mons.Count Pokémon</span><a href="/banco?varios=true">Mover vários</a><a href="/banco/pokemon.zip">Baixar todos</a></p>
-    <MonGrid Mons="_mons" Slots="_mons.Count" Place="banco">
-        <Action Context="mon">
-            <p class="muted from">Veio de @_entries[mon.Slot - 1].From</p>
-            <div class="links">
-                <a class="action" href="/mover?de=@Mover.BankId&v=@_entries[mon.Slot - 1].Id">Mover para um jogo</a>
-                <a class="action quiet" href="/banco/@_entries[mon.Slot - 1].Id/arquivo">Arquivo</a>
-            </div>
-        </Action>
-    </MonGrid>
+    <p class="tools">
+        @if (_box.Mons.Count > 0)
+        {
+            <a href="@Link(_box.Number)&varios=true">Marcar vários</a>
+            <a href="@WholeBox()">Copiar caixa para um jogo</a>
+        }
+        <a href="/banco/pokemon.zip">Baixar todos</a>
+    </p>
+    @if (_total == 0)
+    {
+        <p class="muted">O banco está vazio. Abra um save e use Copiar caixa, ou toque em um Pokémon.</p>
+    }
+    <h2>Todas as caixas</h2>
+    <nav aria-label="Caixas">
+        @foreach (var box in _boxes)
+        {
+            <a href="@Link(box.Number)" aria-current="@(box.Number == _box.Number ? "page" : null)">@box.Name <small>@box.Mons.Count</small></a>
+        }
+    </nav>
+
+    <h2>Arrumar</h2>
+    <form method="post" action="/banco/caixa" class="panel">
+        <AntiforgeryToken />
+        <input type="hidden" name="caixa" value="@(_box.Number - 1)" />
+        <label class="field"><span>Nome desta caixa</span><input type="text" name="nome" maxlength="@Bank.MaxName" value="@_box.Name" required autocomplete="off" /></label>
+        <button class="action quiet">Renomear</button>
+    </form>
+    @if (_boxes.Count < Bank.MaxBoxes)
+    {
+        <form method="post" action="/banco/caixa" class="panel">
+            <AntiforgeryToken />
+            <input type="hidden" name="caixa" value="@_boxes.Count" />
+            <label class="field"><span>Caixa nova</span><input type="text" name="nome" maxlength="@Bank.MaxName" value="Caixa @(_boxes.Count + 1)" required autocomplete="off" /></label>
+            <button class="action quiet">Criar</button>
+        </form>
+    }
+    <form method="post" action="/banco/importar" enctype="multipart/form-data" class="panel">
+        <AntiforgeryToken />
+        <label class="field"><span>Arquivo .pk3, .pk4 ou .pk5</span><input type="file" name="arquivo" accept=".pk3,.pk4,.pk5" required /></label>
+        <button class="action quiet">Pôr no banco</button>
+    </form>
 }
 
-<h2>Trazer um arquivo</h2>
-<form method="post" action="/banco/importar" enctype="multipart/form-data" class="panel">
-    <AntiforgeryToken />
-    <label class="field"><span>Arquivo .pk3</span><input type="file" name="arquivo" accept=".pk3" required /></label>
-    <button class="action quiet">Pôr no banco</button>
-</form>
-
 @code {
+    [SupplyParameterFromQuery] private int? Caixa { get; set; }
     [SupplyParameterFromQuery] private bool Varios { get; set; }
+    [SupplyParameterFromQuery] private string? Apagar { get; set; }
     [SupplyParameterFromQuery] private string? Feito { get; set; }
 
     private Bank? _bank;
-    private int _unreadable;
-    private List<BankEntry> _entries = [];
-    private List<MonView> _mons = [];
+    private int _unreadable, _total;
+    private IReadOnlyList<BoxView> _boxes = [];
+    private IReadOnlyDictionary<Place, BankEntry> _at = new Dictionary<Place, BankEntry>();
+    private BoxView _box = new(1, "", []);
+    private MonView? _erase;
+
+    private static string Link(int box) => $"/banco?caixa={box}";
+
+    private BankEntry EntryOf(MonView mon) => _at[new Place(_box.Number - 1, mon.Slot - 1)];
+
+    private string WholeBox() => $"/mover?de={Mover.BankId}{string.Concat(_box.Mons.Select(m => "&v=" + IdOf(m)))}&caixa=1";
+
+    private string IdOf(MonView mon) => EntryOf(mon).Id;
 
     protected override void OnInitialized()
     {
         _bank = Services.GetService<Bank>();
         if (_bank is null) return;
-        foreach (var entry in _bank.All())
-        {
-            if (_bank.View(entry) is not { } view)
-            {
-                _unreadable++;
-                continue;
-            }
-            _entries.Add(entry);
-            _mons.Add(view with { Slot = _entries.Count });
-        }
+        (_boxes, _at, _unreadable) = _bank.Layout();
+        _total = _boxes.Sum(b => b.Mons.Count);
+        _box = _boxes[Math.Clamp(Caixa ?? 1, 1, _boxes.Count) - 1];
+        _erase = _box.Mons.FirstOrDefault(m => IdOf(m) == Apagar);
     }
 }

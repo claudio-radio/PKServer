@@ -55,7 +55,7 @@
         <fieldset><legend>EVs, soma até @Editor.MaxEvTotal</legend>@Six("ev", mon.EVs, 255)</fieldset>
         <label class="check"><input type="checkbox" name="ilegal" value="true" /> Gravar mesmo se ele deixar de ser legal</label>
     </SaveForm>
-    <p class="muted">Na geração 3, natureza, shiny e sexo vêm todos do mesmo número interno. O app não mexe nele.</p>
+    <p class="muted">No GBA e em parte no DS, natureza, shiny e sexo vêm do mesmo número interno. O app não mexe nele.</p>
 }
 
 @code {
@@ -87,11 +87,11 @@
         if (slot.IsEgg) return "O app não edita ovos.";
         var mon = session.ReadEntity(place.Box, place.Slot);
         var names = session.GetHeldItemNames();
-        _items = [.. new MonInfoService().GetHeldItems(session).Where(i => i < names.Count && !SAV3.IsMail(i) || i == mon.HeldItem).Select(i => (i, names[i])).OrderBy(i => i.Item2, StringComparer.Ordinal)];
+        _items = [.. new MonInfoService().GetHeldItems(session).Where(i => i < names.Count && !Editor.IsMail(session, i) || i == mon.HeldItem).Select(i => (i, names[i])).OrderBy(i => i.Item2, StringComparer.Ordinal)];
         // Um item que a lista não traz ainda precisa aparecer, ou gravar o formulário o tiraria.
         if (mon.HeldItem != 0 && _items.All(i => i.Id != mon.HeldItem)) _items.Insert(0, (mon.HeldItem, mon.HeldItem < names.Count ? names[mon.HeldItem] : $"nº {mon.HeldItem}"));
         var moves = GameInfo.GetStrings("en").movelist;
-        _moves = [.. Enumerable.Range(1, 354).Select(m => (m, moves[m])).OrderBy(m => m.Item2, StringComparer.Ordinal)];
+        _moves = [.. Enumerable.Range(1, moves.Length - 1).Where(session.StoresMove).Select(m => (m, moves[m])).OrderBy(m => m.Item2, StringComparer.Ordinal)];
         _evolutions = Editor.Evolutions(session, place);
         _legality = new LegalityService().Analyze(session, place.Box, place.Slot);
         _mon = mon;

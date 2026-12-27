@@ -112,3 +112,22 @@ nav [aria-current] { background: var(--accent); color: var(--bg); }
 .diff th, .diff td { padding: .45rem .4rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
 .diff tbody th { font-weight: 400; color: var(--soft); }
 .diff .changed td:last-child { font-weight: 700; color: var(--accent); }
+.cell { position: relative; aspect-ratio: 1 / 1.18; }
+.cell img { width: 100%; min-height: 0; flex: 1 1 0; object-fit: contain; image-rendering: pixelated; }
+.cell small { font-size: .66rem; }
+.dex .cell.none img { filter: brightness(0); opacity: .35; }
+.sheet h4 img { width: 64px; height: 64px; object-fit: contain; vertical-align: middle; image-rendering: pixelated; }
+.copy { float: right; font-size: .9rem; font-weight: 400; }
+.box { padding: .6rem; margin: 0 -.5rem; border: 1px solid var(--line); border-radius: .8rem; background: color-mix(in srgb, var(--accent) 12%, var(--bg)); }
+.box .grid { margin: 0; }
+.boxhead { display: grid; grid-template-columns: 3rem 1fr 3rem; align-items: center; margin-bottom: .6rem; text-align: center; }
+.boxhead a { display: grid; place-items: center; height: 2.8rem; border: 1px solid var(--line); border-radius: .5rem; background: var(--card); font-size: 1.4rem; text-decoration: none; }
+.boxhead strong { display: block; font-size: 1.1rem; overflow-wrap: anywhere; }
+.pair { display: flex; flex-wrap: wrap; gap: .6rem; }
+.pair .action { flex: 1 1 9rem; width: auto; }
+.mini { width: 48px; height: 48px; object-fit: contain; vertical-align: middle; image-rendering: pixelated; }
+.cell { overflow: hidden; }
+.cell img { transform: scale(1.4); }
+.cell b, .cell small { position: relative; }
+nav [aria-current] small { color: inherit; }
+.notice + .box, .panel + .box { margin-top: .8rem; }

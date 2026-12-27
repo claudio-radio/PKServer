@@ -12,17 +12,14 @@
 }
 
 <p><a href="@_back">← Cancelar</a></p>
-<h1>Mover @_names</h1>
+<h1>@(Caixa == "1" ? "Copiar caixa" : "Levar") <small>@_names</small></h1>
 <p>De: @_from</p>
 
 @if (Para is null)
 {
     <h2>Para onde?</h2>
     <ul class="saves">
-        @if (De != Mover.BankId)
-        {
-            <li><a href="@Link(Mover.BankId)"><strong>Banco</strong><span>Guardar fora dos jogos</span></a></li>
-        }
+        <li><a href="@Link(Mover.BankId)"><strong>Banco</strong><span>@(De == Mover.BankId ? "Outra caixa ou vaga do banco" : "Guardar fora dos jogos")</span></a></li>
         @foreach (var (entry, blocked) in _targets)
         {
             <li>
@@ -45,22 +42,41 @@
         }
     </ul>
 }
-else if (Para != Mover.BankId && _start is null)
+else if (_start is null)
 {
     <p>Para: @_to</p>
+    @if (Para == Mover.BankId && Caixa != "1" && De != Mover.BankId)
+    {
+        <p><a class="action" href="@Link(Para, _firstFree)">Primeira vaga livre</a></p>
+    }
+    @if (Caixa == "1")
+    {
+        <h2>Colar em uma caixa vazia</h2>
+        <nav>
+            @foreach (var box in _view!.Boxes.Where(b => b.Mons.Count == 0))
+            {
+                <a href="@Link(Para, new Place(box.Number - 1, 0))&forma=1">@box.Name</a>
+            }
+        </nav>
+        @if (_view.Boxes.All(b => b.Mons.Count > 0))
+        {
+            <p>Nenhuma caixa vazia.@(Para == Mover.BankId ? " Crie uma no Banco, ou escolha uma vaga abaixo." : " Escolha uma vaga abaixo.")</p>
+        }
+        <h2>Ou a partir de uma vaga</h2>
+    }
     <p>Toque na vaga@(V.Length > 1 ? $" do primeiro. Os outros {V.Length - 1} vão para as vagas livres seguintes." : ".")</p>
     @if (V.Length == 1)
     {
         <p class="muted">Tocar em um Pokémon troca os dois de lugar.</p>
     }
-    @if (_view!.Party.Count < 6 || Para == De)
+    @if (Para != Mover.BankId && (_view!.Party.Count < 6 || Para == De))
     {
         <h2>Equipe <small>@_view.Party.Count/6</small></h2>
         <MonGrid Mons="_view.Party" Slots="6" Place="equipe" Free="slot => slot == _view.Party.Count + 1 ? Link(Para, new Place(Place.Party, slot - 1)) : null"
                  Swap="slot => SwapLink(new Place(Place.Party, slot - 1))" />
     }
     <h2>Caixas</h2>
-    <BoxList Boxes="_view.Boxes" Page="@Link(Para)" Free="place => Link(Para, place)" Swap="SwapLink" />
+    <BoxList Boxes="_view!.Boxes" Page="@Link(Para)" Free="place => Link(Para, place)" Swap="SwapLink" />
 }
 else
 {
@@ -72,9 +88,19 @@ else
             {
                 <dt>Troca com</dt><dd>@_swapWith</dd>
             }
-            <dt>Vaga</dt><dd>@(start.Box == Place.Party ? (_swapWith is null ? "Equipe, no fim" : "Equipe") : $"{_view!.Boxes[start.Box].Name}, vaga {start.Slot + 1}{(V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
+            <dt>Vaga</dt><dd>@(start.Box == Place.Party ? (_swapWith is null ? "Equipe, no fim" : "Equipe") : $"{_view!.Boxes[start.Box].Name}, {(Forma == "1" ? "nas mesmas posições" : $"vaga {start.Slot + 1}")}{(Forma != "1" && V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
         }
     </dl>
+    @if (_refused is not null)
+    {
+        <div class="notice crossing">
+            <strong>@(V.Length == 1 ? "Assim ele não passa" : "Assim eles não passam")</strong>
+            <p>@_refused</p>
+            <p>Dá para levar uma cópia com golpes, habilidade e nível que este jogo tem.</p>
+        </div>
+        <p><a class="action" href="@Adapt">Adaptar ao jogo de destino</a></p>
+        return;
+    }
     @foreach (var crossing in _crossings)
     {
         <div class="notice crossing">
@@ -114,8 +140,28 @@ else
         {
             <input type="hidden" name="aceita" value="1" />
         }
-        <button class="action">@(_swapWith is null ? "Mover" : "Trocar")</button>
+        <input type="hidden" name="forma" value="@Forma" />
+        @if (_swapWith is not null || De == Para)
+        {
+            <button class="action">@(_swapWith is null ? "Mover" : "Trocar")</button>
+        }
+        else if (Caixa == "1")
+        {
+            <div class="pair"><button class="action" name="copiar" value="1">Copiar</button><button class="action quiet">Mover</button></div>
+        }
+        else
+        {
+            <div class="pair"><button class="action">Mover</button><button class="action quiet" name="copiar" value="1">Copiar</button></div>
+        }
     </form>
+    @if (_swapWith is null && De != Para)
+    {
+        <p class="muted">Copiar deixa o original onde está.</p>
+        @if (Para != Mover.BankId)
+        {
+            <p><a class="action quiet" href="@Adapt">@(_crossings.Count > 0 ? "Adaptar: escolher golpes, habilidade e nível" : "Mudar nível, golpes ou habilidade antes")</a></p>
+        }
+    }
     <p class="muted">O app guarda um backup antes e você pode desfazer no Histórico.</p>
 }
 
@@ -126,7 +172,14 @@ else
     [SupplyParameterFromQuery] private string? Para { get; set; }
     [SupplyParameterFromQuery] private string? Em { get; set; }
 
-    private string? _problem, _targetHash;
+    /// <summary>A escolha é uma caixa inteira.</summary>
+    [SupplyParameterFromQuery] private string? Caixa { get; set; }
+
+    /// <summary>Colar nas mesmas posições da caixa de origem.</summary>
+    [SupplyParameterFromQuery] private string? Forma { get; set; }
+
+    private string? _problem, _targetHash, _refused;
+    private Place? _firstFree;
     private string _names = "", _from = "", _to = "Banco", _back = "/";
     private Place? _start;
     private string? _swapWith;
@@ -136,12 +189,16 @@ else
     private IReadOnlyList<(SaveEntry Entry, string? Blocked)> _targets = [];
 
     private string Link(string target, Place? place = null) =>
-        $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}";
+        $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}{(Caixa == "1" ? "&caixa=1" : "")}";
+
+    private string Adapt => $"{Link(Para!, _start)}{(Forma == "1" ? "&forma=1" : "")}".Replace("/mover?", "/adaptar?");
 
     /// <summary>Trocar vale para um Pokémon de save; com a equipe, só dentro do mesmo save.</summary>
     private string? SwapLink(Place place)
     {
-        if (V is not [var only] || De == Mover.BankId || Place.Parse(only) is not { } from || (Para == De && from == place)) return null;
+        if (V is not [var only]) return null;
+        if (De == Mover.BankId || Para == Mover.BankId) return De == Para && Services.GetRequiredService<Bank>().Find(only)?.Place != place ? Link(Para!, place) : null;
+        if (Place.Parse(only) is not { } from || (Para == De && from == place)) return null;
         return Para != De && (from.Box == Place.Party || place.Box == Place.Party) ? null : Link(Para!, place);
     }
 
@@ -184,7 +241,19 @@ else
             _targets = [.. Catalog.List().Groups.Select(g => g.Older.Append(g.Latest).FirstOrDefault(s => s.Id == De) ?? g.Latest)
                 .Where(s => s.Description is not null).OrderBy(s => s.Id != De).Select(s => (s, mover.WhyReadOnly(s)))];
         }
-        else if (Para != Mover.BankId)
+        else if (Para == Mover.BankId)
+        {
+            var bank = Services.GetRequiredService<Bank>();
+            _view = new([], bank.Layout().Boxes);
+            _start = Place.Parse(Em);
+            _firstFree = bank.FreeFrom(new(0, 0), 1).Cast<Place?>().FirstOrDefault();
+            if (_start is { } start)
+            {
+                if (start.Box < 0 || start.Box >= _view.Boxes.Count) return "Essa caixa não existe no banco.";
+                _swapWith = _view.Boxes[start.Box].Mons.FirstOrDefault(m => m.Slot == start.Slot + 1)?.Species;
+            }
+        }
+        else
         {
             if (Catalog.Find(Para) is not { Description: not null } target) return "O save de destino não foi encontrado.";
             var bytes = Catalog.Bytes(target);
@@ -197,7 +266,11 @@ else
                 if (start.Box >= _view.Boxes.Count) return "Essa vaga não existe neste jogo.";
                 var mons = start.Box == Place.Party ? _view.Party : _view.Boxes[start.Box].Mons;
                 _swapWith = mons.FirstOrDefault(m => m.Slot == start.Slot + 1)?.Species;
-                if (_swapWith is null) _crossings = mover.Rehearse(new(De!, H ?? "", V, Para, _targetHash!, start));
+                if (_swapWith is null)
+                {
+                    try { _crossings = mover.Rehearse(new(De!, H ?? "", V, Para, _targetHash!, start)); }
+                    catch (RefusedException refused) { _refused = refused.Message.Split(" (")[0]; /* O detalhe entre parênteses vem do motor, em inglês. */ }
+                }
                 _shared = De != Para && De != Mover.BankId && Catalog.Find(De!)?.Description?.GameName is { } game && game == target.Description.GameName
                     && !Catalog.Read(target, bytes, s => s is PKForge.Engine.SaveEngineSession);
             }
