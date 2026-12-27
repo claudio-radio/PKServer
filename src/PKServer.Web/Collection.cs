@@ -17,6 +17,9 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     /// <summary>A Pokédex Nacional da geração 3.</summary>
     public const int DexSize = 386;
 
+    /// <summary>Até a geração 9, que várias romhacks têm.</summary>
+    public const int FullDexSize = 1025;
+
     private sealed record Contents(SaveEntry Entry, IReadOnlyList<Owned> Mons, bool[] Seen, bool[] Caught);
 
     private readonly ConcurrentDictionary<string, Contents> _saves = new();
@@ -24,7 +27,7 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     private readonly EncounterLookupService _lookup = new();
 
     public static readonly string[] TypeNames =
-        ["Normal", "Lutador", "Voador", "Venenoso", "Terrestre", "Pedra", "Inseto", "Fantasma", "Aço", "Fogo", "Água", "Planta", "Elétrico", "Psíquico", "Gelo", "Dragão", "Sombrio"];
+        ["Normal", "Lutador", "Voador", "Venenoso", "Terrestre", "Pedra", "Inseto", "Fantasma", "Aço", "Fogo", "Água", "Planta", "Elétrico", "Psíquico", "Gelo", "Dragão", "Sombrio", "Fada"];
 
     public static string SpeciesName(int species) => GameInfo.GetStrings("en").specieslist[species];
 
@@ -33,7 +36,7 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
 
     public IReadOnlyList<DexState> Dex()
     {
-        var states = new DexState[DexSize + 1];
+        var states = new DexState[FullDexSize + 1];
         foreach (var save in Current())
         {
             for (var species = 1; species <= DexSize; species++)
@@ -42,7 +45,7 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
                 if (state > states[species]) states[species] = state;
             }
         }
-        foreach (var owned in All().Where(o => !o.Mon.Egg && o.Mon.SpeciesId is > 0 and <= DexSize)) states[owned.Mon.SpeciesId] = DexState.Owned;
+        foreach (var owned in All().Where(o => !o.Mon.Egg && o.Mon.SpeciesId is > 0 and <= FullDexSize)) states[owned.Mon.SpeciesId] = DexState.Owned;
         return states;
     }
 

@@ -3,20 +3,28 @@
 
 <PageTitle>Pokédex · PKServer</PageTitle>
 <h1>Pokédex</h1>
-<p>Você tem <strong>@Count(DexState.Owned)</strong> das @Collection.DexSize espécies, somando saves e banco.</p>
+<p>Você tem <strong>@Count(DexState.Owned)</strong> das @Size espécies, somando saves e banco.</p>
+<p>@if (Gens == 9)
+{
+    <a href="/pokedex">Ver só as 386 dos jogos de GBA</a>
+}
+else
+{
+    <a href="/pokedex?gens=9">Ver as 9 gerações, para romhacks</a>
+}</p>
 <nav aria-label="Filtro">
     @foreach (var (value, label) in Filters)
     {
-        <a href="/pokedex@(value.Length > 0 ? $"?ver={value}" : "")" aria-current="@((Ver ?? "") == value ? "page" : null)">@label</a>
+        <a href="@Link(value)" aria-current="@((Ver ?? "") == value ? "page" : null)">@label</a>
     }
 </nav>
 <div class="grid dex">
-    @for (var species = 1; species <= Collection.DexSize; species++)
+    @for (var species = 1; species <= Size; species++)
     {
         var state = _states[species];
         if (!Shown(state)) continue;
         <a class="cell @(state.ToString().ToLowerInvariant())" href="/pokedex/@species">
-            <small>@species.ToString("000")</small>
+            <small>@species.ToString(Size > 999 ? "0000" : "000")</small>
             <b class="@(Collection.SpeciesName(species).Length > 8 ? "long" : null)">@Collection.SpeciesName(species)</b>
         </a>
     }
@@ -28,11 +36,17 @@
 
     [SupplyParameterFromQuery] private string? Ver { get; set; }
 
+    [SupplyParameterFromQuery] private int? Gens { get; set; }
+
+    private int Size => Gens == 9 ? Collection.FullDexSize : Collection.DexSize;
+
+    private string Link(string filter) => $"/pokedex?gens={(Gens == 9 ? 9 : 3)}&ver={filter}";
+
     private IReadOnlyList<DexState> _states = [];
 
     protected override void OnInitialized() => _states = Collection.Dex();
 
-    private int Count(DexState state) => _states.Count(s => s == state);
+    private int Count(DexState state) => _states.Take(Size + 1).Count(s => s == state);
 
     private bool Shown(DexState state) => Ver switch { "tenho" => state == DexState.Owned, "faltam" => state != DexState.Owned, _ => true };
 }

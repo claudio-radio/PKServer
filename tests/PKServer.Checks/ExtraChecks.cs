@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using PKForge.Domain;
 using PKForge.Engine;
@@ -119,7 +120,48 @@ internal static class ExtraChecks
             check("romhack: reconhecida e gravável", glass.Problem is null && lab.Mover.WhyReadOnly(glass) is null);
             check("romhack: nome vem do arquivo", Mover.GameOf(glass) == "Emerald Seaglass");
             check("romhack: sem edição", lab.Mover.WhyNotEditable(glass) is not null);
-            check("romhack: lê equipe e caixas", lab.In(Glass).SequenceEqual(["e1:Sceptile", "e2:Gardevoir", "c1.1:Umbreon", "c1.2:Bulbasaur", "c14.29:Lucario", "c14.30:Sylveon"]));
+            check("romhack: lê equipe e caixas", lab.In(Glass).SequenceEqual(["e1:Sceptile", "e2:Gardevoir", "c1.1:Umbreon", "c1.2:Bulbasaur", "c14.28:Ceruledge", "c14.29:Lucario", "c14.30:Sylveon"]));
+
+            const string Soul = "e/Heart and Soul.srm";
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(lab.Saves, Soul))!);
+            File.WriteAllBytes(Path.Combine(lab.Saves, Soul), HeartAndSoul());
+            var soul = lab.Catalog.Find(lab.Id(Soul))!;
+            check("Heart and Soul: reconhecido", soul is { Problem: null, Description.GameName: "Heart and Soul 2.0" } && lab.Mover.WhyReadOnly(soul) is null);
+            var souls = lab.Everyone(Soul);
+            lab.Move(Soul, ["0.0", "-1.1"], Soul, "3.3");
+            lab.Move(Soul, ["13.29"], Mover.BankId);
+            check("Heart and Soul: mover e guardar no banco", lab.In(Soul).Contains("c4.4:Umbreon") && lab.InBank().SequenceEqual(["Sylveon"]));
+            var dex = new Collection(lab.Catalog, new Provider(lab.Bank)).Dex();
+            check("pokédex: conta espécies acima da geração 3", dex[700] == DexState.Owned && dex[448] == DexState.Owned && dex[1025] == DexState.None);
+            var before = lab.State();
+            check("Heart and Soul ↔ Seaglass: recusa, os formatos são outros", Refuses(() => lab.Move(Soul, ["3.3"], Glass, "5.0")) && lab.State() == before);
+            lab.Move(Mover.BankId, [lab.Bank.All().Single().Id], Soul, "13.29");
+            check("Heart and Soul: volta do banco igual", lab.Everyone(Soul) == souls);
+            lab.Mover.Move(lab.Request(Soul, ["3.3"], Emerald, "9.0") with { AcceptChanges = true });
+            // Gardevoir com golpes de várias gerações: Moonblast (6), Tera Blast (9), Bitter Blade (9), Psychic (1).
+            lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+            foreach (var (name, path) in new[] { ("Heart and Soul", Soul), ("Seaglass", Glass) })
+            {
+                var home = lab.State();
+                MonView Star(string at) => lab.Catalog.Read(lab.Catalog.Find(lab.Id(at))!, s => SaveView.From(s) is var v ? v.Party.Concat(v.Boxes.SelectMany(b => b.Mons)).Single(m => m.Species == "Gardevoir") : null!);
+                string[] moves = ["Moonblast", "Tera Blast", "Bitter Blade", "Psychic"];
+                check($"golpes até a geração 9 ({name})", Star(path).Moves.SequenceEqual(moves));
+                check($"espécie da geração 9 ({name})", lab.In(path).Contains("c14.28:Ceruledge"));
+                var at = lab.In(path).Single(m => m.EndsWith("Gardevoir"));
+                var from = at.StartsWith('e') ? $"-1.{int.Parse(at[1..].Split(':')[0]) - 1}" : $"{int.Parse(at[1..].Split('.')[0]) - 1}.{int.Parse(at.Split('.')[1].Split(':')[0]) - 1}";
+                var lost = lab.Mover.Rehearse(lab.Request(path, [from], Emerald, "0.0")).Single();
+                check($"prévia avisa os golpes que se perdem ({name})", moves[..3].All(m => lost.Changes.Concat(lost.Losses).Any(l => l.Contains(m))));
+                lab.Move(path, [from], Mover.BankId);
+                check($"golpes da geração 9 no banco ({name})", lab.Bank.View(lab.Bank.All().Single())!.Moves.SequenceEqual(moves));
+                lab.Mover.Move(lab.Request(Mover.BankId, [lab.Bank.All().Single().Id], Emerald, "0.0") with { AcceptChanges = true });
+                check($"no Emerald, os perdidos viram golpes de nível ({name})", Star(Emerald).Moves is ["Psychic", _, _, _] left && !left.Intersect(moves[..3]).Any());
+                lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+                lab.Ledger.Undo(lab.Ledger.History().First(o => o.Undoes is null && o.Title.EndsWith("Banco")).Id, false);
+                check($"desfazer devolve os golpes ({name})", lab.State() == home);
+            }
+            lab.Mover.Move(lab.Request(Soul, ["3.3"], Emerald, "9.0") with { AcceptChanges = true });
+            check("Heart and Soul → Emerald: chega convertido", lab.In(Emerald).Contains("c10.1:Umbreon"));
+            lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
 
             var census = lab.Everyone(Glass, Lazarus);
             lab.Move(Glass, ["0.0"], Glass, "3.3");
@@ -155,7 +197,20 @@ internal static class ExtraChecks
     }
 
     /// <summary>Um save inventado no formato que Seaglass e Lazarus usam.</summary>
-    public static byte[] Hack()
+    public static byte[] Hack() => Hack(ExpansionProfile.StandardExpansion, "PK3EX");
+
+    /// <summary>O mesmo no perfil do Heart and Soul 2.0, com a assinatura que ele grava no save.</summary>
+    private static byte[] HeartAndSoul()
+    {
+        var bytes = Hack(ExpansionProfile.HeartAndSoul20, "PK3HNS");
+        // Posição 0x10E0 do bloco, que cai no segundo setor dele.
+        const int sector = 2 * 0x1000;
+        BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(sector + 0x10E0 - 3968), 0xE8F8_28BC);
+        ExpansionFormat.WriteChecksum(bytes, sector, 3968);
+        return bytes;
+    }
+
+    private static byte[] Hack(ExpansionProfile profile, string format)
     {
         byte[] Mon(int species, int level, int move)
         {
@@ -166,6 +221,7 @@ internal static class ExtraChecks
             mon.SetSpecies(species);
             mon.SetLevel(level);
             mon.SetMove(0, move, 10);
+            if (move == 585) foreach (var (slot, name) in new[] { (1, "Tera Blast"), (2, "Bitter Blade"), (3, "Psychic") }) mon.SetMove(slot, Named(name), 10);
             mon.SetIvs([20, 21, 22, 23, 24, 25]);
             mon.Nickname = ExpansionData.Instance.SpeciesName(species);
             mon.Commit();
@@ -178,11 +234,13 @@ internal static class ExtraChecks
             raw.WriteEncryptedDataStored(bytes);
             return bytes;
         }
-        using var session = ExpansionEngineSession.Blank(ExpansionProfile.StandardExpansion, null);
-        foreach (var (box, slot, species, level) in new[] { (-1, 0, 254, 50), (-1, 1, 282, 40), (0, 0, 197, 36), (0, 1, 1, 8), (13, 28, 448, 30), (13, 29, 700, 30) })
+        static int Named(string name) => Enumerable.Range(1, 1000).First(m => ExpansionData.Instance.IsKnownMove(m) && ExpansionData.Instance.MoveName(m) == name);
+
+        using var session = ExpansionEngineSession.Blank(profile, null);
+        foreach (var (box, slot, species, level) in new[] { (-1, 0, 254, 50), (-1, 1, 282, 40), (0, 0, 197, 36), (0, 1, 1, 8), (13, 27, ExpansionData.Instance.SpeciesFromNational(937), 40), (13, 28, 448, 30), (13, 29, 700, 30) })
         {
             // Pulse de Fada, que a geração 3 não tem, em um; um golpe antigo nos outros.
-            if (!session.ImportSlot(box, slot, Mon(species, level, species == 282 ? 585 : 98), "PK3EX")) throw new InvalidOperationException($"não entrou: {species}");
+            if (!session.ImportSlot(box, slot, Mon(species, level, species == 282 ? 585 : 98), format)) throw new InvalidOperationException($"não entrou: {species}");
         }
         return session.Serialize().ToArray();
     }

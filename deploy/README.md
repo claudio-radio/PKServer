@@ -41,8 +41,11 @@ bash PKServer/deploy/instalar.sh --escrita
 ## Romhacks
 
 - As que o PKForge conhece (Emerald Seaglass, Lazarus, Unbound, Radical Red e outras) abrem, e os Pokémon se movem dentro delas e pelo banco.
+- Heart and Soul 2.x tem formato próprio: move dentro dela, pelo banco e para os jogos originais, mas não para o Seaglass.
+- Uma romhack nova do mesmo motor, como o Pokémon Journey, só é gravável se o motor reconhecer o formato do save. Se não, abre só para leitura ou não abre.
+- Romhacks de DS, como Boundless Black 2, ficam em somente leitura.
 - Entre duas romhacks do mesmo motor, o Pokémon passa inteiro, mas cada uma pode numerar espécies, golpes e itens novos do seu jeito.
-- De uma romhack para um jogo original, o Pokémon é convertido. O app mostra antes o que muda e o que se perde.
+- De uma romhack para um jogo original, o Pokémon é convertido. Golpes que a geração 3 não tem viram golpes que ele aprende por nível, e o app mostra tudo antes.
 - De um jogo original para as romhacks da família do Seaglass, não entra: o motor do PKForge não faz esse caminho.
 - Edição, mochila e legalidade valem só para os jogos originais.
 

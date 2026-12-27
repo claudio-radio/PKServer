@@ -2,9 +2,9 @@
 @using PKForge.Domain
 @inject Collection Collection
 
-@if (Number is < 1 or > Collection.DexSize)
+@if (Number is < 1 or > Collection.FullDexSize)
 {
-    <p class="notice">Esse número não existe na geração 3.</p>
+    <p class="notice">Esse número não existe.</p>
     return;
 }
 <PageTitle>@Collection.SpeciesName(Number) · PKServer</PageTitle>
@@ -22,6 +22,10 @@
     }
 </ul>
 <h2>Onde conseguir</h2>
+@if (Number > Collection.DexSize)
+{
+    <p class="muted">Não existe nos jogos originais de GBA. O app não sabe onde ele aparece em cada romhack.</p>
+}
 @foreach (var game in _games)
 {
     <h3>@game.GameName</h3>
@@ -53,8 +57,8 @@
 
     protected override void OnInitialized()
     {
-        if (Number is < 1 or > Collection.DexSize) return;
+        if (Number is < 1 or > Collection.FullDexSize) return;
         _owned = [.. Collection.All().Where(o => o.Mon.SpeciesId == Number)];
-        _games = Collection.WhereToFind(Number);
+        if (Number <= Collection.DexSize) _games = Collection.WhereToFind(Number);
     }
 }
