@@ -3,7 +3,7 @@
 App web, em container, para ver os Pokémon dos saves de GBA guardados no servidor.
 Fork do [PKForge](https://github.com/sofianeelhor/PKForge), sobre o PKHeX.Core. Licença GPLv3, como o original.
 
-**Etapa 1: somente leitura.** O app não tem código de gravação e a pasta de saves é montada com `:ro`.
+**Etapas 1 e 2: somente leitura.** O app não tem código de gravação e a pasta de saves é montada com `:ro`.
 
 ## Instalar
 

@@ -8,7 +8,18 @@ namespace PKServer.Web;
 public sealed record SaveEntry(string Id, string FileName, string Folder, DateTime ModifiedUtc, long Size,
     SaveDescription? Description, string? Problem);
 
-public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgnored, string? Problem);
+/// <summary>O save mais novo de uma mesma partida e as versões anteriores que o RomM guardou.</summary>
+public sealed record SaveGroup(SaveEntry Latest, IReadOnlyList<SaveEntry> Older);
+
+public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgnored, string? Problem)
+{
+    /// <summary>Mesma pasta, jogo e treinador contam como a mesma partida. A ordem da lista é mantida.</summary>
+    public IReadOnlyList<SaveGroup> Groups =>
+    [
+        .. Saves.GroupBy(s => s.Description is { } d ? (object)(s.Folder, d.GameName, d.TrainerName, d.TrainerId) : s.Id)
+            .Select(g => new SaveGroup(g.First(), [.. g.Skip(1)])),
+    ];
+}
 
 /// <summary>
 /// Encontra e lê os saves da pasta montada. Só leitura: esta classe não tem nenhuma operação de

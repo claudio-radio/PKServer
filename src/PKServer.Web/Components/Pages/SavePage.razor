@@ -15,13 +15,22 @@
     }
 
     <h2>Equipe <small>@view.Party.Count/6</small></h2>
-    <MonList Mons="view.Party" />
+    <MonGrid Mons="view.Party" Slots="6" Place="equipe" />
 
     <h2>Caixas</h2>
+    @if (view.Boxes.Count(b => b.Mons.Count > 0) > 1)
+    {
+        <nav aria-label="Ir para a caixa">
+            @foreach (var box in view.Boxes.Where(b => b.Mons.Count > 0))
+            {
+                <a href="/save/@Id#caixa@(box.Number)">@box.Name</a>
+            }
+        </nav>
+    }
     @foreach (var box in view.Boxes.Where(b => b.Mons.Count > 0))
     {
-        <h3>@box.Name <small>@box.Mons.Count/30</small></h3>
-        <MonList Mons="box.Mons" />
+        <h3 id="caixa@(box.Number)">@box.Name <small>@box.Mons.Count/@BoxView.Slots</small></h3>
+        <MonGrid Mons="box.Mons" Slots="BoxView.Slots" Place="@($"c{box.Number}")" />
     }
     @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
     {

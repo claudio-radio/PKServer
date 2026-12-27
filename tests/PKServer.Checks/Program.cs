@@ -45,6 +45,14 @@ try
         Check($"{name}: caixa 14", view.Boxes[13].Mons.Select(m => (m.Slot, m.Species)).SequenceEqual([(15, "Snorlax")]));
         Check($"{name}: total", view.Total == 5);
     }
+    Check("tipo principal", catalog.Read(Named("FireRed.sav"), SaveView.From).Party.Select(m => m.Type).SequenceEqual([9, 12]));
+    var fireRed = Named("FireRed.sav");
+    var other = fireRed with { Id = "x", Folder = "outra" };
+    var damagedOnes = result.Saves.Where(s => s.Description is null).ToList();
+    var groups = new CatalogResult([fireRed, fireRed with { Id = "velho" }, other, .. damagedOnes], 0, null).Groups;
+    Check("versões da mesma partida ficam juntas", groups[0].Latest.Id == fireRed.Id && groups[0].Older.Single().Id == "velho");
+    Check("pasta diferente é outra partida", groups[1].Latest.Id == "x" && groups[1].Older.Count == 0);
+    Check("arquivos ilegíveis não são agrupados", groups.Count == 2 + damagedOnes.Count);
     Check("Emerald: reconhecido", Named("Emerald.sav").Description?.GameName.Contains("Emerald") == true);
     foreach (var name in new[] { "corrompido.sav", "cortado.sav", "vazio.sav", "nunca salvo.sav", "state disfarcado.sav", "enorme.sav" })
         Check($"{name}: recusado com motivo", Named(name) is { Description: null, Problem: not null });

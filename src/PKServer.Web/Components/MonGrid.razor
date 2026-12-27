@@ -1,0 +1,62 @@
+@* O detalhe abre pelo atributo popover do próprio navegador: a página segue sem JavaScript. *@
+<div class="grid">
+    @for (var slot = 1; slot <= Slots; slot++)
+    {
+        if (Mons.FirstOrDefault(m => m.Slot == slot) is { } mon)
+        {
+            <button type="button" class="cell t@(mon.Type)" popovertarget="@Place-@slot">
+                <b class="@(!mon.Egg && mon.Species.Length > 8 ? "long" : null)">@(mon.Egg ? "Ovo" : mon.Species)</b>
+                <small>@(mon.Readable ? $"Nv. {mon.Level}" : "Erro")@(mon.Shiny ? " ★" : "")</small>
+            </button>
+        }
+        else
+        {
+            <div class="cell free"></div>
+        }
+    }
+</div>
+@foreach (var mon in Mons)
+{
+    <div class="sheet" popover id="@Place-@mon.Slot">
+        <h4>
+            @(mon.Egg ? $"Ovo ({mon.Species})" : mon.Species)
+            @if (mon.Nickname is { } nick && !mon.Egg)
+            {
+                <small>@nick</small>
+            }
+            <small>Nv. @mon.Level</small>
+            @if (mon.Shiny)
+            {
+                <small class="shiny">★ shiny</small>
+            }
+        </h4>
+        <dl>
+            @if (!mon.Readable)
+            {
+                <dt>Aviso</dt><dd class="warn">Os dados deste Pokémon estão inconsistentes.</dd>
+            }
+            <dt>Golpes</dt><dd>@(mon.Moves.Count == 0 ? "nenhum" : string.Join(", ", mon.Moves))</dd>
+            <dt>Item</dt><dd>@(mon.Item ?? "nenhum")</dd>
+            <dt>Natureza</dt><dd>@mon.Nature</dd>
+            <dt>Habilidade</dt><dd>@mon.Ability</dd>
+            <dt>Treinador</dt><dd>@mon.Trainer</dd>
+            <dt>IVs</dt><dd>@Stats(mon.IVs)</dd>
+            <dt>EVs</dt><dd>@Stats(mon.EVs)</dd>
+            <dt>Vaga</dt><dd>@mon.Slot</dd>
+        </dl>
+        <button type="button" popovertarget="@Place-@mon.Slot" popovertargetaction="hide">Fechar</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<MonView> Mons { get; set; } = [];
+    [Parameter, EditorRequired] public int Slots { get; set; }
+
+    /// <summary>Prefixo dos ids na página: cada vaga precisa de um só dela.</summary>
+    [Parameter, EditorRequired] public string Place { get; set; } = "";
+
+    private static readonly string[] Labels = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+
+    private static string Stats(IReadOnlyList<int> values) =>
+        string.Join(" · ", values.Zip(Labels, (value, label) => $"{label}\u00A0{value}"));
+}

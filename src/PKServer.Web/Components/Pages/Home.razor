@@ -13,8 +13,9 @@
     <p class="notice">Nenhum save de jogo encontrado. Dentro do jogo, salve pelo menu do próprio jogo e recarregue esta página.</p>
 }
 <ul class="saves">
-    @foreach (var save in _result.Saves)
+    @foreach (var group in _result.Groups)
     {
+        var save = group.Latest;
         <li>
             @if (save.Description is { } game)
             {
@@ -30,6 +31,16 @@
                     <strong>@save.FileName</strong>
                     <Details Save="save" />
                 </div>
+            }
+            @if (group.Older.Count > 0)
+            {
+                <details class="older">
+                    <summary>Versões anteriores: @group.Older.Count</summary>
+                    @foreach (var old in group.Older)
+                    {
+                        <a href="/save/@old.Id"><Details Save="old" /></a>
+                    }
+                </details>
             }
         </li>
     }

@@ -3,11 +3,15 @@ using PKHeX.Core;
 
 namespace PKServer.Web;
 
-public sealed record MonView(int Slot, string Species, string? Nickname, int Level, bool Shiny, bool Egg, bool Readable,
+/// <param name="Type">Tipo principal, na ordem do PKHeX (0 Normal … 17 Fairy).</param>
+public sealed record MonView(int Slot, int Type, string Species, string? Nickname, int Level, bool Shiny, bool Egg, bool Readable,
     string? Item, string Nature, string Ability, string Trainer, IReadOnlyList<string> Moves,
     IReadOnlyList<int> IVs, IReadOnlyList<int> EVs);
 
-public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons);
+public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons)
+{
+    public const int Slots = 30;
+}
 
 public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxView> Boxes)
 {
@@ -23,7 +27,7 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
         {
             var d = session.ReadEntity(slot.Box, slot.Slot);
             int[] moves = [d.Move1, d.Move2, d.Move3, d.Move4];
-            return new(slot.Slot + 1, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal,
+            return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal,
                 slot.HeldItem == 0 ? null : Name(items, slot.HeldItem),
                 Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
                 [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
