@@ -6,24 +6,33 @@
 <ToolHead Title="Mystery Gift" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
 @if (Problem is null)
 {
-    @if (string.IsNullOrWhiteSpace(Q)) { <Tickets Entry="Entry!" Hash="@Hash" /> }
-    <h2 id="pokemon">Pokémon de evento</h2>
+    @if (string.IsNullOrWhiteSpace(Q) && Regiao is null && Tipo is null or "chave") { <Tickets Entry="Entry!" Hash="@Hash" /> }
+    <h2 id="pokemon">Presentes de evento</h2>
     <p class="muted">São as distribuições oficiais antigas que este jogo aceita. O Pokémon vai para a primeira vaga livre das caixas.</p>
     @if (!Mover.IsVanilla(Entry!)) { <p class="muted">Em romhacks, o presente entra como um Pokémon adaptado: golpes, natureza, IVs e shiny vão junto, e o treinador original pode não ir.</p> }
-    <p class="tools">
-        @foreach (var (label, ask) in _asks) { <a href="@(ask.Length == 0 ? $"/save/{Id}/presentes" : $"/save/{Id}/presentes?q={Uri.EscapeDataString(ask)}#pokemon")">@label</a> }
-    </p>
+    <nav aria-label="Tipo de presente">
+        <a href="@Link(null, Regiao)" aria-current="@(Tipo is null ? "page" : null)">Todos</a>
+        @foreach (var (id, label, count) in _types) { <a href="@Link(id, Regiao)" aria-current="@(Tipo == id ? "page" : null)">@label <small>@count</small></a> }
+    </nav>
+    @if (_regions.Count > 0)
+    {
+        <nav aria-label="Lugar">
+            <a href="@Link(Tipo, null)" aria-current="@(Regiao is null ? "page" : null)">Todos os lugares</a>
+            @foreach (var (id, label, count) in _regions) { <a href="@Link(Tipo, id)" aria-current="@(Regiao == id ? "page" : null)">@label <small>@count</small></a> }
+        </nav>
+    }
     <form method="get" class="panel">
+        @if (Tipo is not null) { <input type="hidden" name="tipo" value="@Tipo" /> }@if (Regiao is not null) { <input type="hidden" name="regiao" value="@Regiao" /> }
         <label class="field"><span>Procurar</span><input type="search" name="q" value="@Q" placeholder="Mew" /></label>
         <button class="action quiet">Procurar</button>
     </form>
-    <p class="muted">@_found encontrados</p>
+    <p class="muted">@_found encontrados@(_found > Shown ? $", mostrando {Shown}" : "")</p>
     @foreach (var gift in _gifts)
     {
         <SaveForm Id="@Id" Hash="@Hash" Action="presente" Button="Receber">
             <input type="hidden" name="presente" value="@gift.Id" />
-            <p>@if (gift.Species > 0 && Icons.Of(gift.Species) is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@gift.Title</strong></p>
-            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @(gift.Shiny ? "★" : "") @if (gift.Details?.IsEgg == true) { <span>ovo</span> } @gift.Year @if (gift.Details?.OriginalTrainer is { Length: > 0 } giver) { <span translate="no">&nbsp; OT @giver</span> }</p>
+            <p>@if (gift.Species > 0 && Icons.Of(gift.Species) is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@if (gift.Shiny) { <span class="shiny">★ </span> }@gift.Title</strong></p>
+            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @if (gift.Details?.IsEgg == true) { <span>ovo</span> } @gift.Year @if (gift.Details?.OriginalTrainer is { Length: > 0 } giver) { <span translate="no">&nbsp; OT @giver</span> }</p>
             @if (gift.Details is { } details)
             {
                 <p class="muted">@string.Join(", ", details.Moves.Concat(details.Items.Select(i => $"{i.Name} × {i.Quantity}")))</p>
@@ -40,7 +49,12 @@
     protected override bool NeedsWrite => true;
     protected override bool AllowsHacks => true;
 
-    private (string Label, string Ask)[] _asks = [];
+    [SupplyParameterFromQuery] private string? Tipo { get; set; }
+    [SupplyParameterFromQuery] private string? Regiao { get; set; }
+
+    private List<(string Id, string Label, int Count)> _types = [], _regions = [];
+
+    private string Link(string? type, string? region) => $"/save/{Id}/presentes?{(type is null ? "" : $"tipo={type}&")}{(region is null ? "" : $"regiao={region}&")}{(string.IsNullOrWhiteSpace(Q) ? "" : $"q={Uri.EscapeDataString(Q)}")}#pokemon";
 
     private List<EventGift> _gifts = [];
     private int _found;
@@ -49,11 +63,17 @@
     {
         if (!Editor.TakesGifts(session)) return "Esta ferramenta não funciona em romhacks.";
         var old = session.Generation == 3;
-        _asks = old ? [("Todos", ""), ("Mew", "Mew"), ("Jirachi", "Jirachi"), ("Deoxys", "Deoxys"), ("Celebi", "Celebi"), ("10 anos", "10 anos"), ("Nova York", "Nova York"), ("Ovos", "Ovo")]
-            : [("Todos", ""), ("Toys R Us", "TRU"), ("GameStop", "GAMESTP"), ("Mew", "Mew"), ("Arceus", "Arceus"), ("Shaymin", "Shaymin"), ("Darkrai", "Darkrai"), ("Celebi", "Celebi")];
-        var all = old ? [.. OldGifts.All.Where(g => OldGifts.Fits(session, g))] : new EventDatabaseService().GetGifts(session);
-        _asks = [.. _asks.Where(a => all.Any(g => Matches(g, a.Ask)))];
-        var found = all.Where(g => Matches(g, Q)).ToList();
+        IReadOnlyList<EventGift> all = old ? [.. OldGifts.All.Where(g => OldGifts.Fits(session, g))] : new EventDatabaseService().GetGifts(session);
+        all = [.. all.Where(g => Matches(g, Q))];
+        // Cada filtro conta o que sobraria com o outro ligado.
+        var type = GiftKinds.Types.FirstOrDefault(t => t.Id == Tipo).Fits;
+        if (type is null) Tipo = null;
+        if (GiftKinds.Regions.All(r => r.Id != Regiao)) Regiao = null;
+        bool InRegion(EventGift g) => Regiao is null || GiftKinds.RegionOf(g) == Regiao;
+        bool OfType(EventGift g) => type is null || type(g);
+        _types = [.. GiftKinds.Types.Select(t => (t.Id, t.Label, all.Count(g => t.Fits(g) && InRegion(g)))).Where(t => t.Item3 > 0 || t.Id == Tipo)];
+        _regions = [.. GiftKinds.Regions.Select(r => (r.Id, r.Label, all.Count(g => GiftKinds.RegionOf(g) == r.Id && OfType(g)))).Where(r => r.Item3 > 0 || r.Id == Regiao)];
+        var found = all.Where(g => InRegion(g) && OfType(g)).OrderBy(GiftKinds.Rank).ToList();
         (_found, _gifts) = (found.Count, [.. found.Take(Shown)]);
         return null;
     }

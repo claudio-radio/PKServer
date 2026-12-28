@@ -29,9 +29,10 @@ else
 }
 <form method="post" action="/criar" class="panel">
     @Common()
-    <label class="field"><span>Espécie</span><select name="especie">
-        @foreach (var (id, name) in _species) { <option value="@id">@name</option> }
+    <label class="field"><span>Espécie</span><select name="especie" id="especies">
+        @foreach (var (id, name) in _species) { <option value="@id">@id.ToString("000") @name</option> }
     </select></label>
+    @EditPage.SpeciesOrder("especies")
     <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="5" required /></label>
     <label class="field"><span>Natureza</span><select name="natureza">
         <option value="">qualquer</option>
@@ -92,7 +93,7 @@ else
             var bytes = Catalog.Bytes(save);
             (_label, _hash) = (Mover.LabelOf(save), Ledger.HashOf(bytes)!);
             (_species, _original) = Catalog.Read(save, bytes, session => (Enumerable.Range(1, Mover.IsOriginal(session) ? session.MaxSpeciesId : Collection.FullDexSize).Where(s => Mover.Exists(session, s))
-                .Select(s => (s, Collection.SpeciesName(s))).OrderBy(s => s.Item2, StringComparer.Ordinal).ToList(), Mover.IsOriginal(session)));
+                .Select(s => (s, Collection.SpeciesName(s))).ToList(), Mover.IsOriginal(session)));
         }
         catch (RefusedException refused) { _problem = refused.Message; }
         catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }

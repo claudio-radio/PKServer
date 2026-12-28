@@ -99,7 +99,7 @@ internal static class ExtraChecks
             Bad("carta", edit with { HeldItem = 121 });
             Bad("apelido longo", edit with { Nickname = "ABCDEFGHIJK" });
 
-            var legalizer = new Legalizer(lab.Mover, lab.Catalog);
+            var legalizer = new Legalizer(lab.Mover, lab.Catalog, lab.Bank);
             var bulbasaur = new Place(0, 0);
             check("editar: avisa se deixa de ser legal", Refuses(() => editor.Edit(lab.Id(Red), lab.Hash(Red), bulbasaur, new(Move1: 94), acceptIllegal: false)));
             editor.Edit(lab.Id(Red), lab.Hash(Red), bulbasaur, new(Move1: 94), acceptIllegal: true);
@@ -193,7 +193,7 @@ internal static class ExtraChecks
             check("romhack → Emerald: sem aceitar a prévia, recusa", Refuses(() => lab.Mover.Move(request)) && lab.State() == state);
             var crossed = lab.Mover.Move(request with { AcceptChanges = true });
             check("romhack → Emerald: chega convertido", lab.In(Emerald).Contains("c1.1:Umbreon") && !lab.In(Glass).Contains("c1.1:Umbreon"));
-            var legalizer = new Legalizer(lab.Mover, lab.Catalog);
+            var legalizer = new Legalizer(lab.Mover, lab.Catalog, lab.Bank);
             check("romhack → Emerald → legal", new Func<bool>(() =>
             {
                 try { legalizer.Commit(legalizer.Preview(lab.Id(Emerald), lab.Hash(Emerald), new Place(0, 0)).Token); }

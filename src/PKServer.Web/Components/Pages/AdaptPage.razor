@@ -32,7 +32,7 @@
     @Problems(plan)
     <form method="get" action="/adaptar" class="panel">
         <input type="hidden" name="de" value="@De" /><input type="hidden" name="h" value="@H" /><input type="hidden" name="v" value="@V[0]" />
-        <input type="hidden" name="para" value="@Para" /><input type="hidden" name="em" value="@Em" />
+        <input type="hidden" name="para" value="@Para" /><input type="hidden" name="em" value="@Em" /><input type="hidden" name="tela" value="@Tela" />
         <label class="field"><span>Pokémon</span>
             <select name="especie">
                 @foreach (var (id, name) in plan.Line)
@@ -116,11 +116,9 @@
         </fieldset>
         <fieldset class="keep">
             <label class="check"><input type="checkbox" name="evs" value="true" /> Manter os EVs</label>
-            <div class="own keep">
-                <label class="check"><input type="checkbox" name="evMax" value="true" /> Repartir o máximo (85 em cada)</label>
-                <div class="own">@EditPage.Six("ev", [0, 0, 0, 0, 0, 0], 252)</div>
-            </div>
+            <div class="own">@EditPage.Evs([0, 0, 0, 0, 0, 0], _evMax)</div>
         </fieldset>
+        @Legal()
         <button class="action">Pôr a cópia no jogo</button>
     </form>
 }
@@ -146,6 +144,7 @@ else
         <input type="hidden" name="nivel" value="@Nivel" />
         <input type="hidden" name="inicio" value="@(Inicio ? "1" : "")" />
         <label class="check"><input type="checkbox" name="evs" value="true" /> Manter os EVs</label>
+        @Legal()
         <button class="action">Pôr as @_plans.Count cópias no jogo</button>
     </form>
 }
@@ -163,11 +162,16 @@ else
     [SupplyParameterFromQuery] private string? Forma { get; set; }
     [SupplyParameterFromQuery] private bool Ovo { get; set; }
 
+    [SupplyParameterFromQuery] private string? Tela { get; set; }
+    [SupplyParameterFromQuery] private string? Legalizar { get; set; }
+
+    private bool _original;
+    private int _evMax = 252;
     private string? _problem;
     private string _to = "", _targetHash = "";
     private IReadOnlyList<AdaptPlan> _plans = [];
 
-    private string Base => $"de={Uri.EscapeDataString(De ?? "")}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={Uri.EscapeDataString(Para ?? "")}&em={Uri.EscapeDataString(Em ?? "")}{(Forma == "1" ? "&forma=1" : "")}";
+    private string Base => $"de={Uri.EscapeDataString(De ?? "")}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={Uri.EscapeDataString(Para ?? "")}&em={Uri.EscapeDataString(Em ?? "")}{(Forma == "1" ? "&forma=1" : "")}{(string.IsNullOrEmpty(Tela) ? "" : $"&tela={Uri.EscapeDataString(Tela)}")}";
 
     private string Back => $"/mover?{Base}";
 
@@ -198,6 +202,13 @@ else
         }
     </text>;
 
+    private RenderFragment Legal() => @<text>
+        @if (_original)
+        {
+            <label class="check"><input type="checkbox" name="legal" value="true" checked="@(Legalizar == "1")" /> Fazer os ajustes para ficar legal</label>
+        }
+    </text>;
+
     private RenderFragment Common() => @<text>
         <AntiforgeryToken />
         <input type="hidden" name="de" value="@De" /><input type="hidden" name="h" value="@H" />
@@ -206,7 +217,7 @@ else
             <input type="hidden" name="v" value="@item" />
         }
         <input type="hidden" name="para" value="@Para" /><input type="hidden" name="hp" value="@_targetHash" /><input type="hidden" name="em" value="@Em" />
-        <input type="hidden" name="forma" value="@Forma" /><input type="hidden" name="ovo" value="@(Ovo ? "1" : "")" />
+        <input type="hidden" name="forma" value="@Forma" /><input type="hidden" name="tela" value="@Tela" /><input type="hidden" name="ovo" value="@(Ovo ? "1" : "")" />
     </text>;
 
     protected override void OnInitialized()
@@ -217,6 +228,7 @@ else
             if (V.Length == 0 || Place.Parse(Em) is not { } place) throw new RefusedException("Volte e escolha o Pokémon e a vaga de novo.");
             if (Para is null || Catalog.Find(Para) is not { Description: not null } target) throw new RefusedException("O save de destino não foi encontrado.");
             (_to, _targetHash) = (Mover.LabelOf(target), Ledger.HashOf(Catalog.Bytes(target))!);
+            (_original, _evMax) = Catalog.Read(target, s => (Mover.IsOriginal(s), s.GetTrainingCaps().EvMax));
             _plans = mover.PlanAdapt(new(De ?? "", H ?? "", V, Para, _targetHash, place, Level: Nivel, First: Inicio, Egg: Ovo), V.Length == 1 ? Especie : null);
         }
         catch (RefusedException refused) { _problem = refused.Message; }

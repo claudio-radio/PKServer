@@ -1,0 +1,133 @@
+@page "/legalidade"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+@using PKForge.Domain
+@using PKForge.Engine
+
+<PageTitle>Legalidade · PKServer</PageTitle>
+<p><a href="@_back">← Voltar</a></p>
+<h1>Legalidade</h1>
+@if (_problem is not null)
+{
+    <p class="notice">@_problem</p>
+    return;
+}
+<h2>@if (_mon!.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@_mon.Species</span> <small>Nv. @_mon.Level</small></h2>
+@if (_report!.Valid)
+{
+    <p class="notice good">Passa na análise do PKHeX: um jogo original geraria este Pokémon.</p>
+    return;
+}
+<p class="notice">Não passa na análise. O Pokémon continua funcionando no jogo.</p>
+@if (_hints.Count > 0)
+{
+    <h2>O que não bate</h2>
+    <ul class="plain">@foreach (var hint in _hints) { <li>@hint</li> }</ul>
+}
+<details class="more"><summary>Como o PKHeX escreve</summary><ul class="plain" translate="no">@foreach (var line in _report.Lines) { <li><small>@line</small></li> }</ul></details>
+@if (_repair is { } repair)
+{
+    <h2>Sugestão</h2>
+    <p>A versão mais parecida que um jogo original geraria. O que muda está destacado.</p>
+    <table class="diff">
+        <thead><tr><th></th><th>Antes</th><th>Depois</th></tr></thead>
+        <tbody>
+            @foreach (var (label, before, after) in LegalizePage.Rows(repair.Before, repair.After))
+            {
+                <tr class="@(before != after ? "changed" : null)"><th>@label</th><td>@before</td><td>@after</td></tr>
+            }
+        </tbody>
+    </table>
+    <p class="muted" translate="no">@repair.Note</p>
+    <form method="post" action="/legalidade">
+        <AntiforgeryToken />
+        <input type="hidden" name="resultado" value="@repair.Token" /><input type="hidden" name="de" value="@De" /><input type="hidden" name="v" value="@V" /><input type="hidden" name="tela" value="@Tela" />
+        <button class="action">Gravar esta versão</button>
+    </form>
+}
+else if (_refused is not null)
+{
+    <h2>Sugestão</h2>
+    <p class="notice">@_refused</p>
+}
+else if (_canWrite)
+{
+    <p><a class="action" href="/legalidade?de=@De&v=@V&tela=@Tela&sugerir=true">Procurar sugestão</a></p>
+    <p class="muted">Costuma ser rápido, mas pode levar 15 segundos. Nada é gravado sem você confirmar.</p>
+}
+@if (_canWrite) { <p><a class="action quiet" href="/editar?de=@De&v=@V&tela=@Tela">Editar à mão</a></p> }
+
+@code {
+    [SupplyParameterFromQuery] private string? De { get; set; }
+    [SupplyParameterFromQuery] private string? V { get; set; }
+    [SupplyParameterFromQuery] private string? Tela { get; set; }
+    [SupplyParameterFromQuery] private bool Sugerir { get; set; }
+
+    // Os motivos mais comuns, pelo texto do PKHeX.
+    private static readonly (string Says, string Means)[] Reasons =
+    [
+        ("Current level is below met level", "O nível é menor que o nível em que ele foi encontrado. Suba o nível, ou leve uma cópia nascida de ovo."),
+        ("Unable to match an encounter", "Nenhum jogo original dá esta espécie com esse lugar, nível e jogo de origem. Confira a Origem, em Editar."),
+        ("Evolution not valid", "Ele não poderia ter evoluído nesse nível ou desse jeito."),
+        ("PID", "O número interno não combina com o tipo de encontro, o gênero ou o shiny. Só gerando outro."),
+        ("Move", "Tem um golpe que ele não aprende assim. Golpe de ovo pede um Pokémon que nasceu de ovo."),
+        ("Ability", "A habilidade não combina com o número interno ou com a espécie."),
+        ("Ball", "Ele não poderia estar nessa bola. Quem nasce de ovo no GBA e no DS vem em Poké Ball."),
+        ("Met Level", "O nível ao ser encontrado não bate com a origem."),
+        ("Nickname", "O apelido não é um que o jogo de origem aceitaria."),
+        ("Trainer", "O nome ou o ID do treinador não bate com a origem."),
+        ("Fateful", "A marca de encontro de evento está errada."),
+        ("Ribbon", "Tem ou falta uma fita."),
+        ("EV", "Os EVs não batem com o nível ou passam do limite."),
+    ];
+
+    private string _back = "/";
+    private string? _problem, _refused;
+    private bool _canWrite;
+    private MonView? _mon;
+    private LegalityReport? _report;
+    private List<string> _hints = [];
+    private Repair? _repair;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            var hash = "";
+            if (De == Mover.BankId)
+            {
+                var entry = Services.GetService<Bank>()?.Find(V ?? "") ?? throw new RefusedException("Este Pokémon não está mais no banco.");
+                (_back, _canWrite) = (MovePage.ScreenLink(Tela) ?? $"/banco?caixa={entry.Box + 1}", true);
+                Services.GetRequiredService<Mover>().Alone(entry, session => Load(session, new(0, 0)));
+            }
+            else
+            {
+                if (Catalog.Find(De ?? "") is not { Description: not null } save) throw new RefusedException("Este save não foi encontrado.");
+                _back = MovePage.ScreenLink(Tela) ?? $"/save/{De}";
+                var bytes = Catalog.Bytes(save);
+                hash = Ledger.HashOf(bytes)!;
+                Catalog.Read(save, bytes, session => Load(session, Place.Parse(V) ?? throw new RefusedException("Vaga inválida.")));
+                _canWrite = Services.GetService<Mover>()?.WhyNotEditable(save, onlyMons: true) is null && Services.GetService<Mover>() is not null;
+            }
+            if (!Sugerir || !_canWrite || _report!.Valid) return;
+            var legalizer = Services.GetRequiredService<Legalizer>();
+            try { _repair = De == Mover.BankId ? legalizer.PreviewBank(V!) : legalizer.Preview(De!, hash, Place.Parse(V)!.Value); }
+            catch (RefusedException refused) { _refused = refused.Message; }
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception error)
+        {
+            Services.GetRequiredService<ILogger<CheckPage>>().LogWarning(error, "Falha ao checar um Pokémon");
+            _problem = "Não consegui ler este Pokémon agora.";
+        }
+    }
+
+    private bool Load(ISaveEngineSession session, Place place)
+    {
+        if (!Mover.IsOriginal(session)) throw new RefusedException("Este Pokémon está no formato de uma romhack, e a análise só conhece os jogos originais. Leve uma cópia para um jogo original e cheque lá.");
+        _mon = SaveView.Mon(session, session.Snapshot.Slots.FirstOrDefault(s => s.Box == place.Box && s.Slot == place.Slot && s.Species is not null) ?? throw new RefusedException("Essa vaga está vazia."));
+        _report = new LegalityService().Analyze(session, place.Box, place.Slot);
+        _hints = [.. Reasons.Where(r => _report.Lines.Any(l => l.StartsWith("Invalid", StringComparison.Ordinal) && l.Contains(r.Says, StringComparison.OrdinalIgnoreCase))).Select(r => r.Means).Distinct()];
+        return true;
+    }
+}

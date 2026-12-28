@@ -28,7 +28,7 @@ public sealed record AdaptPlan(MonView Mon, IReadOnlyList<string> Problems, Adap
 
 /// <param name="First">Volta para a primeira forma da linha, para recomeçar a história com ele.</param>
 /// <param name="Wish">Null para decidir sozinho, que é como vários vão de uma vez.</param>
-public sealed record AdaptRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place Start, AdaptWish? Wish = null, int? Level = null, bool First = false, bool Shape = false, bool Egg = false, bool KeepEvs = false);
+public sealed record AdaptRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place Start, AdaptWish? Wish = null, int? Level = null, bool First = false, bool Shape = false, bool Egg = false, bool KeepEvs = false, bool Legal = false);
 
 /// <summary>
 /// Leva um Pokémon a um jogo que não o aceita como ele é, com golpes, habilidade e nível que o jogo tem.
@@ -67,6 +67,8 @@ public sealed partial class Mover
                 var plan = Plan(session, originals[i], null, request);
                 Build(session, landed[i], originals[i], request.Wish ?? plan.Wish);
             }
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (request.Legal) foreach (var place in landed) Fix(session, place, clock);
             return landed;
         });
         // Só as vagas novas podem ter mudado.
@@ -268,6 +270,38 @@ public sealed partial class Mover
             catch (Exception) { } // Essa versão não conhece a espécie.
         }
         return [];
+    }
+
+    /// <summary>
+    /// Os golpes de ovo da linha dele, separados pelo que a análise diz deste exemplar. Um que veio do GBA pelo Pal Park perde a origem e pode
+    /// ter nascido de ovo lá; já um golpe de ovo que só existe no DS pede um que nasceu no DS.
+    /// </summary>
+    /// <remarks>Troca os golpes na própria sessão, que não deve ser usada depois.</remarks>
+    public static (List<AdaptMove> Legal, List<AdaptMove> Other) EggMoves(ISaveEngineSession session, Place place)
+    {
+        var mon = session.ReadEntity(place.Box, place.Slot);
+        var (first, names) = ((ushort)Family.First(mon.Species), GameInfo.GetStrings("en").movelist);
+        HashSet<int> all = [];
+        foreach (var version in Versions(session))
+        {
+            try { foreach (var move in GameData.GetLearnSource(version).GetEggMoves(first, 0)) if (session.StoresMove(move)) all.Add(move); }
+            catch (Exception) { } // Essa versão não conhece a espécie.
+        }
+        var moves = all.Where(m => m > 0).Select(m => new AdaptMove(m, names[m], null)).OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+        if (!IsOriginal(session)) return ([], moves);
+        var legality = new LegalityService();
+        bool Allowed(int move)
+        {
+            try
+            {
+                session.ApplyEdit(place.Box, place.Slot, new(Move1: move, Move2: 0, Move3: 0, Move4: 0));
+                return legality.Analyze(session, place.Box, place.Slot) is var report && (report.Valid || !report.Lines.Any(l => l.StartsWith("Invalid", StringComparison.Ordinal) && l.Contains("Move", StringComparison.Ordinal)
+                    || l.Contains("Unable to match", StringComparison.Ordinal)));
+            }
+            catch (Exception) { return false; }
+        }
+        var allowed = moves.Where(m => Allowed(m.Id)).ToList();
+        return (allowed, [.. moves.Except(allowed)]);
     }
 
     private static GameVersion[] Versions(ISaveEngineSession session) => !IsOriginal(session) ? Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };

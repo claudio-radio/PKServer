@@ -48,7 +48,7 @@
         catch (RefusedException refused) { _refused = refused.Message; }
     }
 
-    private static IEnumerable<(string Label, string Before, string After)> Rows(MonView before, MonView after)
+    internal static IEnumerable<(string Label, string Before, string After)> Rows(MonView before, MonView after)
     {
         (string, Func<MonView, string>)[] rows =
         [

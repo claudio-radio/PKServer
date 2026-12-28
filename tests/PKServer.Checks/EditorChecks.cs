@@ -356,7 +356,7 @@ internal static class EditorChecks
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Level: 33), true);
                 // Tornar legal e arrumar caixas não passam pela mochila.
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Species: 6, Level: 5), true);
-                var repair = new Legalizer(lab.Mover, lab.Catalog).Preview(lab.Id(plus), lab.Hash(plus), new Place(0, 0));
+                var repair = new Legalizer(lab.Mover, lab.Catalog, lab.Bank).Preview(lab.Id(plus), lab.Hash(plus), new Place(0, 0));
                 blocked &= repair.After.Species == repair.Before.Species;
                 editor.RenameBox(lab.Id(plus), lab.Hash(plus), 3, "TIME");
                 return blocked && At(plus, new(0, 0)).Level == 5 && Mover.GameOf(lab.Catalog.Find(lab.Id(plus))!) == "Pokémon FireRed & LeafGreen+";

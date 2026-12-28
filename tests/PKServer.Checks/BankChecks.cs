@@ -99,7 +99,7 @@ internal static class BankChecks
                         var clock = System.Diagnostics.Stopwatch.StartNew();
                         var report = lab.Mover.RehearseStart(ask);
                         check($"banco inteiro: a prévia não grava ({to[2..^4]}, {mode})", lab.State() == full);
-                        var operation = lab.Mover.StartWithBank(ask);
+                        var operation = lab.Mover.StartWithBank(report.Token);
                         var now = lab.In(to);
                         check($"banco inteiro → {to[2..^4]} ({mode})", report.Guests.Count > 0 && report.Guests.Count + report.Left.Count + report.NoRoom == count
                             && already.All(now.Contains) && now.Count() == already.Count() + report.Guests.Count && lab.Bank.All().Count == count);
@@ -120,7 +120,71 @@ internal static class BankChecks
                 check("banco inteiro: só as caixas marcadas", part.Guests.Count + part.Left.Count == lab.Bank.All().Count(e => e.Box == 0));
                 var single = lab.Mover.RehearseStart(new(lab.Id(Glass), lab.Hash(Glass), StartMode.Five, [], OnePerLine: true));
                 check("banco inteiro: um de cada linha", single.Repeated > 0 && single.Guests.Select(g => g.Becomes).Distinct().Count() == single.Guests.Count && single.Guests.Count + single.Left.Count + single.NoRoom + single.Repeated == count);
-                check("banco inteiro: save mudado é recusado", Refuses(() => lab.Mover.StartWithBank(new(lab.Id(Platinum), "x", StartMode.Five, []))) && lab.State() == full);
+                check("banco inteiro: save mudado é recusado", Refuses(() => lab.Mover.RehearseStart(new(lab.Id(Platinum), "x", StartMode.Five, []))) && Refuses(() => lab.Mover.StartWithBank("x")) && lab.State() == full);
+                var past = lab.Ledger.History().Select(o => o.Id).ToHashSet();
+                void Rewind(int count = 1000)
+                {
+                    var undone = lab.Ledger.History().Select(o => o.Undoes).ToHashSet();
+                    foreach (var operation in lab.Ledger.History().Where(o => o.Undoes is null && !past.Contains(o.Id) && !undone.Contains(o.Id)).Take(count).ToList()) lab.Ledger.Undo(operation.Id, false);
+                }
+                // O mesmo Pokémon no Platinum e no GBA: o banco fica com o de GBA.
+                {
+                    var marks = lab.Bank.All().Select(e => e.Id).ToHashSet();
+                    var copy = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null }).Select(x => $"{x.Box}.{x.Slot}").First());
+                    lab.Mover.Delete(Mover.BankId, "", [.. marks.Take(120)]);
+                    if (lab.Bank.All().Count > 0) lab.Mover.Delete(Mover.BankId, "", [.. lab.Bank.All().Select(e => e.Id).Take(120)]);
+                    lab.Mover.Move(lab.Request(Red, [copy], Platinum, "16.0") with { Copy = true, AcceptChanges = true });
+                    SaveEntry[] pair = [lab.Catalog.Find(lab.Id(Platinum))!, lab.Catalog.Find(lab.Id(Red))!];
+                    int From(int prefer)
+                    {
+                        lab.Mover.Collect(pair, prefer);
+                        var (old, ds) = (lab.Bank.All().Count(e => e.Format == "PK3"), lab.Bank.All().Count(e => e.Format == "PK4"));
+                        Rewind(1);
+                        return old - ds;
+                    }
+                    check("juntar: a geração preferida vence no mesmo Pokémon", From(3) > From(4));
+                    lab.Mover.Collect(pair, 0);
+                    check("juntar: todas as versões", lab.Bank.All().Any(e => e.Format == "PK3" && lab.Bank.All().Any(o => o.Format == "PK4" && lab.Bank.View(o)!.Key == lab.Bank.View(e)!.Key)));
+                    check("juntar: todas as versões, sem repetir a mesma", Refuses(() => lab.Mover.Collect(pair, 0)));
+                }
+                Rewind();
+                var fitted = lab.Mover.RehearseStart(new(lab.Id(Platinum), lab.Hash(Platinum), StartMode.Five, [], OnePerLine: true, Legal: true));
+                var fit = lab.Mover.StartWithBank(fitted.Token);
+                Console.WriteLine($"      legalidade: {string.Join(" ", fitted.Guests.Select(g => $"{g.Becomes}={g.Fit}"))}");
+                check("banco inteiro: ajusta para ficar legal", fitted.Guests.Any(g => g.Fit == Fit.Fixed) && lab.In(Platinum).Count() > 1);
+                Rewind(1);
+                lab.Mover.StartWithBank(lab.Mover.RehearseStart(new(lab.Id(Platinum), lab.Hash(Platinum), StartMode.Five, [], OnePerLine: true)).Token);
+                int Wrong() => lab.Catalog.Read(lab.Catalog.Find(lab.Id(Platinum))!, s => new PKForge.Engine.LegalityService().Sweep(s).Count(r => !r.Valid));
+                var (bad, whole) = (Wrong(), lab.In(Platinum));
+                lab.Mover.FixAll(lab.Id(Platinum), lab.Hash(Platinum));
+                check("legalidade: ajustar todos", Wrong() < bad && lab.In(Platinum).SequenceEqual(whole));
+                // Golpes de ovo: do GBA valem no Platinum; os que só existem no DS pedem um nascido lá.
+                {
+                    lab.Mover.Create(new(lab.Id(Red), lab.Hash(Red), new Place(13, 0), false, "", 1, 5));
+                    lab.Mover.Move(lab.Request(Red, ["13.0"], Platinum, "17.0") with { Copy = true, AcceptChanges = true });
+                    var at = new Place(17, 0);
+                    Console.WriteLine($"      {lab.Catalog.Read(lab.Catalog.Find(lab.Id(Platinum))!, s => $"{s.GetMetInfo(17, 0)?.MetLocationName}, {new PKForge.Engine.LegalityService().Analyze(s, 17, 0).Valid}")}");
+                    var (legal, other) = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Platinum))!, s => Mover.EggMoves(s, at));
+                    Console.WriteLine($"      ovo, Bulbasaur do GBA no Platinum: {string.Join(", ", legal.Select(m => m.Name))} | {string.Join(", ", other.Select(m => m.Name))}");
+                    check("golpes de ovo: separados pela origem", legal.Any(m => m.Name == "Charm") && other.Any(m => m.Name == "Leaf Storm"));
+                }
+                foreach (var to in new[] { Platinum, Red, Glass })
+                {
+                    var (where, was) = lab.Catalog.Read(lab.Catalog.Find(lab.Id(to))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null, IsEgg: false }).Select(x => (new Place(x.Box, x.Slot), s.ReadEntity(x.Box, x.Slot))).Last());
+                    new Editor(lab.Mover).Restart(lab.Id(to), lab.Hash(to), [where.ToString()], 5);
+                    var now = lab.Catalog.Read(lab.Catalog.Find(lab.Id(to))!, s => s.ReadEntity(where.Box, where.Slot));
+                    check($"recomeçar no lugar ({to[2..^4]}, {was.SpeciesName} → {now.SpeciesName})", now.Level == 5 && now.EVs.Sum() == 0 && now.Nature == was.Nature && now.IVs.SequenceEqual(was.IVs) && (now.Species == Family.First(was.Species) || was.SpeciesName == "Snorlax"));
+                }
+                var banked = lab.Bank.All();
+                foreach (var one in banked.Where(e => lab.Bank.View(e)!.Species is "Bulbasaur" or "Sylveon").GroupBy(e => lab.Bank.View(e)!.Species).Select(g => g.Select(e => e.Id).ToList()).ToList() is { Count: 2 } groups ? new[] { groups } : [])
+                {
+                    lab.Mover.KeepChosen([(one[0][1], one[0]), (one[1][0], one[1])]);
+                    check("repetidos: ficar com os escolhidos de vários grupos", lab.Bank.Find(one[0][1]) is not null && lab.Bank.Find(one[1][0]) is not null && lab.Bank.All().Count == banked.Count - one[0].Count - one[1].Count + 2);
+                }
+                var late = lab.Mover.RehearseStart(new(lab.Id(Platinum), lab.Hash(Platinum), StartMode.Five, []));
+                lab.Move(Platinum, ["0.0"], Platinum, "17.29");
+                check("banco inteiro: prévia velha é recusada", Refuses(() => lab.Mover.StartWithBank(late.Token)));
+                Rewind();
                 foreach (var added in lab.Bank.All().Where(e => !stored.Contains(e.Id)).Select(e => e.Id).Chunk(100)) lab.Mover.Delete(Mover.BankId, "", added);
                 check("banco inteiro: volta ao começo", lab.State() == saved);
             }

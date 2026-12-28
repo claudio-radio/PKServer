@@ -1,0 +1,60 @@
+// Dois confortos dos formulários: os botões dos IVs e EVs e a ordem das espécies. Sem este arquivo, os campos seguem funcionando.
+(() => {
+  for (const six of document.querySelectorAll('[data-total]')) {
+    const [total, fields] = [Number(six.dataset.total), [...six.querySelectorAll('input')]];
+    const line = document.createElement('p');
+    line.className = 'sum';
+    const [clear, sum] = [document.createElement('button'), document.createElement('span')];
+    clear.type = 'button';
+    clear.className = 'order';
+    clear.textContent = six.dataset.zerar;
+    clear.addEventListener('click', () => { for (const f of fields) f.value = 0; show(); });
+    line.append(clear, sum);
+    six.after(line);
+    // Acima de 252 o jogo guarda, mas não conta: dois no máximo e 6 de sobra.
+    const top = field => Math.min(252, Number(field.max));
+    const used = () => fields.reduce((all, f) => all + (Number(f.value) || 0), 0);
+    const show = () => {
+      sum.textContent = `${used()} / ${total}`;
+      sum.classList.toggle('warn', used() > total);
+      for (const f of fields) f.closest('.withmax').querySelector('button').setAttribute('aria-pressed', Number(f.value) >= top(f));
+    };
+    for (const field of fields) {
+      const button = field.closest('.withmax').querySelector('button');
+      button.hidden = false;
+      // Tocar de novo zera. O terceiro recebe só o que resta: 252, 252 e 6.
+      button.addEventListener('click', () => {
+        const now = Number(field.value) || 0;
+        const room = Math.max(0, Math.min(top(field), total - (used() - now)));
+        field.value = now === room ? 0 : room;
+        show();
+      });
+      field.addEventListener('input', show);
+    }
+    show();
+  }
+  for (const button of document.querySelectorAll('[data-todos]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => { for (const f of button.closest('fieldset').querySelectorAll('input[type=number]')) f.value = f.max; });
+  }
+
+  const key = 'ordem-especies';
+  const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const save = value => { try { localStorage.setItem(key, value); } catch { /* A escolha vale só nesta página. */ } };
+  for (const button of document.querySelectorAll('[data-ordem]')) {
+    const select = document.getElementById(button.dataset.ordem);
+    const mons = [...select.options].map(option => ({ option, id: Number(option.value), name: option.textContent.trim().replace(/^\d+ /, '') }));
+    const sort = az => {
+      const chosen = select.value;
+      mons.sort((a, b) => az ? a.name.localeCompare(b.name) : a.id - b.id);
+      for (const { option, id, name } of mons) option.textContent = az ? name : `${String(id).padStart(3, '0')} ${name}`;
+      select.append(...mons.map(m => m.option));
+      select.value = chosen;
+      button.textContent = az ? button.dataset.az : button.dataset.dex;
+    };
+    let az = read() === 'az';
+    button.hidden = false;
+    button.addEventListener('click', () => { az = !az; save(az ? 'az' : 'dex'); sort(az); });
+    sort(az);
+  }
+})();

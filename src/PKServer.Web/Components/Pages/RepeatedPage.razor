@@ -8,29 +8,42 @@
 {
     <h2>No banco</h2>
     <p>O mesmo Pokémon, ou a mesma linha evolutiva com o mesmo apelido. Escolha qual fica: os outros do grupo são apagados do banco, e o Histórico desfaz.</p>
-    @foreach (var group in _alike.Take(Limit))
+    <p class="muted">Vem marcado o da geração mais baixa: um de GBA ainda pode ir para o DS, e o contrário não vale.</p>
+    <form method="post" action="/banco/ficar" class="stack">
+    <AntiforgeryToken />
+    <input type="hidden" name="grupos" value="@Math.Min(Limit, _alike.Count)" />
+    @foreach (var (at, group) in _alike.Take(Limit).Index())
     {
-        <form method="post" action="/banco/ficar" class="panel">
-            <AntiforgeryToken />
+        <div class="panel">
             <div class="versus">
                 @foreach (var (owned, index) in group.Select((o, i) => (o, i)))
                 {
                     <label class="choice">
-                        <input type="radio" name="fica" value="@owned.Banked!.Id" checked="@(index == 0)" />
-                        <input type="hidden" name="grupo" value="@owned.Banked.Id" />
+                        <input type="radio" name="@($"fica{at}")" value="@owned.Banked!.Id" checked="@(index == 0)" />
+                        <input type="hidden" name="@($"grupo{at}")" value="@owned.Banked.Id" />
                         @if (owned.Mon.Icon is { } icon) { <img src="@icon" alt="" loading="lazy" /> }
-                        <strong translate="no">@(owned.Mon.Nickname ?? owned.Mon.Species)</strong>
-                        <span>@owned.Mon.Species, Nv. @owned.Mon.Level@(owned.Mon.Shiny ? " ★" : "")</span>
-                        <small translate="no">@owned.Banked.From</small>
-                        <small>@owned.Mon.Nature, @owned.Mon.Ability</small>
-                        <small>@string.Join(", ", owned.Mon.Moves)</small>
-                        <small>IVs @owned.Mon.IVs.Sum()/186 · EVs @owned.Mon.EVs.Sum()</small>
+                        <span class="about">
+                            <strong translate="no">@if (owned.Mon.Shiny) { <span class="shiny">★ </span> }@(owned.Mon.Nickname ?? owned.Mon.Species)</strong>
+                            <span>@owned.Mon.Species, Nv. @owned.Mon.Level</span>
+                            <small translate="no">@owned.Banked.From · Gen @Collection.GenerationOf(owned)</small>
+                            <small>@owned.Mon.Nature, @owned.Mon.Ability</small>
+                            <small>@string.Join(", ", owned.Mon.Moves)</small>
+                            <small>IVs @owned.Mon.IVs.Sum()/186 · EVs @owned.Mon.EVs.Sum()</small>
+                        </span>
                     </label>
                 }
+                <label class="choice all"><input type="radio" name="@($"fica{at}")" value="" /><span class="about"><span>Ficar com todos</span></span></label>
             </div>
-            <button class="action quiet">Ficar só com o escolhido</button>
-        </form>
+            <button class="action quiet" name="so" value="@at">Ficar só com o escolhido</button>
+        </div>
     }
+    <div class="panel">
+        <p><strong>Ficar com os escolhidos de todos os grupos</strong></p>
+        <p class="muted">Os outros são apagados do banco. Um só Desfazer traz todos de volta.</p>
+        <button class="action">Aplicar as escolhas</button>
+        @if (_alike.Count > Limit) { <p class="muted">Mostrando os @Limit primeiros de @_alike.Count.</p> }
+    </div>
+    </form>
     <h2>Em qualquer lugar</h2>
 }
 <p>O mesmo Pokémon em mais de um lugar. É normal depois de copiar para o banco ou de jogar duas romhacks com ele.</p>

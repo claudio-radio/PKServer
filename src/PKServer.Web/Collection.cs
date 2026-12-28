@@ -68,7 +68,11 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     /// <summary>Os que aparecem mais de uma vez, contando saves e banco.</summary>
     public IReadOnlyList<IReadOnlyList<Owned>> Repeated() => [.. All().Where(o => !o.Mon.Egg && o.Mon.Readable).GroupBy(o => o.Mon.Key).Where(g => g.Count() > 1).OrderBy(g => g.First().Mon.SpeciesId).Select(g => g.ToList())];
 
-    /// <summary>Grupos do banco que parecem o mesmo Pokémon: o mesmo número interno, ou a mesma linha evolutiva com o mesmo apelido.</summary>
+    /// <summary>A geração em que ele está guardado. As romhacks têm formatos próprios, todos de GBA ou DS.</summary>
+    public static int GenerationOf(Owned owned) => owned.Banked?.Format is { Length: 3 } format && format.StartsWith("PK", StringComparison.Ordinal) && char.IsDigit(format[2]) ? format[2] - '0' : 3;
+
+    /// <summary>Do banco, o de geração mais baixa vem primeiro: ele ainda serve para o GBA e para o DS.</summary>
+    /// <remarks>Grupos do banco que parecem o mesmo Pokémon: o mesmo número interno, ou a mesma linha evolutiva com o mesmo apelido.</remarks>
     public IReadOnlyList<IReadOnlyList<Owned>> LookAlikes()
     {
         var mons = InBank().Where(o => o.Mon is { Egg: false, Readable: true }).ToList();
@@ -91,7 +95,7 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
             into.Add(owned);
             foreach (var key in keys) home[key] = into;
         }
-        return [.. groups.Where(g => g.Count > 1).OrderBy(g => g[0].Mon.SpeciesId).Select(g => (IReadOnlyList<Owned>)[.. g.OrderByDescending(o => o.Mon.Level)])];
+        return [.. groups.Where(g => g.Count > 1).OrderBy(g => g[0].Mon.SpeciesId).Select(g => (IReadOnlyList<Owned>)[.. g.OrderBy(o => GenerationOf(o) is var gen && gen < 3 ? 99 : gen).ThenByDescending(o => o.Mon.Level)])];
     }
 
     /// <summary>Onde conseguir a espécie nos jogos de GBA e DS.</summary>

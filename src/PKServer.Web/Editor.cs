@@ -68,6 +68,30 @@ public sealed class Editor(Mover mover)
     public Operation Edit(string target, string hash, IReadOnlyList<string> items, MonForm form, bool acceptIllegal, string what = "Edição") =>
         mover.ChangeMons(target, hash, items, what, (session, place) => MonEditor.Apply(session, place, form, acceptIllegal));
 
+    /// <summary>Volta ao começo onde ele está: primeira forma, golpes do nível, sem EVs. Natureza, IVs, shiny, item e apelido ficam.</summary>
+    public Operation Restart(string target, string hash, IReadOnlyList<string> items, int level) => mover.ChangeMons(target, hash, items, "Recomeço", (session, place) =>
+    {
+        if (level is not (1 or 5)) throw new RefusedException("Recomece no nível 5 ou no 1.");
+        var mon = Occupied(session, place);
+        if (session.Snapshot.Slots.First(s => s.Box == place.Box && s.Slot == place.Slot).IsEgg) throw new RefusedException("Um ovo já está no começo.");
+        var first = Family.Line(mon.Species).Where(s => Mover.Exists(session, s)).DefaultIfEmpty(mon.Species).Last();
+        // A habilidade segue a posição: a segunda da forma atual vira a segunda da primeira forma.
+        var (had, has) = (session.GetAbilityChoices(mon.Species, mon.Form).ToList(), session.GetAbilityChoices(first, 0).ToList());
+        int? ability = first == mon.Species || has.Count == 0 ? null : has[Math.Clamp(had.IndexOf(mon.Ability), 0, has.Count - 1)] is > 0 and var same ? same : has[0];
+        var moves = Mover.Learned(session, first, level).Select(m => m.Id).Reverse().Take(4).ToList();
+        if (moves.Count == 0) moves.Add(33); // Tackle
+        while (moves.Count < 4) moves.Add(0);
+        var renamed = first != mon.Species && Collection.SameName(mon.Nickname, mon.SpeciesName);
+        session.ApplyEdit(place.Box, place.Slot, new(Species: first != mon.Species ? first : null, Level: level, Ability: ability, Friendship: 70, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: [0, 0, 0, 0, 0, 0]));
+        if (renamed && !Collection.SameName(session.ReadEntity(place.Box, place.Slot).Nickname, Collection.SpeciesName(first))) session.ApplyEdit(place.Box, place.Slot, new(Nickname: Collection.SpeciesName(first)));
+        // Ninguém pode ter sido encontrado num nível maior que o atual.
+        try { if (session.GetMetInfo(place.Box, place.Slot) is { MetLevel: var met } && met > level) session.ApplyMetEdit(place.Box, place.Slot, new(MetLevel: level)); }
+        catch (Exception error) when (error is NotSupportedException or InvalidOperationException) { } // Várias romhacks não guardam isso.
+        var now = session.ReadEntity(place.Box, place.Slot);
+        if (now.Species != first || now.Level != level || now.EVs.Any(e => e != 0) || now.Nature != mon.Nature || !now.IVs.SequenceEqual(mon.IVs) || now.IsShiny != mon.IsShiny || now.HeldItem != mon.HeldItem)
+            throw new RefusedException($"O jogo não guardou {mon.SpeciesName} como pedido. Nada foi gravado.");
+    });
+
     public Operation Heal(string target, string hash, IReadOnlyList<string> items) => mover.ChangeMons(target, hash, items, "Cura", (session, place) =>
     {
         if (session is SaveEngineSession || BulkBoxActions.OwnBatch(session)) BulkBoxActions.Heal(session, [(place.Box, place.Slot)]);

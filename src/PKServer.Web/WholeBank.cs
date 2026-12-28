@@ -1,37 +1,64 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using PKForge.Domain;
+using PKForge.Engine;
 
 namespace PKServer.Web;
 
 /// <summary>Como os Pokémon do banco chegam ao jogo que está começando.</summary>
 public enum StartMode { Five, One, Egg, Same }
 
+/// <summary>Como um Pokémon ficou na análise de legalidade ao chegar.</summary>
+public enum Fit { Unknown, Legal, Fixed, Left }
+
 /// <param name="Boxes">Caixas do banco, a partir de 0; vazio para todas.</param>
 /// <param name="OnePerLine">De cada linha evolutiva vai um só: o favorito, senão o shiny, senão o de maior nível.</param>
-public sealed record StartRequest(string Target, string TargetHash, StartMode Mode, IReadOnlyList<int> Boxes, bool OnePerLine = false);
+public sealed record StartRequest(string Target, string TargetHash, StartMode Mode, IReadOnlyList<int> Boxes, bool OnePerLine = false, bool Legal = false);
 
 /// <param name="Hatched">Nasceu de ovo no jogo. Lendários e outros sem ovo recomeçam sem isso.</param>
-public sealed record StartGuest(MonView Mon, string Becomes, int Level, bool Hatched);
+public sealed record StartGuest(MonView Mon, string Becomes, int Level, bool Hatched, Fit Fit);
 
 /// <param name="Left">Os que o jogo não aceita, com o motivo.</param>
 /// <param name="NoRoom">Quantos ficaram de fora por falta de vaga.</param>
 /// <param name="Repeated">Quantos ficaram porque já ia um da mesma linha.</param>
 /// <param name="Free">Vagas livres nas caixas depois da cópia.</param>
-public sealed record StartReport(IReadOnlyList<StartGuest> Guests, IReadOnlyList<(string Name, string Why)> Left, int NoRoom, int Free, int Repeated);
+public sealed record StartReport(IReadOnlyList<StartGuest> Guests, IReadOnlyList<(string Name, string Why)> Left, int NoRoom, int Free, int Repeated, string Token = "");
 
 /// <summary>Copia o banco inteiro para um jogo de uma vez. Quem não passa fica de fora, e os outros seguem.</summary>
 public sealed partial class Mover
 {
     private const int Tries = 3;
 
-    /// <summary>Faz tudo em memória e conta o que aconteceria.</summary>
-    public StartReport RehearseStart(StartRequest request) => Settle(request).Report;
+    /// <summary>Procurar versões legais é lento, e o motor atende um pedido por vez. Quem passar do prazo fica como está.</summary>
+    private static readonly TimeSpan FixTime = TimeSpan.FromSeconds(45);
 
-    public Operation StartWithBank(StartRequest request)
+    private readonly LegalizerService _fixer = new();
+    private readonly ConcurrentQueue<(string Token, Prepared Change)> _starts = new();
+
+    /// <summary>Faz tudo em memória e guarda o resultado: o que a prévia mostra é exatamente o que se grava.</summary>
+    public StartReport RehearseStart(StartRequest request)
     {
         var (target, after, report) = Settle(request);
-        if (report.Guests.Count == 0) throw new RefusedException("Nenhum Pokémon do banco pode entrar neste jogo.");
-        return ledger.Apply($"Cópia de {report.Guests.Count} Pokémon do banco → {target.Label}", [Change(target, after)]);
+        var token = Guid.NewGuid().ToString("N");
+        if (report.Guests.Count > 0) _starts.Enqueue((token, new($"Cópia de {report.Guests.Count} Pokémon do banco → {target.Label}", Change(target, after))));
+        while (_starts.Count > 10) _starts.TryDequeue(out _);
+        return report with { Token = token };
     }
+
+    public Operation StartWithBank(string token) => _starts.FirstOrDefault(s => s.Token == token).Change is { } change
+        ? Commit(change) : throw new RefusedException("Essa prévia expirou. Abra de novo e confira o resultado.");
+
+    /// <summary>Ajusta os Pokémon das caixas que não passam na análise. Quem não dá para ajustar sem perder algo fica como está.</summary>
+    public Operation FixAll(string id, string hash) => Change(id, hash, session =>
+    {
+        var clock = Stopwatch.StartNew();
+        var wrong = new LegalityService().Sweep(session).Where(r => !r.Valid && r.Box >= 0).Select(r => new Place(r.Box, r.Slot)).ToList();
+        // Um ovo tem regras próprias, e uma carta mora em outra parte do save.
+        var touched = wrong.Where(p => session.Snapshot.Slots.First(s => s.Box == p.Box && s.Slot == p.Slot) is { IsEgg: false } && !HoldsMail(session.ExportSlot(p.Box, p.Slot)) && !SaveView.Misread(session, p.Box, p.Slot)).ToList();
+        var count = touched.Count(p => Fix(session, p, clock) == Fit.Fixed);
+        if (count == 0) throw new RefusedException("Não achei ajuste que mantenha espécie, nível, natureza, IVs, EVs, shiny, item e apelido. Tente um por um.");
+        return ($"Ajuste de legalidade em {count} Pokémon", touched);
+    }, onlyMons: true);
 
     private (Loaded Target, byte[] After, StartReport Report) Settle(StartRequest request)
     {
@@ -66,8 +93,10 @@ public sealed partial class Mover
         List<StartGuest> guests = [];
         List<Place> landed = [];
         var (noRoom, free) = (0, 0);
+        var clock = new Stopwatch();
         var after = Edit(target, session =>
         {
+            clock.Start();
             var open = new Queue<Place>(session.Snapshot.Slots.Where(s => s.Box >= 0 && s.Species is null).OrderBy(s => s.Box).ThenBy(s => s.Slot).Select(s => new Place(s.Box, s.Slot)));
             Place? spoiled = null;
             foreach (var original in originals)
@@ -84,7 +113,7 @@ public sealed partial class Mover
                     continue;
                 }
                 landed.Add(open.Dequeue());
-                guests.Add(new(original.View, plan.Line.First(l => l.Id == plan.Wish.Species).Name, plan.Wish.Level, plan.Wish.Egg));
+                guests.Add(new(original.View, plan.Line.First(l => l.Id == plan.Wish.Species).Name, plan.Wish.Level, plan.Wish.Egg, request.Legal ? Fix(session, place, clock) : Fit.Unknown));
             }
             free = open.Count;
             // A vaga de uma tentativa que falhou está vazia, mas foi escrita.
@@ -112,6 +141,32 @@ public sealed partial class Mover
             if (line.Count > 0 && CanHatch(session, line[^1])) return Plan(session, original, null, ask with { Egg = true });
         }
         return Plan(session, original, null, ask with { First = true, Level = mode == StartMode.One ? 1 : 5 });
+    }
+
+    /// <summary>Os campos que ninguém aceita perder em troca de um Pokémon legal.</summary>
+    private static string Core(EntityDetail mon) => $"{mon.Species} {mon.Level} {mon.Nature} {mon.IsShiny} {mon.HeldItem} {string.Join(',', mon.IVs)} {string.Join(',', mon.EVs)} {mon.Nickname}";
+
+    /// <summary>Procura a versão legal de quem acabou de chegar. Se ela mudar espécie, nível, natureza, IVs, EVs, shiny, item, apelido ou der outro treinador que não o do jogo, tudo fica como estava.</summary>
+    private Fit Fix(ISaveEngineSession session, Place place, Stopwatch clock)
+    {
+        if (!IsOriginal(session)) return Fit.Unknown;
+        var legality = new LegalityService();
+        if (legality.Analyze(session, place.Box, place.Slot).Valid) return Fit.Legal;
+        // Na equipe, soltar a vaga desloca os outros: não haveria como voltar atrás.
+        if (place.Box < 0 || clock.Elapsed > FixTime) return Fit.Left;
+        var before = session.ReadEntity(place.Box, place.Slot);
+        var was = session.ExportSlot(place.Box, place.Slot);
+        try
+        {
+            if (_fixer.LegalizeSlot(session, place.Box, place.Slot).Success && session.ReadEntity(place.Box, place.Slot) is var now && Core(now) == Core(before)
+                && (now.OriginalTrainer == before.OriginalTrainer || now.OriginalTrainer == session.GetTrainer().Name)
+                && legality.Analyze(session, place.Box, place.Slot).Valid && !SaveView.Misread(session, place.Box, place.Slot)) return Fit.Fixed;
+        }
+        catch (Exception) { }
+        session.ReleaseSlot(place.Box, place.Slot);
+        if (!session.ImportSlot(place.Box, place.Slot, was.Data.ToArray(), was.Format) || Key(session.ExportSlot(place.Box, place.Slot).Data) != Key(was.Data))
+            throw new RefusedException("O app não conseguiu voltar atrás em um ajuste de legalidade. Nada foi gravado.");
+        return Fit.Left;
     }
 
     private static bool Settles(ISaveEngineSession session, Place place, Original original, AdaptWish wish)

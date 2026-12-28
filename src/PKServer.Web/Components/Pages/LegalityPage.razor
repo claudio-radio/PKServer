@@ -11,6 +11,16 @@
     {
         <p class="muted">Ilegal aqui quer dizer que o jogo original não geraria o Pokémon assim. Ele continua funcionando no jogo.</p>
     }
+    @if (CanWrite && _illegal.Any(i => i.At.Box >= 0))
+    {
+        <form method="post" action="/save/@Id/legalizar-todos" class="panel">
+            <AntiforgeryToken />
+            <input type="hidden" name="h" value="@Hash" />
+            <p><strong>Ajustar os que dão</strong></p>
+            <p class="muted">Só nas caixas. O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto.</p>
+            <button class="action quiet">Ajustar todos</button>
+        </form>
+    }
     <ul class="saves">
         @foreach (var (name, place, lines, at) in _illegal)
         {
@@ -23,7 +33,7 @@
                 }
                 @if (CanWrite)
                 {
-                    <a class="action quiet" href="/save/@Id/legalizar?v=@at">Tornar legal</a>
+                    <a class="action quiet" href="/legalidade?de=@Id&v=@at">Ver sugestões</a>
                 }
             </div></li>
         }

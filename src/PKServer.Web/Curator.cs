@@ -16,18 +16,23 @@ public sealed partial class Mover
     /// Copia para o banco os Pokémon destes saves que ainda não estão lá, em caixas novas com o nome do jogo.
     /// Os saves não mudam. Um Pokémon conta como o mesmo pelo número interno, treinador e linha evolutiva.
     /// </summary>
-    public Operation Collect(IReadOnlyList<SaveEntry> saves)
+    /// <param name="prefer">Zero traz todas as versões. Um Pokémon que está em vários jogos vem do desta geração. Sem ela, da mais antiga: um de GBA vai para qualquer jogo depois, e o contrário não vale.</param>
+    public Operation Collect(IReadOnlyList<SaveEntry> saves, int prefer = 3)
     {
+        // Com 0, cada versão conta como outra: só não vem de novo a que está no banco igual, byte a byte.
+        var every = prefer == 0;
         var known = bank.All().Select(bank.View).OfType<MonView>().Select(m => m.Key).ToHashSet();
+        var stored = every ? bank.All().Select(e => Key(e.Data)).ToHashSet() : [];
         var names = bank.Names().ToList();
         List<FileChange> changes = [];
         var (now, count, skipped) = (DateTime.UtcNow, 0, 0);
-        foreach (var save in saves.Where(s => WhyReadOnly(s) is null || OnlyCopies(s)))
+        foreach (var save in saves.Where(s => WhyReadOnly(s) is null || OnlyCopies(s)).Select(s => (Save: s, Generation: catalog.Read(s, x => x.Snapshot.Generation)))
+            .OrderBy(s => !every && s.Generation != prefer).ThenBy(s => s.Generation < 3).ThenBy(s => s.Generation).Select(s => s.Save))
         {
             var label = LabelOf(save);
             var fresh = catalog.Read(save, session => session.Snapshot.Slots.Where(s => s is { Species: not null, IsEgg: false }).Select(s =>
             {
-                if (!known.Add(SaveView.Mon(session, s).Key)) return null;
+                if (every ? !stored.Add(Key(session.ExportSlot(s.Box, s.Slot).Data)) : !known.Add(SaveView.Mon(session, s).Key)) return null;
                 try { return Take(session, [new(s.Box, s.Slot)], leaving: false)[0]; }
                 // Uma carta ou um dado estragado não impede os outros.
                 catch (RefusedException)

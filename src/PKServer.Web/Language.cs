@@ -120,6 +120,6 @@ public sealed partial class Language
 
     [GeneratedRegex(@"\{(\d)\}")] private static partial Regex Hole();
     [GeneratedRegex("<[^>]*>")] private static partial Regex Tag();
-    [GeneratedRegex("((?:aria-label|placeholder|label|title)=)\"([^\"]*)\"")] private static partial Regex Attribute();
+    [GeneratedRegex("((?:aria-label|placeholder|label|title|data-zerar|data-dex|data-az)=)\"([^\"]*)\"")] private static partial Regex Attribute();
     [GeneratedRegex(@"[ \t\r\n]+")] private static partial Regex Spaces();
 }

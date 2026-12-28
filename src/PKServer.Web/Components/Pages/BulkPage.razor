@@ -39,6 +39,7 @@
     <div class="pair">
         @foreach (var (action, label) in Actions) { <button class="action quiet" formaction="/pokemon/@action">@label</button> }
     </div>
+    <p class="muted">Recomeçar volta para a primeira forma, com os golpes do nível e sem EVs. Natureza, IVs, shiny, item e apelido ficam.</p>
     <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="50" required /></label>
     <button class="action quiet" formaction="/pokemon/nivel">Mudar nível</button>
     <label class="field"><span>Natureza</span><select name="natureza">
@@ -58,6 +59,6 @@
 
     private static readonly (string Action, string Label)[] Actions =
     [
-        ("curar", "Curar"), ("iv-max", "IVs no máximo"), ("ev-zero", "Zerar EVs"), ("amizade", "Amizade no máximo"), ("pp", "PP no máximo"), ("shiny", "Deixar shiny"), ("sem-shiny", "Tirar shiny"), ("legalizar", "Tornar legal"),
+        ("recomecar-5", "Recomeçar no nível 5"), ("recomecar-1", "Recomeçar no nível 1"), ("curar", "Curar"), ("iv-max", "IVs no máximo"), ("ev-zero", "Zerar EVs"), ("amizade", "Amizade no máximo"), ("pp", "PP no máximo"), ("shiny", "Deixar shiny"), ("sem-shiny", "Tirar shiny"), ("legalizar", "Tornar legal"),
     ];
 }

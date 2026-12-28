@@ -63,6 +63,7 @@
                 <a href="/lado?save=@Id">Lado a lado com o banco</a>
                 <a href="/comecar?para=@Id">Trazer o banco inteiro</a>
             }
+            @if (_original) { <a href="/save/@Id/legalidade">Checar legalidade de todos</a> }
         </p>
         @if (_canMove && !Todas) { <p class="muted mouse">No computador, arraste um Pokémon até outra vaga. O app pergunta se é para mover ou copiar.</p> }
         <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
@@ -85,8 +86,9 @@
                              Origin="@Mover.BankId" Screen="@Screen" ItemOf="IdOf" At="slot => new Place(_shelf.Number - 1, slot - 1).ToString()">
                         <Action Context="mon">
                             <div class="links">
-                                <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Id">Levar para este jogo</a>
-                                <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)">Editar</a>
+                                <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Id&tela=@Screen">Copiar para este jogo</a>
+                                <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)&tela=@Screen">Editar</a>
+                                <a class="action quiet" href="/legalidade?de=@Mover.BankId&v=@IdOf(mon)&tela=@Screen">Legalidade</a>
                                 <a class="action quiet" href="/banco?caixa=@_shelf.Number">Abrir no banco</a>
                             </div>
                         </Action>
@@ -137,7 +139,6 @@
                 <a href="/save/@Id/resumo">Resumo</a>
                 <a href="/save/@Id/batalha">Batalha</a>
                 @if (!_canMove) { <a href="/save/@Id/mochila">Mochila</a> }
-                <a href="/save/@Id/legalidade">Legalidade</a>
                 <a href="/save/@Id/comparar">Comparar</a>
             }
             <a href="/save/@Id/cobertura">O que este jogo tem</a>
@@ -173,6 +174,8 @@ else
     private string At(int game, int bank) => $"/save/{Id}?caixa={game}&banco={bank}#caixas";
 
     private string Screen => $"{Id}.{_now.Number}.{_shelf.Number}";
+
+    private string? Back => _canMove && !Todas ? $"&tela={Screen}" : null;
 
     private BankEntry StoredAt(MonView mon) => _stored[new Place(_shelf.Number - 1, mon.Slot - 1)];
 
@@ -211,11 +214,15 @@ else
             }
             @if (_canMove)
             {
-                <a class="action @(Todas ? null : "quiet")" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover ou copiar</a>
+                <a class="action @(Todas ? null : "quiet")" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1) + Back)">Mover ou copiar</a>
             }
             @if (_canMove)
             {
-                <a class="action quiet" href="/editar?de=@Id&v=@(new Place(box, mon.Slot - 1))">Editar</a>
+                <a class="action quiet" href="/editar?de=@Id&v=@(new Place(box, mon.Slot - 1) + Back)">Editar</a>
+            }
+            @if (_original)
+            {
+                <a class="action quiet" href="/legalidade?de=@Id&v=@(new Place(box, mon.Slot - 1) + Back)">Legalidade</a>
             }
             @if (_canMove)
             {

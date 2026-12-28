@@ -258,7 +258,7 @@ Fitas ¦ Ribbons ¦ Cintas
 Gravar mesmo se ele deixar de ser legal ¦ Save even if it stops being legal ¦ Guardar aunque deje de ser legal
 Um toque ¦ One tap ¦ Un toque
 IVs no máximo ¦ Max IVs ¦ IV al máximo
-Zerar EVs ¦ Clear EVs ¦ EV a cero
+Zerar EVs ¦ Reset EVs ¦ Reiniciar EVs
 PP no máximo ¦ Max PP ¦ PP al máximo
 Curar ¦ Heal ¦ Curar
 Fitas possíveis ¦ All possible ribbons ¦ Cintas posibles
@@ -798,7 +798,6 @@ Golpes de ovo ¦ Egg moves ¦ Movimientos huevo
 Manter a natureza ¦ Keep the nature ¦ Mantener la naturaleza
 Manter os IVs ¦ Keep the IVs ¦ Mantener los IVs
 Todos no máximo (31) ¦ All at the maximum (31) ¦ Todos al máximo (31)
-Repartir o máximo (85 em cada) ¦ Split the maximum (85 each) ¦ Repartir el máximo (85 en cada uno)
 Nas romhacks, as listas "aprende por nível" e de golpes de ovo vêm dos jogos oficiais e podem não bater com as da romhack. O app só oferece golpes e habilidades que o destino conhece. ¦ For ROM hacks, the "learns by level" and egg move lists come from the official games and may not match the hack. The app only offers moves and abilities the target knows. ¦ En las romhacks, las listas "aprende por nivel" y de movimientos huevo vienen de los juegos oficiales y pueden no coincidir con las de la romhack. La app solo ofrece movimientos y habilidades que el destino conoce.
 Neste jogo o app não sabe fazer {0} nascer de um ovo. ¦ The app cannot hatch {0} from an egg in this game. ¦ En este juego la app no puede hacer nacer {0} de un huevo.
 Um ovo não choca nesse lugar neste jogo. ¦ An egg does not hatch there in this game. ¦ Un huevo no eclosiona en ese lugar en este juego.
@@ -921,3 +920,83 @@ Só um de cada linha evolutiva ¦ Only one per evolution line ¦ Solo uno de cad
 Se você tem Bulbasaur e Venusaur, vai um só: o favorito, senão o shiny, senão o de maior nível. ¦ If you have Bulbasaur and Venusaur, only one goes: the favorite, else the shiny, else the highest level. ¦ Si tienes Bulbasaur y Venusaur, va uno solo: el favorito, si no el shiny, si no el de mayor nivel.
 Repetidos que ficam ¦ Repeats staying behind ¦ Repetidos que se quedan
 Prévia ¦ Preview ¦ Vista previa
+Todos no máximo ¦ All at max ¦ Todos al máximo
+Em ordem de Pokédex. Trocar para A–Z ¦ Pokédex order. Switch to A–Z ¦ Orden de Pokédex. Cambiar a A–Z
+Em ordem alfabética. Trocar para Pokédex ¦ Alphabetical order. Switch to Pokédex ¦ Orden alfabético. Cambiar a Pokédex
+Fazer os ajustes para ficar legal ¦ Make the adjustments to be legal ¦ Hacer los ajustes para que sea legal
+Fazer os ajustes para ficarem legais ¦ Make the adjustments so they are legal ¦ Hacer los ajustes para que sean legales
+O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto. ¦ The app only changes what does not affect species, level, nature, IVs, EVs, shiny, item or nickname. With many, it takes up to a minute. ¦ La app solo cambia lo que no afecta a especie, nivel, naturaleza, IVs, EVs, shiny, objeto ni mote. Con muchos, tarda hasta un minuto.
+O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto. No nível 5 e nascidos de ovo, a maioria passa. ¦ The app only changes what does not affect species, level, nature, IVs, EVs, shiny, item or nickname. With many, it takes up to a minute. At level 5 and hatched from eggs, most pass. ¦ La app solo cambia lo que no afecta a especie, nivel, naturaleza, IVs, EVs, shiny, objeto ni mote. Con muchos, tarda hasta un minuto. En el nivel 5 y nacidos de huevo, la mayoría pasa.
+Copiar deixa o original no banco. Mover tira do banco. ¦ Copy leaves the original in the bank. Move takes it out of the bank. ¦ Copiar deja el original en el banco. Mover lo saca del banco.
+Copiar para este jogo ¦ Copy to this game ¦ Copiar a este juego
+Checar legalidade de todos ¦ Check legality of all ¦ Comprobar la legalidad de todos
+Se ele está em vários jogos ¦ If it is in several games ¦ Si está en varios juegos
+Gen 3: máxima compatibilidade ¦ Gen 3: maximum compatibility ¦ Gen 3: máxima compatibilidad
+Trazer todas as versões, e eu escolho ¦ Bring all versions, and I choose ¦ Traer todas las versiones, y yo elijo
+A versão da Gen 3 serve para jogos de GBA e de DS. A que já passou para o DS não volta para o GBA. Com todas as versões, você escolhe em Repetidos qual fica. ¦ The Gen 3 version works for GBA and DS games. One that already went to the DS does not go back to the GBA. With all versions, you choose in Duplicates which one stays. ¦ La versión de la Gen 3 sirve para juegos de GBA y de DS. La que ya pasó a la DS no vuelve a la GBA. Con todas las versiones, eliges en Repetidos cuál se queda.
+Ver sugestões ¦ See suggestions ¦ Ver sugerencias
+Ajustar os que dão ¦ Fix the ones that can be fixed ¦ Ajustar los que se pueda
+Só nas caixas. O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto. ¦ Boxes only. The app only changes what does not affect species, level, nature, IVs, EVs, shiny, item or nickname. With many, it takes up to a minute. ¦ Solo en las cajas. La app solo cambia lo que no afecta a especie, nivel, naturaleza, IVs, EVs, shiny, objeto ni mote. Con muchos, tarda hasta un minuto.
+Ajustar todos ¦ Fix all ¦ Ajustar todos
+Legalidade · PKServer ¦ Legality · PKServer ¦ Legalidad · PKServer
+Passa na análise do PKHeX: um jogo original geraria este Pokémon. ¦ It passes PKHeX's check: an original game would produce this Pokémon. ¦ Pasa el análisis de PKHeX: un juego original generaría este Pokémon.
+Não passa na análise. O Pokémon continua funcionando no jogo. ¦ It does not pass the check. The Pokémon still works in the game. ¦ No pasa el análisis. El Pokémon sigue funcionando en el juego.
+O que não bate ¦ What does not match ¦ Lo que no cuadra
+Como o PKHeX escreve ¦ PKHeX's own words ¦ Como lo escribe PKHeX
+Sugestão ¦ Suggestion ¦ Sugerencia
+A versão mais parecida que um jogo original geraria. O que muda está destacado. ¦ The closest version an original game would produce. What changes is highlighted. ¦ La versión más parecida que un juego original generaría. Lo que cambia está destacado.
+Procurar sugestão ¦ Find a suggestion ¦ Buscar sugerencia
+Costuma ser rápido, mas pode levar 15 segundos. Nada é gravado sem você confirmar. ¦ Usually quick, but it can take 15 seconds. Nothing is saved until you confirm. ¦ Suele ser rápido, pero puede tardar 15 segundos. No se guarda nada sin que confirmes.
+Editar à mão ¦ Edit by hand ¦ Editar a mano
+O nível é menor que o nível em que ele foi encontrado. Suba o nível, ou leve uma cópia nascida de ovo. ¦ Its level is lower than the level it was met at. Raise the level, or bring a copy hatched from an egg. ¦ El nivel es menor que el nivel en que fue encontrado. Sube el nivel, o lleva una copia nacida de huevo.
+Nenhum jogo original dá esta espécie com esse lugar, nível e jogo de origem. Confira a Origem, em Editar. ¦ No original game gives this species with that place, level and origin game. Check Origin, in Edit. ¦ Ningún juego original da esta especie con ese lugar, nivel y juego de origen. Revisa el Origen, en Editar.
+Ele não poderia ter evoluído nesse nível ou desse jeito. ¦ It could not have evolved at that level or in that way. ¦ No podría haber evolucionado en ese nivel o de esa manera.
+O número interno não combina com o tipo de encontro, o gênero ou o shiny. Só gerando outro. ¦ The internal number does not match the kind of encounter, the gender or the shiny. Only generating another one fixes it. ¦ El número interno no cuadra con el tipo de encuentro, el género o el shiny. Solo generando otro.
+Tem um golpe que ele não aprende assim. Golpe de ovo pede um Pokémon que nasceu de ovo. ¦ It has a move it cannot learn like this. An egg move requires a Pokémon that hatched from an egg. ¦ Tiene un movimiento que no aprende así. Un movimiento huevo pide un Pokémon que nació de un huevo.
+A habilidade não combina com o número interno ou com a espécie. ¦ The ability does not match the internal number or the species. ¦ La habilidad no cuadra con el número interno o con la especie.
+Ele não poderia estar nessa bola. Quem nasce de ovo no GBA e no DS vem em Poké Ball. ¦ It could not be in that ball. On GBA and DS, those hatched from eggs come in a Poké Ball. ¦ No podría estar en esa ball. Los que nacen de huevo en GBA y DS vienen en Poké Ball.
+O nível ao ser encontrado não bate com a origem. ¦ The met level does not match the origin. ¦ El nivel de encuentro no cuadra con el origen.
+O apelido não é um que o jogo de origem aceitaria. ¦ The nickname is not one the origin game would accept. ¦ El mote no es uno que el juego de origen aceptaría.
+O nome ou o ID do treinador não bate com a origem. ¦ The trainer's name or ID does not match the origin. ¦ El nombre o el ID del entrenador no cuadra con el origen.
+A marca de encontro de evento está errada. ¦ The event encounter mark is wrong. ¦ La marca de encuentro de evento está mal.
+Tem ou falta uma fita. ¦ It has an extra ribbon or is missing one. ¦ Le sobra o le falta una cinta.
+Os EVs não batem com o nível ou passam do limite. ¦ The EVs do not match the level or exceed the limit. ¦ Los EVs no cuadran con el nivel o pasan del límite.
+Este Pokémon está no formato de uma romhack, e a análise só conhece os jogos originais. Leve uma cópia para um jogo original e cheque lá. ¦ This Pokémon is in a ROM hack's format, and the check only knows the original games. Bring a copy to an original game and check it there. ¦ Este Pokémon está en el formato de una romhack, y el análisis solo conoce los juegos originales. Lleva una copia a un juego original y compruébalo allí.
+Legais ¦ Legal ¦ Legales
+Seguem sem passar ¦ Still not passing ¦ Siguen sin pasar
+ajustado ¦ fixed ¦ ajustado
+não passa na análise ¦ does not pass the check ¦ no pasa el análisis
+Vem marcado o da geração mais baixa: um de GBA ainda pode ir para o DS, e o contrário não vale. ¦ The one from the lowest generation comes checked: one from GBA can still go to the DS, and not the other way around. ¦ Viene marcado el de la generación más baja: uno de GBA todavía puede ir a la DS, y al revés no.
+Ficar com todos ¦ Keep all of them ¦ Quedarse con todos
+Ficar com os escolhidos de todos os grupos ¦ Keep the chosen ones from every group ¦ Quedarse con los elegidos de todos los grupos
+Os outros são apagados do banco. Um só Desfazer traz todos de volta. ¦ The others are deleted from the bank. A single Undo brings them all back. ¦ Los otros se borran del banco. Un solo Deshacer los trae a todos de vuelta.
+Aplicar as escolhas ¦ Apply the choices ¦ Aplicar las elecciones
+Você escolheu ficar com todos, então nada muda. ¦ You chose to keep all of them, so nothing changes. ¦ Elegiste quedarte con todos, así que nada cambia.
+Tipo de presente ¦ Kind of gift ¦ Tipo de regalo
+Todos os lugares ¦ All places ¦ Todos los lugares
+Míticos ¦ Mythical ¦ Singulares
+Míticos shiny ¦ Mythical shiny ¦ Singulares shiny
+Outros itens ¦ Other items ¦ Otros objetos
+Outros Pokémon ¦ Other Pokémon ¦ Otros Pokémon
+EUA ¦ USA ¦ EE. UU.
+Inglês ¦ English ¦ Inglés
+Europa ¦ Europe ¦ Europa
+França ¦ France ¦ Francia
+Itália ¦ Italy ¦ Italia
+Alemanha ¦ Germany ¦ Alemania
+Espanha ¦ Spain ¦ España
+Japão ¦ Japan ¦ Japón
+Coreia ¦ Korea ¦ Corea
+{0} encontrados, mostrando {1} ¦ {0} found, showing {1} ¦ {0} encontrados, mostrando {1}
+Recomeçar ¦ Start over ¦ Empezar de nuevo
+Volta para a primeira forma, com os golpes do nível e sem EVs. Natureza, IVs, shiny, item e apelido ficam. ¦ Returns to the first form, with that level's moves and no EVs. Nature, IVs, shiny, item and nickname stay. ¦ Vuelve a la primera forma, con los movimientos del nivel y sin EVs. Naturaleza, IVs, shiny, objeto y mote se quedan.
+Recomeçar volta para a primeira forma, com os golpes do nível e sem EVs. Natureza, IVs, shiny, item e apelido ficam. ¦ Starting over returns to the first form, with that level's moves and no EVs. Nature, IVs, shiny, item and nickname stay. ¦ Empezar de nuevo vuelve a la primera forma, con los movimientos del nivel y sin EVs. Naturaleza, IVs, shiny, objeto y mote se quedan.
+Um ovo já está no começo. ¦ An egg is already at the beginning. ¦ Un huevo ya está en el comienzo.
+Golpes de ovo, legais para ele ¦ Egg moves, legal for this one ¦ Movimientos huevo, legales para él
+Golpes de ovo, só se nascer neste jogo ¦ Egg moves, only if hatched in this game ¦ Movimientos huevo, solo si nace en este juego
+Não achei ajuste que mantenha espécie, nível, natureza, IVs, EVs, shiny, item e apelido. Tente um por um. ¦ No fix found that keeps species, level, nature, IVs, EVs, shiny, item and nickname. Try one by one. ¦ No encontré un ajuste que mantenga especie, nivel, naturaleza, IVs, EVs, shiny, objeto y mote. Prueba uno por uno.
+Ajuste de legalidade em {0} Pokémon: {1} ¦ Legality fix on {0} Pokémon: {1} ¦ Ajuste de legalidad en {0} Pokémon: {1}
+Recomeço de {0}: {1} ¦ {0} started over: {1} ¦ {0} empezó de nuevo: {1}
+Todos ¦ All ¦ Todos
+Cópia de {0}: Banco → {1} ¦ Copy of {0}: Bank → {1} ¦ Copia de {0}: Banco → {1}
+Cópia de {0} ¦ Copy of {0} ¦ Copia de {0}

@@ -140,6 +140,11 @@ else
         {
             <input type="hidden" name="aceita" value="1" />
         }
+        @if (_original && _swapWith is null)
+        {
+            <label class="check"><input type="checkbox" name="legal" value="1" /> Fazer os ajustes para ficar legal</label>
+            <p class="muted">O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto.</p>
+        }
         <input type="hidden" name="forma" value="@Forma" /><input type="hidden" name="tela" value="@Tela" />
         @if (_swapWith is not null)
         {
@@ -155,12 +160,19 @@ else
         }
         else
         {
-            <div class="pair"><button class="action">Mover</button><button class="action quiet" name="copiar" value="1">Copiar</button></div>
+            @if (De == Mover.BankId && Para != Mover.BankId)
+            {
+                <div class="pair"><button class="action" name="copiar" value="1">Copiar</button><button class="action quiet">Mover</button></div>
+            }
+            else
+            {
+                <div class="pair"><button class="action">Mover</button><button class="action quiet" name="copiar" value="1">Copiar</button></div>
+            }
         }
     </form>
     @if (_swapWith is null)
     {
-        <p class="muted">Copiar deixa o original onde está.</p>
+        <p class="muted">@(De == Mover.BankId && Para != Mover.BankId ? "Copiar deixa o original no banco. Mover tira do banco." : "Copiar deixa o original onde está.")</p>
         @if (Para != Mover.BankId && De != Para)
         {
             <p><a class="action quiet" href="@Adapt">@(_crossings.Count > 0 ? "Adaptar: escolher golpes, habilidade e nível" : "Mudar nível, golpes ou habilidade antes")</a></p>
@@ -190,13 +202,17 @@ else
     private string _names = "", _from = "", _to = "Banco", _back = "/";
     private Place? _start;
     private string? _swapWith;
-    private bool _shared, _onlyCopies;
+    private bool _shared, _onlyCopies, _original;
     private IReadOnlyList<Crossing> _crossings = [];
     private SaveView? _view;
     private IReadOnlyList<(SaveEntry Entry, string? Blocked)> _targets = [];
 
     private string Link(string target, Place? place = null) =>
-        $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}{(Caixa == "1" ? "&caixa=1" : "")}";
+        $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}{(Caixa == "1" ? "&caixa=1" : "")}{(string.IsNullOrEmpty(Tela) ? "" : $"&tela={Uri.EscapeDataString(Tela)}")}";
+
+    /// <summary>A página do jogo com as duas caixas que estavam abertas; null se o texto não for uma tela.</summary>
+    internal static string? ScreenLink(string? at) => at?.Split('.') is [var save, var gameBox, var bankBox] && save.All(char.IsAsciiHexDigitLower)
+        && int.TryParse(gameBox, out var g) && int.TryParse(bankBox, out var b) ? $"/save/{save}?caixa={g}&banco={b}#caixas" : null;
 
     private string Adapt => $"{Link(Para!, _start)}{(Forma == "1" ? "&forma=1" : "")}".Replace("/mover?", "/adaptar?");
 
@@ -240,7 +256,7 @@ else
                 .Select(x => s.ReadEntity(x.Box, x.Slot).SpeciesName).ToList());
             (_from, _back) = (Mover.LabelOf(source), $"/save/{De}");
         }
-        if (Tela?.Split('.') is [var save, var gameBox, var bankBox] && save.All(char.IsAsciiHexDigitLower) && int.TryParse(gameBox, out var g) && int.TryParse(bankBox, out var b)) _back = $"/save/{save}?caixa={g}&banco={b}#caixas";
+        _back = ScreenLink(Tela) ?? _back;
         if (names.Count != V.Length) return "Um dos Pokémon escolhidos não está mais lá. Volte e escolha de novo.";
         _names = names.Count <= 3 ? string.Join(", ", names) : $"{names.Count} Pokémon";
 
@@ -269,6 +285,7 @@ else
             _targetHash = Ledger.HashOf(bytes);
             _view = Catalog.Read(target, bytes, SaveView.From);
             _to = Mover.LabelOf(target);
+            _original = De != Para && Catalog.Read(target, bytes, Mover.IsOriginal);
             _start = Place.Parse(Em);
             if (_start is { } start)
             {

@@ -20,10 +20,11 @@ public readonly record struct Place(int Box, int Slot)
 /// <param name="SourceHash">O save de origem como estava na tela; vazio quando a origem é o banco.</param>
 /// <param name="Swap">Troca de lugar com o Pokémon que ocupa <paramref name="Start"/>.</param>
 /// <param name="AcceptChanges">O usuário viu a prévia de um Pokémon que não chega igual ao outro jogo.</param>
+/// <param name="Legal">Ajusta quem chegar fora do que o jogo original geraria.</param>
 /// <param name="Copy">Deixa o original onde está.</param>
 /// <param name="Shape">Cada um fica na mesma posição que tinha na caixa de origem, como quem cola a caixa inteira.</param>
 /// <param name="Start">A primeira vaga de destino; as seguintes livres recebem os demais. Null só para o banco: a primeira livre.</param>
-public sealed record MoveRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place? Start, bool Swap = false, bool AcceptChanges = false, bool Copy = false, bool Shape = false);
+public sealed record MoveRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place? Start, bool Swap = false, bool AcceptChanges = false, bool Copy = false, bool Shape = false, bool Legal = false);
 
 /// <summary>O que muda em um Pokémon ao entrar em outro jogo. Os textos do motor vêm em inglês.</summary>
 public sealed record Crossing(string Name, IReadOnlyList<string> Changes, IReadOnlyList<string> Losses, bool? Legal);
@@ -337,6 +338,9 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     public Operation Change(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false, Func<SaveEntry, ISaveEngineSession, string?>? guard = null) =>
         Commit(Prepare(id, hash, change, rearranges, hacks, onlyMons, guard));
 
+    internal Prepared PrepareBank(string title, string name, BankEntry changed) =>
+        new(title, new(Area.Bank, Bank.PathOf(changed.Id), $"{name} no banco", ledger.Current(Area.Bank, Bank.PathOf(changed.Id)), Bank.Serialize(changed)));
+
     /// <summary>Grava uma mudança preparada, se o save ainda for o mesmo.</summary>
     public Operation Commit(Prepared prepared) => ledger.Apply(prepared.Title, [prepared.Change]);
 
@@ -453,11 +457,17 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     }
 
     /// <summary>De um grupo de repetidos do banco, fica só um.</summary>
-    public Operation KeepOne(string keep, IReadOnlyList<string> group)
+    public Operation KeepOne(string keep, IReadOnlyList<string> group) => KeepChosen([(keep, group)]);
+
+    /// <summary>De cada grupo de repetidos do banco, fica só o escolhido. Tudo em uma operação, que o Histórico desfaz.</summary>
+    public Operation KeepChosen(IReadOnlyList<(string Keep, IReadOnlyList<string> Group)> choices)
     {
-        if (!group.Contains(keep) || group.Distinct().Count() < 2) throw new RefusedException("Escolha qual deles fica.");
-        Entries([keep]);
-        return Delete(BankId, "", [.. group.Distinct().Where(id => id != keep)]);
+        if (choices.Count == 0) throw new RefusedException("Você escolheu ficar com todos, então nada muda.");
+        if (choices.Any(c => !c.Group.Contains(c.Keep) || c.Group.Distinct().Count() < 2)) throw new RefusedException("Escolha qual deles fica.");
+        Entries([.. choices.Select(c => c.Keep)]);
+        var kept = choices.Select(c => c.Keep).ToHashSet();
+        var gone = Entries([.. choices.SelectMany(c => c.Group).Distinct().Where(id => !kept.Contains(id))]);
+        return ledger.Apply($"{BankNames(gone)} apagado do banco", [.. gone.Select(e => new FileChange(Area.Bank, Bank.PathOf(e.Id), $"{bank.View(e)?.Species} no banco", ledger.Current(Area.Bank, Bank.PathOf(e.Id)), null))]);
     }
 
     public Operation DeleteFromBank(string id) => Delete(BankId, "", [id]);
@@ -613,9 +623,15 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     /// <param name="changed">Se algum chegou diferente do que saiu.</param>
     private byte[] Arrive(Loaded target, List<Traveler> travelers, Place start, MoveRequest request, out bool changed)
     {
-        var accept = request.AcceptChanges;
+        var accept = request.AcceptChanges || request.Legal;
         List<Place> landed = [];
-        var after = Edit(target, session => landed = Land(session, travelers, start, accept, request.Shape));
+        var after = Edit(target, session => 
+        {
+            landed = Land(session, travelers, start, accept, request.Shape);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            if (request.Legal) foreach (var place in landed) Fix(session, place, clock);
+            return landed;
+        });
         var (arrivals, species) = catalog.WithEngine(engine =>
         {
             using var session = engine.OpenSession(after);

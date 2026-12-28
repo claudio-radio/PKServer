@@ -37,6 +37,11 @@
     <p class="muted">Nascidos de ovo ficam com o seu treinador e obedecem sempre. Os outros contam como recebidos por troca.</p>
     <label class="check"><input type="checkbox" name="um" value="true" checked="@Um" /> Só um de cada linha evolutiva</label>
     <p class="muted">Se você tem Bulbasaur e Venusaur, vai um só: o favorito, senão o shiny, senão o de maior nível.</p>
+    @if (_original)
+    {
+        <label class="check"><input type="checkbox" name="legal" value="true" checked="@Legal" /> Fazer os ajustes para ficarem legais</label>
+        <p class="muted">O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto. No nível 5 e nascidos de ovo, a maioria passa.</p>
+    }
     <details class="more" open="@(C.Length > 0)"><summary>Escolher caixas do banco</summary>
         <p class="muted">Sem marcar nenhuma, vai o banco inteiro.</p>
         @foreach (var box in _boxes)
@@ -53,6 +58,7 @@
         <dt>Entram</dt><dd>@report.Guests.Count</dd>
         <dt>Não entram</dt><dd>@(report.Left.Count + report.NoRoom)</dd>
         @if (report.Repeated > 0) { <dt>Repetidos que ficam</dt><dd>@report.Repeated</dd> }
+        @if (Legal && _original) { <dt>Legais</dt><dd>@report.Guests.Count(g => g.Fit is Fit.Legal or Fit.Fixed)</dd><dt>Seguem sem passar</dt><dd>@report.Guests.Count(g => g.Fit == Fit.Left)</dd> }
         <dt>Vagas livres depois</dt><dd>@report.Free</dd>
     </dl>
     @if (report.NoRoom > 0)
@@ -75,14 +81,13 @@
             <ul class="plain">
                 @foreach (var guest in report.Guests)
                 {
-                    <li>@if (guest.Mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@guest.Mon.Species → @guest.Becomes, nível @guest.Level</strong>@if (_mode == StartMode.Egg && !guest.Hatched) { <small> sem ovo</small> }</li>
+                    <li>@if (guest.Mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@guest.Mon.Species → @guest.Becomes, nível @guest.Level</strong>@if (_mode == StartMode.Egg && !guest.Hatched) { <small> sem ovo</small> }@if (guest.Fit is Fit.Fixed) { <small> ajustado</small> }@if (guest.Fit is Fit.Left) { <small class="warn"> não passa na análise</small> }</li>
                 }
             </ul>
         </details>
         <form method="post" action="/comecar" class="panel">
             <AntiforgeryToken />
-            <input type="hidden" name="para" value="@Para" /><input type="hidden" name="hp" value="@_hash" /><input type="hidden" name="modo" value="@_mode" /><input type="hidden" name="um" value="@(Um ? "true" : "")" />
-            @foreach (var box in C) { <input type="hidden" name="c" value="@box" /> }
+            <input type="hidden" name="para" value="@Para" /><input type="hidden" name="resultado" value="@report.Token" />
             <p>Quem já está no jogo não muda. O app guarda um backup, e o Histórico desfaz tudo de uma vez.</p>
             <button class="action">Copiar @report.Guests.Count para o jogo</button>
         </form>
@@ -97,6 +102,8 @@
     /// <summary>Caixas do banco, a partir de 0.</summary>
     [SupplyParameterFromQuery] private int[] C { get; set; } = [];
 
+    [SupplyParameterFromQuery] private bool Legal { get; set; }
+    private bool _original;
     private string? _problem, _hash;
     private string _to = "";
     private StartMode _mode;
@@ -119,8 +126,9 @@
             if (Catalog.Find(Para) is not { Description: not null } target) throw new RefusedException("O save de destino não foi encontrado.");
             if (mover.WhyReadOnly(target) is { } why) throw new RefusedException(why);
             (_to, _hash) = (Mover.LabelOf(target), Ledger.HashOf(Catalog.Bytes(target))!);
+            _original = Catalog.Read(target, Mover.IsOriginal);
             _mode = Enum.TryParse<StartMode>(Modo, out var mode) && Enum.IsDefined(mode) ? mode : StartMode.Five;
-            if (Ver) _report = mover.RehearseStart(new(Para, _hash, _mode, C, Um));
+            if (Ver) _report = mover.RehearseStart(new(Para, _hash, _mode, C, Um, Legal));
         }
         catch (RefusedException refused) { _problem = refused.Message; }
         catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }

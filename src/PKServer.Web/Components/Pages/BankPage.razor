@@ -60,6 +60,7 @@
                 <div class="links">
                     <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)">Levar para um jogo</a>
                     <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)">Editar</a>
+                    <a class="action quiet" href="/legalidade?de=@Mover.BankId&v=@IdOf(mon)">Legalidade</a>
                     <a class="action quiet" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Mover.BankId">Mudar de vaga</a>
                     <button class="action quiet" form="favorito" name="@(EntryOf(mon).Favorite ? "tirar" : "por")" value="@IdOf(mon)">@(EntryOf(mon).Favorite ? "Desfavoritar" : "Favoritar")</button>
                     <a class="action quiet" href="/etiquetas?v=@IdOf(mon)">Etiquetas</a>
@@ -98,6 +99,13 @@
         <AntiforgeryToken />
         <p><strong>Juntar tudo dos meus jogos</strong></p>
         <p class="muted">Copia para o banco os Pokémon dos seus saves que ainda não estão aqui, em caixas com o nome do jogo. Os saves não mudam.</p>
+        <label class="field"><span>Se ele está em vários jogos</span><select name="geracao">
+            <option value="3">Gen 3: máxima compatibilidade</option>
+            <option value="4">Gen 4</option>
+            <option value="5">Gen 5</option>
+            <option value="0">Trazer todas as versões, e eu escolho</option>
+        </select></label>
+        <p class="muted">A versão da Gen 3 serve para jogos de GBA e de DS. A que já passou para o DS não volta para o GBA. Com todas as versões, você escolhe em Repetidos qual fica.</p>
         <button class="action quiet">Copiar o que falta</button>
     </form>
     <h2>Todas as caixas</h2>

@@ -120,7 +120,7 @@ if (mode.On)
         string Field(string name) => form[name].FirstOrDefault() ?? "";
         var (from, to) = (Field("de"), Field("para"));
         var items = form["v"].OfType<string>().ToList();
-        return Attempt(() => mover.Move(new(from, Field("h"), items, to, Field("hp"), Place.Parse(Field("em")), Field("trocar") == "1", Field("aceita") == "1", Field("copiar") == "1", Field("forma") == "1")),
+        return Attempt(() => mover.Move(new(from, Field("h"), items, to, Field("hp"), Place.Parse(Field("em")), Field("trocar") == "1", Field("aceita") == "1", Field("copiar") == "1", Field("forma") == "1", Field("legal") == "1")),
             done => Screen(Field("tela"), done) is { } screen ? screen : Field("lado") == "1" ? $"{Page(from)}?caixa={Number(form["caixa"]) ?? 1}&banco={(Place.Parse(Field("em"))?.Box ?? 0) + 1}&feito={done.Id}#caixas" : to == Mover.BankId ? BankPage(Place.Parse(Field("em"))?.Box, done) : $"{Page(to)}?feito={done.Id}", Page(from));
     });
     app.MapPost("/adaptar", IResult (IFormCollection form, Mover mover) =>
@@ -134,17 +134,16 @@ if (mode.On)
             var wish = Field("especie") is { Length: > 0 } species ? new AdaptWish(Number(species) ?? 0, Number(Field("nivel")) ?? 0, [.. form["golpe"].Select(m => Number(m) ?? 0)],
                 Field("habilidade") is { Length: > 0 } ability ? Number(ability) ?? 0 : null, Field("item") == "true", Field("evs") == "true",
                 form.ContainsKey("iv") && Field("ivs") != "true" ? Field("ivMax") == "true" ? [31, 31, 31, 31, 31, 31] : [.. form["iv"].Select(v => Number(v) ?? -1)] : null,
-                form.ContainsKey("ev") ? Field("evMax") == "true" ? [85, 85, 85, 85, 85, 85] : [.. form["ev"].Select(v => Number(v) ?? -1)] : null,
+                form.ContainsKey("ev") ? (IReadOnlyList<int>)[.. form["ev"].Select(v => Number(v) ?? -1)] : null,
                 form.ContainsKey("natureza") && Field("mesma") != "true" ? Number(Field("natureza")) ?? -1 : null,
                 form.ContainsKey("iv") ? Field("shiny") == "true" : null, Field("ovo") == "1", Number(Field("local"))) : null;
-            return mover.Adapt(new(from, Field("h"), [.. form["v"].OfType<string>()], to, Field("hp"), place, wish, Number(Field("nivel")), Field("inicio") == "1", Field("forma") == "1", Field("ovo") == "1", Field("evs") == "true"));
-        }, done => $"{Page(to)}?feito={done.Id}", Page(from));
+            return mover.Adapt(new(from, Field("h"), [.. form["v"].OfType<string>()], to, Field("hp"), place, wish, Number(Field("nivel")), Field("inicio") == "1", Field("forma") == "1", Field("ovo") == "1", Field("evs") == "true", Field("legal") == "true"));
+        }, done => Screen(Field("tela"), done) ?? $"{Page(to)}?feito={done.Id}", Page(from));
     });
     app.MapPost("/comecar", IResult (IFormCollection form, Mover mover) =>
     {
         var to = form["para"].ToString();
-        return Attempt(() => mover.StartWithBank(new(to, form["hp"].ToString(), Enum.TryParse<StartMode>(form["modo"], out var mode) && Enum.IsDefined(mode) ? mode : throw new RefusedException("Escolha como eles chegam."),
-            [.. form["c"].Select(c => Number(c) ?? -1)], form["um"] == "true")), done => $"{Page(to)}?feito={done.Id}#caixas", $"/comecar?para={Uri.EscapeDataString(to)}");
+        return Attempt(() => mover.StartWithBank(form["resultado"].ToString()), done => $"{Page(to)}?feito={done.Id}#caixas", $"/comecar?para={Uri.EscapeDataString(to)}");
     });
     app.MapPost("/banco/caixa", IResult (IFormCollection form, Mover mover) =>
         Attempt(() => mover.RenameBankBox(Number(form["caixa"]) ?? -1, form["nome"].ToString()), done => BankPage(Number(form["caixa"]), done), "/banco"));
@@ -159,7 +158,12 @@ if (mode.On)
         return Attempt(() => mover.SetFavorite(ids, on), done => BankPage(bank.All().FirstOrDefault(e => e.Id == ids[0])?.Box, done), "/banco");
     });
     app.MapPost("/banco/ficar", IResult (IFormCollection form, Mover mover) =>
-        Attempt(() => mover.KeepOne(form["fica"].ToString(), [.. form["grupo"].OfType<string>()]), done => $"/repetidos?feito={done.Id}", "/repetidos"));
+        Attempt(() =>
+        {
+            // "so" é o botão de um grupo; sem ele, valem todos. Quem marcou "Ficar com todos" manda o campo vazio.
+            var groups = Number(form["so"]) is { } only ? [only] : Enumerable.Range(0, Number(form["grupos"]) ?? 0);
+            return mover.KeepChosen([.. groups.Where(g => form[$"fica{g}"].ToString().Length > 0).Select(g => (form[$"fica{g}"].ToString(), (IReadOnlyList<string>)[.. form[$"grupo{g}"].OfType<string>()]))]);
+        }, done => $"/repetidos?feito={done.Id}", "/repetidos"));
     app.MapPost("/buscar", IResult (IFormCollection form, IServiceProvider services) =>
     {
         services.GetService<RommSync>()?.Run(TimeSpan.FromSeconds(5));
@@ -169,7 +173,7 @@ if (mode.On)
     {
         var latest = catalog.List().Groups.Select(g => g.Latest).ToList();
         var boxes = bank.Names().Count;
-        return Attempt(() => mover.Collect(form["id"].FirstOrDefault() is { Length: > 0 } id ? [.. latest.Where(s => s.Id == id)] : latest), done => BankPage(boxes, done), "/banco");
+        return Attempt(() => mover.Collect(form["id"].FirstOrDefault() is { Length: > 0 } id ? [.. latest.Where(s => s.Id == id)] : latest, Number(form["geracao"]) ?? 3), done => BankPage(boxes, done), "/banco");
     });
     app.MapPost("/banco/ordenar", IResult (IFormCollection form, Mover mover) =>
         Attempt(() => mover.SortBank(Number(form["caixa"]), form["ordem"].ToString()), done => BankPage(Number(form["caixa"]), done), "/banco"));
@@ -233,6 +237,9 @@ if (mode.On)
         return Attempt(() => acao switch
         {
             "editar" => editor.Edit(from, hash, ids, ReadForm(form), accept),
+            "recomecar" => editor.Restart(from, hash, ids, Number(Field("nivel")) ?? 0),
+            "recomecar-5" => editor.Restart(from, hash, ids, 5),
+            "recomecar-1" => editor.Restart(from, hash, ids, 1),
             "evoluir" => editor.Evolve(from, hash, ids.FirstOrDefault() ?? "", Number(Field("opcao")) ?? -1),
             "curar" => editor.Heal(from, hash, ids),
             "chocar" => editor.Hatch(from, hash, ids.FirstOrDefault() ?? ""),
@@ -249,7 +256,7 @@ if (mode.On)
             "nivel" => Set(new(new(Level: Number(Field("nivel")) ?? -1)), "Nível"),
             "natureza" => Set(new(new(Nature: Number(Field("natureza")) ?? -1)), "Natureza"),
             _ => throw new RefusedException("Essa ação não existe."),
-        }, done => from == Mover.BankId ? BankPage(box, done) : acao is "editar" or "evoluir" ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}" : Number(form["caixa"]) is { } seen ? $"{Page(from)}?caixa={seen}&banco={Number(form["banco"]) ?? 1}&feito={done.Id}#caixas" : $"{Page(from)}?feito={done.Id}",
+        }, done => from == Mover.BankId ? BankPage(box, done) : acao is "editar" or "evoluir" ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}&tela={Uri.EscapeDataString(Field("tela"))}" : Number(form["caixa"]) is { } seen ? $"{Page(from)}?caixa={seen}&banco={Number(form["banco"]) ?? 1}&feito={done.Id}#caixas" : $"{Page(from)}?feito={done.Id}",
             acao is "editar" or "evoluir" && ids.Count > 0 ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}" : Page(from));
     });
     app.MapPost("/criar", IResult (IFormCollection form, Mover mover) =>
@@ -262,6 +269,14 @@ if (mode.On)
     });
     app.MapPost("/save/{id}/legalizar", IResult (string id, IFormCollection form, Legalizer legalizer) =>
         Attempt(() => legalizer.Commit(form["resultado"].ToString()), done => $"{Page(id)}?feito={done.Id}", Page(id) + "/legalidade"));
+    app.MapPost("/save/{id}/legalizar-todos", IResult (string id, IFormCollection form, Mover mover) =>
+        Attempt(() => mover.FixAll(id, form["h"].ToString()), done => $"{Page(id)}/legalidade?feito={done.Id}", Page(id) + "/legalidade"));
+    app.MapPost("/legalidade", IResult (IFormCollection form, Legalizer legalizer, Bank bank) =>
+    {
+        var (from, mon) = (form["de"].ToString(), form["v"].ToString());
+        return Attempt(() => legalizer.Commit(form["resultado"].ToString()), done => Screen(form["tela"].ToString(), done) ?? (from == Mover.BankId ? BankPage(bank.Find(mon)?.Box, done) : $"{Page(from)}?feito={done.Id}"),
+            $"/legalidade?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(mon)}");
+    });
     app.MapGet("/banco/{id}/arquivo", IResult (string id, Bank bank) => bank.Find(id) is { } entry
         ? Results.File(entry.Data, "application/octet-stream", Exports.FileName(entry, bank.View(entry))) : Results.NotFound());
     app.MapGet("/banco/pokemon.zip", (Bank bank) => Results.File(Exports.Zip(bank.All().Select(e => (Exports.FileName(e, bank.View(e)), e.Data))), "application/zip", "banco.zip"));
