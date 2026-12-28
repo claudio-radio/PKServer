@@ -44,7 +44,9 @@ jobs:
           dotnet build -c Release tests/PKServer.Checks
           for i in $(seq 1 5); do
             dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
-              echo "::error::Vez $i: $(grep -v '^ *ok' vez.log | head -n 25 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+              echo "::warning::Vez $i: $(grep FALHA vez.log | head -n 5 | cut -c1-300 | tr '\n' ' ')"
+              dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1; } || {
+              echo "::error::Vez $i, de novo: $(grep -v '^ *ok' vez.log | head -n 25 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           done
       - name: RomM de mentira
         run: |

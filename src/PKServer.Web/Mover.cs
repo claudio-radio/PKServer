@@ -222,6 +222,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
                 {
                     names.Add(Editor.Occupied(session, place).SpeciesName);
                     act(session, place);
+                    CheckReadable(session, place);
                 }
                 return ($"{what} de {(names.Count <= 3 ? string.Join(", ", names) : $"{names[0]} e mais {names.Count - 1}")}", places);
             }, hacks: true);
@@ -233,6 +234,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             var data = Alone(entry, session =>
             {
                 act(session, new(0, 0));
+                CheckReadable(session, new(0, 0));
                 return session.ExportSlot(0, 0);
             });
             // Guardar algo que depois não abre seria perder o Pokémon.
@@ -240,6 +242,12 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             Alone(changed, session => session.ReadEntity(0, 0));
             return new FileChange(Area.Bank, Bank.PathOf(entry.Id), $"{bank.View(entry)?.Species} no banco", ledger.Current(Area.Bank, Bank.PathOf(entry.Id)), Bank.Serialize(changed));
         })]);
+    }
+
+    /// <summary>Em um a cada dezenas de milhares, a soma do registro cifrado do GBA coincide com a do aberto, e o PKHeX o lê trocado.</summary>
+    private static void CheckReadable(ISaveEngineSession session, Place place)
+    {
+        if (SaveView.Misread(session, place.Box, place.Slot)) throw new RefusedException("Por uma coincidência rara da cifra do GBA, o app não conseguiria reler o resultado. Nada foi gravado. Tente de novo ou mude mais algum detalhe.");
     }
 
     /// <summary>Muda um save e um arquivo do banco na mesma operação: ou os dois, ou nenhum.</summary>
