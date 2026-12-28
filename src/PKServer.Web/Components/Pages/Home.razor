@@ -14,12 +14,10 @@
     <p class="notice">Nenhum save de jogo encontrado. Dentro do jogo, salve pelo menu do próprio jogo e recarregue esta página.</p>
 }
 <ul class="saves">
-    @foreach (var group in _result.Groups)
+    @foreach (var group in _result.Groups.Where(g => g.Latest.Description is not null))
     {
         var save = group.Latest;
         <li>
-            @if (save.Description is not null)
-            {
                 <a href="/save/@save.Id">
                     <strong>@Mover.GameOf(save)</strong>
                     @if (Mover.AboutOf(save) is { Length: > 0 } about) { <span>@about[..^3]</span> }
@@ -29,14 +27,6 @@
                     }
                     <Details Save="save" />
                 </a>
-            }
-            else
-            {
-                <div>
-                    <strong>@save.FileName</strong>
-                    <Details Save="save" />
-                </div>
-            }
             @if (group.Older.Count > 0)
             {
                 <details class="older">
@@ -50,6 +40,18 @@
         </li>
     }
 </ul>
+@if (_result.Saves.Where(s => s.Description is null).ToList() is { Count: > 0 } others)
+{
+    <details class="more">
+        <summary>Outros arquivos, que não são saves de Pokémon: @others.Count</summary>
+        <ul class="plain">
+            @foreach (var other in others)
+            {
+                <li><strong>@other.FileName</strong><br /><Details Save="other" /></li>
+            }
+        </ul>
+    </details>
+}
 @if (_result.StatesIgnored > 0)
 {
     <p class="muted">Save states ignorados: @_result.StatesIgnored. O app só lê o save feito dentro do jogo.</p>

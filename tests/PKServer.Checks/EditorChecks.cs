@@ -226,5 +226,21 @@ internal static class EditorChecks
                 && No(() => editor.Edit(Mover.BankId, "velho", [lab.Bank.All()[0].Id], new(new(Level: 5)), true));
         });
         Works("editor: desfazer tudo volta ao começo", () => { Clean(); return lab.State() == origin; });
+
+        Works("FRLG+: Pokémon sim, mochila não", () =>
+        {
+            const string plus = "h/Pokémon FireRed & LeafGreen+ (FRLG+) (v1.5.1) [2026-12-19_15-11-20].srm";
+            Add(plus, File.ReadAllBytes(Path.Combine(lab.Saves, Red)));
+            try
+            {
+                var bytes = File.ReadAllBytes(Path.Combine(lab.Saves, plus));
+                bool Stops(Action act) { try { act(); return false; } catch (RefusedException) { return File.ReadAllBytes(Path.Combine(lab.Saves, plus)).SequenceEqual(bytes); } }
+                var blocked = Stops(() => editor.SetMoney(lab.Id(plus), lab.Hash(plus), 5, null)) && Stops(() => editor.SetItems(lab.Id(plus), lab.Hash(plus), "Items", new Dictionary<int, int> { [13] = 1 }))
+                    && Stops(() => editor.EnableTicket(lab.Id(plus), lab.Hash(plus), "AuroraTicket"));
+                editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Level: 33), true);
+                return blocked && At(plus, new(0, 0)).Level == 33 && Mover.GameOf(lab.Catalog.Find(lab.Id(plus))!) == "Pokémon FireRed & LeafGreen+";
+            }
+            finally { Clean(); File.Delete(Path.Combine(lab.Saves, plus)); }
+        });
     }
 }

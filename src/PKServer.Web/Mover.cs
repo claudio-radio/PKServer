@@ -56,11 +56,19 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     public static string LabelOf(SaveEntry entry) => entry.Description is not { } d ? entry.FileName
         : string.IsNullOrWhiteSpace(d.TrainerName) ? GameOf(entry) : $"{GameOf(entry)} ({d.TrainerName})";
 
+    /// <summary>Jogos modificados que o motor toma pelo original. O autor do FRLG+ avisa que editar a mochila corrompe o save.</summary>
+    /// <remarks>O save não diz qual é o jogo: só o nome do arquivo, que o RomM tira da ROM.</remarks>
+    public static bool IsPatched(SaveEntry entry)
+    {
+        var name = string.Concat(entry.FileName.Where(c => char.IsLetterOrDigit(c) || c == '+'));
+        return name.Contains('+') || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("EmeraldFlow", StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>O nome do jogo. Várias romhacks usam o mesmo motor e o save não diz qual é: aí vale o nome do arquivo.</summary>
     public static string GameOf(SaveEntry entry)
     {
         if (entry.Description is not { } d) return entry.FileName;
-        if (!d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)) return d.GameName;
+        if (!IsPatched(entry) && !d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)) return d.GameName;
         var name = Path.GetFileNameWithoutExtension(entry.FileName);
         return name.IndexOfAny(['[', '(']) is > 0 and var cut ? name[..cut].Trim() : name;
     }
@@ -81,6 +89,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     public string? WhyNotEditable(SaveEntry entry)
     {
         if (WhyReadOnly(entry) is { } why) return why;
+        if (IsPatched(entry)) return "Este jogo é uma versão modificada: a mochila e os dados da história mudaram de lugar, e esta ferramenta poderia estragar o save. Mover e editar Pokémon continua valendo.";
         try { return catalog.Read(entry, session => IsOriginal(session) ? null : "Esta ferramenta não funciona em romhacks."); }
         catch (Exception) { return "Não consegui abrir este save agora."; }
     }
