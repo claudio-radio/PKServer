@@ -33,6 +33,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.403
+      - name: Verificações, várias vezes
+        run: |
+          dotnet build -c Release tests/PKServer.Checks
+          for i in $(seq 1 15); do
+            dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
+              echo "::error::Vez $i: $(grep -v '^ *ok' vez.log | head -n 25 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          done
       - name: RomM de mentira
         run: |
           dotnet run -c Release --project tests/PKServer.Checks -- --demo "$RUNNER_TEMP/saves"
@@ -78,5 +85,5 @@ jobs:
         if: failure()
         run: |
           echo "::error::Passos: ${{ steps.verificar.outcome }}, ${{ steps.leitura.outcome }}, ${{ steps.escrita.outcome }}, ${{ steps.atualizar.outcome }}"
-          echo "::error::$(tail -n 12 passo.log | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
+          echo "::error::$( (grep -E 'FALHOU|error|Exception' passo.log | head -n 12; tail -n 12 passo.log) | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
           docker logs pkserver --tail 60 || true
