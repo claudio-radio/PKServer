@@ -163,10 +163,23 @@ public sealed partial class Mover
                 && legality.Analyze(session, place.Box, place.Slot).Valid && !SaveView.Misread(session, place.Box, place.Slot)) return Fit.Fixed;
         }
         catch (Exception) { }
-        session.ReleaseSlot(place.Box, place.Slot);
-        if (!session.ImportSlot(place.Box, place.Slot, was.Data.ToArray(), was.Format) || Key(session.ExportSlot(place.Box, place.Slot).Data) != Key(was.Data))
-            throw new RefusedException("O app não conseguiu voltar atrás em um ajuste de legalidade. Nada foi gravado.");
+        Restore();
+        // Ninguém o encontraria tão cedo, mas ele pode ter nascido de um ovo.
+        try
+        {
+            if (BornHere(session, place) && Core(session.ReadEntity(place.Box, place.Slot)) == Core(before)
+                && legality.Analyze(session, place.Box, place.Slot).Valid && !SaveView.Misread(session, place.Box, place.Slot)) return Fit.Fixed;
+        }
+        catch (Exception) { }
+        Restore();
         return Fit.Left;
+
+        void Restore()
+        {
+            session.ReleaseSlot(place.Box, place.Slot);
+            if (!session.ImportSlot(place.Box, place.Slot, was.Data.ToArray(), was.Format) || Key(session.ExportSlot(place.Box, place.Slot).Data) != Key(was.Data))
+                throw new RefusedException("O app não conseguiu voltar atrás em um ajuste de legalidade. Nada foi gravado.");
+        }
     }
 
     private static bool Settles(ISaveEngineSession session, Place place, Original original, AdaptWish wish)

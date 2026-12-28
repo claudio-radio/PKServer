@@ -184,6 +184,32 @@ internal static class BankChecks
                     Console.WriteLine($"      ovo, Bulbasaur do GBA no Platinum: {string.Join(", ", legal.Select(m => m.Name))} | {string.Join(", ", other.Select(m => m.Name))}");
                     check("golpes de ovo: separados pela origem", legal.Any(m => m.Name == "Charm") && other.Any(m => m.Name == "Leaf Storm"));
                 }
+                // Recomeçar em jogo original: nasce de ovo, passa na análise e aceita golpe de ovo.
+                foreach (var to in new[] { Red, Platinum, Black2 })
+                {
+                    lab.Mover.Create(new(lab.Id(to), lab.Hash(to), new Place(13, 5), false, "", 2, 40));
+                    var at = new Place(13, 5);
+                    T Look<T>(Func<PKForge.Domain.ISaveEngineSession, T> see) => lab.Catalog.Read(lab.Catalog.Find(lab.Id(to))!, see);
+                    var (old, ids) = (Look(s => s.ReadEntity(at.Box, at.Slot)), Look(s => s.GetMetInfo(at.Box, at.Slot).Ids));
+                    new Editor(lab.Mover).Restart(lab.Id(to), lab.Hash(to), [at.ToString()], 5);
+                    var (kid, met, report) = Look(s => (s.ReadEntity(at.Box, at.Slot), SaveView.Origin(s, at.Box, at.Slot), new PKForge.Engine.LegalityService().Analyze(s, at.Box, at.Slot)));
+                    var free = Look(s => Mover.EggMoves(s, at).Legal);
+                    Console.WriteLine($"      {to[2..^4]}: {old.SpeciesName} {old.Level} → {kid.SpeciesName} {kid.Level}, {met}; {string.Join(" | ", report.Valid ? [] : report.Lines.Take(3))}; ovo: {string.Join(", ", free.Select(m => m.Name))}");
+                    check($"recomeçar: nasce de ovo e fica legal ({to[2..^4]})", report.Valid && met!.StartsWith("Nasceu de ovo") && free.Count > 3 && kid.Nature == old.Nature && kid.IVs.SequenceEqual(old.IVs) && kid.IsShiny == old.IsShiny
+                        && kid.Gender == old.Gender && kid.OriginalTrainer == old.OriginalTrainer && Look(s => s.GetMetInfo(at.Box, at.Slot).Ids) == ids && kid.Ball == (int)PKHeX.Core.Ball.Poke);
+                    // Um que só está cedo demais: a sugestão é nascer de ovo, no mesmo nível.
+                    var early = new Place(13, 6);
+                    lab.Mover.Create(new(lab.Id(to), lab.Hash(to), early, false, "", 353, 40));
+                    new Editor(lab.Mover).Edit(lab.Id(to), lab.Hash(to), early, new(Level: 5, Move1: 282, Move2: 0, Move3: 0, Move4: 0), true);
+                    lab.Mover.ChangeMons(lab.Id(to), lab.Hash(to), [early.ToString()], "Origem", (s, p) => s.ApplyMetEdit(p.Box, p.Slot, new(MetLevel: 5)));
+                    var fix = new Legalizer(lab.Mover, lab.Catalog, lab.Bank).Preview(lab.Id(to), lab.Hash(to), early);
+                    Console.WriteLine($"      sugestão: {fix.Before.Level} → {fix.After.Level}, {fix.After.Met}, {string.Join("/", fix.After.Moves)}: {fix.Note}");
+                    check($"sugestão mantém o nível 5 ({to[2..^4]})", fix.After.Level == 5);
+                    lab.Mover.Move(lab.Request(to, [at.ToString()], Mover.BankId, "") with { Copy = true });
+                    var kept = lab.Bank.All().MaxBy(e => e.DepositedUtc)!;
+                    new Editor(lab.Mover).Restart(Mover.BankId, "", [kept.Id], 5);
+                    check($"recomeçar no banco ({to[2..^4]})", lab.Mover.CheckBank().Single(v => v.Entry.Id == kept.Id).Valid && lab.Mover.Alone(lab.Bank.Find(kept.Id)!, s => s.GetMetInfo(0, 0).Ids) == ids);
+                }
                 foreach (var to in new[] { Platinum, Red, Glass })
                 {
                     var (where, was) = lab.Catalog.Read(lab.Catalog.Find(lab.Id(to))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null, IsEgg: false }).Select(x => (new Place(x.Box, x.Slot), s.ReadEntity(x.Box, x.Slot))).Last());

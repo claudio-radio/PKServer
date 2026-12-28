@@ -85,12 +85,6 @@
         <div class="move">
             <select name="golpe" aria-label="Golpe">
                 <option value="0">@(known == 0 && mon.MoveNames?.ElementAtOrDefault(i) is { Length: > 0 } own ? own : "nenhum")</option>
-                @if (_learned.Count > 0)
-                {
-                    <optgroup label="Aprende por nível">
-                        @foreach (var move in _learned) { <option value="@move.Id" selected="@(move.Id == known)">@move.Name (@move.Level)</option> }
-                    </optgroup>
-                }
                 @if (_eggLegal.Count > 0)
                 {
                     <optgroup label="Golpes de ovo, legais para ele">@foreach (var move in _eggLegal) { <option value="@move.Id" selected="@(move.Id == known)">@move.Name</option> }</optgroup>
@@ -98,6 +92,12 @@
                 @if (_eggOther.Count > 0)
                 {
                     <optgroup label="@(_eggLabel)">@foreach (var move in _eggOther) { <option value="@move.Id" selected="@(move.Id == known)">@move.Name</option> }</optgroup>
+                }
+                @if (_learned.Count > 0)
+                {
+                    <optgroup label="Aprende por nível">
+                        @foreach (var move in _learned) { <option value="@move.Id" selected="@(move.Id == known)">@move.Name (@move.Level)</option> }
+                    </optgroup>
                 }
                 <optgroup label="Outros que o jogo tem">
                     @foreach (var (id, name) in _moves) { <option value="@id" selected="@(id == known)">@name</option> }
@@ -186,7 +186,8 @@
 <form method="post" action="/pokemon/recomecar" class="panel">
     @Common()
     <p><strong>Recomeçar</strong></p>
-    <p class="muted">Volta para a primeira forma, com os golpes do nível e sem EVs. Natureza, IVs, shiny, item e apelido ficam.</p>
+    <p class="muted">Volta para a primeira forma, com os golpes do nível e sem EVs. Natureza, IVs, shiny, item, apelido e treinador ficam. Ele passa a ter nascido de ovo, em uma Poké Ball, o que libera os golpes de ovo. Lendários e outros que não nascem de ovo só mudam de nível, e podem deixar de ser legais.</p>
+    @if (_gen3) { <p class="muted">Nos jogos de GBA o ovo nasce no nível 5. No nível 1, ele não passa na análise de legalidade.</p> }
     <div class="pair"><button class="action quiet" name="nivel" value="5">Nível 5</button><button class="action quiet" name="nivel" value="1">Nível 1</button></div>
 </form>
 <div class="pair">
@@ -245,7 +246,7 @@
     private CosmeticInfo? _looks;
     private IReadOnlyList<RibbonEntry> _ribbons = [];
     private TrainingCaps? _caps;
-    private bool _canEgg;
+    private bool _canEgg, _gen3;
 
     private static int[] Moves(EntityDetail mon) => [mon.Move1, mon.Move2, mon.Move3, mon.Move4];
 
@@ -316,6 +317,7 @@
         if (_view.Egg) return true;
         var text = GameInfo.GetStrings("en");
         var original = Mover.IsOriginal(session);
+        _gen3 = original && session.Generation == 3;
         _species = [.. Enumerable.Range(1, original ? session.MaxSpeciesId : Collection.FullDexSize).Where(s => Mover.Exists(session, s)).Select(s => (s, Collection.SpeciesName(s)))];
         if (_species.All(s => s.Id != mon.Species)) _species.Insert(0, (mon.Species, mon.SpeciesName));
         _target = Especie is { } wanted && _species.Any(s => s.Id == wanted) ? wanted : mon.Species;

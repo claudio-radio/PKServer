@@ -84,9 +84,14 @@ public sealed class Editor(Mover mover)
         var renamed = first != mon.Species && Collection.SameName(mon.Nickname, mon.SpeciesName);
         session.ApplyEdit(place.Box, place.Slot, new(Species: first != mon.Species ? first : null, Level: level, Ability: ability, Friendship: 70, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: [0, 0, 0, 0, 0, 0]));
         if (renamed && !Collection.SameName(session.ReadEntity(place.Box, place.Slot).Nickname, Collection.SpeciesName(first))) session.ApplyEdit(place.Box, place.Slot, new(Nickname: Collection.SpeciesName(first)));
-        // Ninguém pode ter sido encontrado num nível maior que o atual.
-        try { if (session.GetMetInfo(place.Box, place.Slot) is { MetLevel: var met } && met > level) session.ApplyMetEdit(place.Box, place.Slot, new(MetLevel: level)); }
-        catch (Exception error) when (error is NotSupportedException or InvalidOperationException) { } // Várias romhacks não guardam isso.
+        // Quase ninguém é encontrado tão cedo num jogo: nascer de ovo é o que torna isso possível, e libera os golpes de ovo.
+        var set = session.ReadEntity(place.Box, place.Slot);
+        if (!Mover.BornHere(session, place, new(Level: level, Ability: set.Ability, Friendship: 70, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: [0, 0, 0, 0, 0, 0])))
+        {
+            // Ninguém pode ter sido encontrado num nível maior que o atual.
+            try { if (session.GetMetInfo(place.Box, place.Slot) is { MetLevel: var met } && met > level) session.ApplyMetEdit(place.Box, place.Slot, new(MetLevel: level)); }
+            catch (Exception error) when (error is NotSupportedException or InvalidOperationException) { } // Várias romhacks não guardam isso.
+        }
         var now = session.ReadEntity(place.Box, place.Slot);
         if (now.Species != first || now.Level != level || now.EVs.Any(e => e != 0) || now.Nature != mon.Nature || !now.IVs.SequenceEqual(mon.IVs) || now.IsShiny != mon.IsShiny || now.HeldItem != mon.HeldItem)
             throw new RefusedException($"O jogo não guardou {mon.SpeciesName} como pedido. Nada foi gravado.");

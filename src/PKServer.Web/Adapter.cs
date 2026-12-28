@@ -254,6 +254,50 @@ public sealed partial class Mover
         if (now.Nature != before.Nature || !now.IVs.SequenceEqual(before.IVs)) throw new RefusedException($"O jogo não guardou {name} como pedido. Nada foi gravado.");
     }
 
+    /// <summary>
+    /// O Pokémon da vaga passa a ter nascido de um ovo neste jogo, com o mesmo treinador, natureza, IVs, shiny, sexo, item e apelido.
+    /// Falso, sem mudar nada, para lendários e outros que não nascem de ovo.
+    /// </summary>
+    internal static bool BornHere(ISaveEngineSession session, Place place, EntityEdit moves)
+    {
+        var (box, slot) = place;
+        var was = session.ReadEntity(box, slot);
+        if (!CanHatch(session, was.Species))
+        {
+            // Nas romhacks não há ovo para montar, mas a expansion marca quem nasceu de ovo com o nível 0 de encontro.
+            if (IsOriginal(session) || !Breeding.CanHatchAsEgg((ushort)Family.First(was.Species))) return false;
+            try { session.ApplyMetEdit(box, slot, new(MetLevel: 0)); return session.GetMetInfo(box, slot).MetLevel == 0; }
+            catch (Exception error) when (error is NotSupportedException or InvalidOperationException) { return false; }
+        }
+        var met = session.GetMetInfo(box, slot);
+        if (!EggService.MakeEgg(session, box, slot).Success) return false;
+        if (!EggService.Hatch(session, box, slot).Success) throw new RefusedException($"Neste jogo o app não sabe fazer {was.SpeciesName} nascer de um ovo.");
+        session.ApplyMetEdit(box, slot, new(TID: met.TID, SID: met.SID, Language: met.Language));
+        var born = session.ReadEntity(box, slot);
+        session.ApplyEdit(box, slot, moves with
+        {
+            Species = was.Species != born.Species ? was.Species : null, Nickname = IsOwnName(was) ? null : was.Nickname, OriginalTrainer = was.OriginalTrainer,
+            HeldItem = was.HeldItem, Nature = born.Nature != was.Nature ? was.Nature : null, IVs = was.IVs, IsShiny = was.IsShiny, Gender = was.Gender is 0 or 1 && born.Gender != was.Gender ? was.Gender : null,
+        });
+        var now = session.ReadEntity(box, slot);
+        if (now.IsShiny != was.IsShiny) session.ApplyEdit(box, slot, new(IsShiny: was.IsShiny));
+        // O ovo recebe o nome na língua do save, que pode não ser a do Pokémon.
+        if (IsOwnName(was) && SpeciesName.GetSpeciesNameGeneration((ushort)was.Species, met.Language, (byte)session.Generation) is { Length: > 0 } name && session.ReadEntity(box, slot).Nickname != name)
+            session.ApplyEdit(box, slot, new(Nickname: name));
+        now = session.ReadEntity(box, slot);
+        if (now.Gender != was.Gender || now.OriginalTrainer != was.OriginalTrainer || session.GetMetInfo(box, slot) is var kept && (kept.TID != met.TID || kept.SID != met.SID))
+            throw new RefusedException($"O jogo não guardou {was.SpeciesName} como pedido. Nada foi gravado.");
+        return true;
+    }
+
+    /// <summary>O mesmo, com o nível, os golpes, a habilidade e os EVs que ele já tem.</summary>
+    internal static bool BornHere(ISaveEngineSession session, Place place)
+    {
+        var mon = session.ReadEntity(place.Box, place.Slot);
+        return IsOriginal(session) && mon.Level >= EggService.HatchLevel(session)
+            && BornHere(session, place, new(Level: mon.Level, Ability: mon.Ability, Friendship: mon.Friendship, Move1: mon.Move1, Move2: mon.Move2, Move3: mon.Move3, Move4: mon.Move4, EVs: mon.EVs));
+    }
+
     private static bool CanHatch(ISaveEngineSession session, int species) => EggService.IsSupported(session) && Breeding.CanHatchAsEgg((ushort)Family.First(species));
 
     /// <summary>Os golpes que a linha dele herda, no jogo mais parecido que conhece a espécie.</summary>

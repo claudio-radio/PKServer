@@ -235,6 +235,8 @@ if (mode.On)
         var (from, hash, ids) = (Field("de"), Field("h"), form["v"].OfType<string>().ToList());
         var box = from == Mover.BankId && ids.Count > 0 ? bank.Find(ids[0])?.Box : null;
         var accept = Field("ilegal") == "true";
+        // Quem estava na tela de edição continua nela, com o que acabou de mudar.
+        var stays = ids.Count == 1 && form["caixa"].Count == 0 && acao is ("editar" or "evoluir" or "recomecar" or "curar" or "fitas" or "pp" or "iv-max" or "ev-zero");
         Operation Set(MonForm change, string what) => editor.Edit(from, hash, ids, change, accept, what);
         return Attempt(() => acao switch
         {
@@ -258,8 +260,8 @@ if (mode.On)
             "nivel" => Set(new(new(Level: Number(Field("nivel")) ?? -1)), "Nível"),
             "natureza" => Set(new(new(Nature: Number(Field("natureza")) ?? -1)), "Natureza"),
             _ => throw new RefusedException("Essa ação não existe."),
-        }, done => from == Mover.BankId ? BankPage(box, done) : acao is "editar" or "evoluir" ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}&tela={Uri.EscapeDataString(Field("tela"))}" : Number(form["caixa"]) is { } seen ? $"{Page(from)}?caixa={seen}&banco={Number(form["banco"]) ?? 1}&feito={done.Id}#caixas" : $"{Page(from)}?feito={done.Id}",
-            acao is "editar" or "evoluir" && ids.Count > 0 ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}" : Page(from));
+        }, done => stays ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}&tela={Uri.EscapeDataString(Field("tela"))}" : from == Mover.BankId ? BankPage(box, done) : Number(form["caixa"]) is { } seen ? $"{Page(from)}?caixa={seen}&banco={Number(form["banco"]) ?? 1}&feito={done.Id}#caixas" : $"{Page(from)}?feito={done.Id}",
+            stays ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}" : Page(from));
     });
     app.MapPost("/criar", IResult (IFormCollection form, Mover mover) =>
     {
