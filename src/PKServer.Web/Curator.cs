@@ -1,0 +1,158 @@
+using System.IO.Compression;
+using System.Text.Json;
+using PKForge.Domain;
+
+namespace PKServer.Web;
+
+/// <summary>Cuidar do banco: juntar cópias dos saves, ordenar, etiquetar e restaurar de um backup.</summary>
+public sealed partial class Mover
+{
+    public const int MaxTags = 10, MaxTag = 20, MaxNote = 200;
+    private const int MaxBackup = 25_000_000;
+
+    public static readonly (string Value, string Label)[] BankOrders = [("dex", "Número"), ("nivel", "Nível"), ("iv", "Soma dos IVs"), ("nome", "Nome"), ("tipo", "Tipo"), ("shiny", "Shiny primeiro"), ("jogo", "Jogo de origem")];
+
+    /// <summary>
+    /// Copia para o banco os Pokémon destes saves que ainda não estão lá, em caixas novas com o nome do jogo.
+    /// Os saves não mudam. Um Pokémon conta como o mesmo pelo número interno, treinador e linha evolutiva.
+    /// </summary>
+    public Operation Collect(IReadOnlyList<SaveEntry> saves)
+    {
+        var known = bank.All().Select(bank.View).OfType<MonView>().Select(m => m.Key).ToHashSet();
+        var names = bank.Names().ToList();
+        List<FileChange> changes = [];
+        var (now, count, skipped) = (DateTime.UtcNow, 0, 0);
+        foreach (var save in saves.Where(s => WhyReadOnly(s) is null))
+        {
+            var label = LabelOf(save);
+            var fresh = catalog.Read(save, session => session.Snapshot.Slots.Where(s => s is { Species: not null, IsEgg: false }).Select(s =>
+            {
+                if (!known.Add(SaveView.Mon(session, s).Key)) return null;
+                try { return Take(session, [new(s.Box, s.Slot)], leaving: false)[0]; }
+                // Uma carta ou um dado estragado não impede os outros.
+                catch (RefusedException)
+                {
+                    skipped++;
+                    return null;
+                }
+            }).OfType<Traveler>().ToList());
+            foreach (var (box, page) in fresh.Chunk(BoxView.Slots).Index())
+            {
+                if (names.Count >= Bank.MaxBoxes) throw new RefusedException("O banco está cheio.");
+                var title = $"{label.Split(" (")[0]} {box + 1}";
+                names.Add(title.Length <= Bank.MaxName ? title : $"{title[..(Bank.MaxName - 3)].TrimEnd()} {box + 1}");
+                foreach (var (slot, mon) in page.Index())
+                {
+                    var entry = new BankEntry(Guid.NewGuid().ToString("N"), mon.Data, mon.Format, now.AddTicks(count++), label, names.Count - 1, slot);
+                    changes.Add(new(Area.Bank, Bank.PathOf(entry.Id), $"{mon.Name} no banco", null, Bank.Serialize(entry)));
+                }
+            }
+        }
+        if (count == 0) throw new RefusedException("O banco já tem todos os Pokémon desses saves.");
+        changes.Add(new(Area.Bank, Bank.NamesPath, "Caixas do banco", ledger.Current(Area.Bank, Bank.NamesPath), Bank.Serialize(names)));
+        return ledger.Apply(skipped == 0 ? $"{count} Pokémon copiados para o banco" : $"{count} Pokémon copiados para o banco, {skipped} deixados de fora", changes);
+    }
+
+    /// <param name="box">Null para o banco inteiro, sem vagas entre eles.</param>
+    public Operation SortBank(int? box, string order)
+    {
+        if (BankOrders.All(o => o.Value != order)) throw new RefusedException("Escolha uma ordem.");
+        var entries = bank.All().Where(e => box is null || e.Box == box).Select(e => (Entry: e, Mon: bank.View(e))).ToList();
+        // Um que não dá para ler fica onde está, e ninguém vai para a vaga dele.
+        var stuck = entries.Where(e => e.Mon is null).Select(e => e.Entry.Place).ToHashSet();
+        var mons = entries.Where(e => e.Mon is not null).Select(e => (e.Entry, Mon: e.Mon!)).OrderBy(e => e.Mon.Egg);
+        var sorted = (order switch
+        {
+            "nivel" => mons.ThenByDescending(e => e.Mon.Level),
+            "iv" => mons.ThenByDescending(e => e.Mon.IVs.Sum()),
+            "nome" => mons.ThenBy(e => e.Mon.Species, StringComparer.Ordinal),
+            "tipo" => mons.ThenBy(e => e.Mon.Type),
+            "shiny" => mons.ThenByDescending(e => e.Mon.Shiny),
+            "jogo" => mons.ThenBy(e => e.Entry.From, StringComparer.Ordinal),
+            _ => mons,
+        }).ThenBy(e => e.Mon.SpeciesId).ThenByDescending(e => e.Mon.Level).ToList();
+        var places = Enumerable.Range((box ?? 0) * BoxView.Slots, Bank.MaxBoxes * BoxView.Slots).Select(i => new Place(i / BoxView.Slots, i % BoxView.Slots)).Where(p => !stuck.Contains(p));
+        var moves = sorted.Zip(places).Where(x => x.First.Entry.Place != x.Second).Select(x => new FileChange(Area.Bank, Bank.PathOf(x.First.Entry.Id), $"{x.First.Mon.Species} no banco",
+            ledger.Current(Area.Bank, Bank.PathOf(x.First.Entry.Id)), Bank.Serialize(x.First.Entry with { Box = x.Second.Box, Slot = x.Second.Slot }))).ToList();
+        if (moves.Count == 0) throw new RefusedException("Já está nessa ordem.");
+        return ledger.Apply(box is { } b ? $"{bank.Names().ElementAtOrDefault(b)} ordenada no banco" : "Banco inteiro ordenado", moves);
+    }
+
+    /// <param name="tags">Separadas por vírgula. Substitui as de antes; null deixa como estão.</param>
+    public Operation Label(IReadOnlyList<string> ids, string? tags, string? note, bool add = false)
+    {
+        if (ids.Count is 0 or > MaxItems) throw new RefusedException($"Escolha de 1 a {MaxItems} Pokémon.");
+        List<string> Clean(IEnumerable<string> all) => [.. all.Select(t => t.Trim().ToLowerInvariant()).Where(t => t.Length > 0).Distinct()];
+        var wanted = Clean((tags ?? "").Split(','));
+        if (wanted.Any(t => t.Length > MaxTag)) throw new RefusedException($"Cada etiqueta tem até {MaxTag} letras.");
+        if (note?.Trim().Length > MaxNote) throw new RefusedException($"A anotação tem até {MaxNote} letras.");
+        var entries = Entries(ids);
+        return ledger.Apply($"Etiquetas de {BankNames(entries)}", [.. entries.Select(e =>
+        {
+            var final = tags is null ? e.Tags : add ? Clean([.. e.Tags ?? [], .. wanted]) : wanted;
+            if (final?.Count > MaxTags) throw new RefusedException($"Cada Pokémon tem até {MaxTags} etiquetas.");
+            return new FileChange(Area.Bank, Bank.PathOf(e.Id), $"{bank.View(e)?.Species} no banco", ledger.Current(Area.Bank, Bank.PathOf(e.Id)),
+                Bank.Serialize(e with { Tags = final is { Count: > 0 } ? final : null, Note = note is null ? e.Note : note.Trim() is { Length: > 0 } text ? text : null }));
+        })]);
+    }
+
+    /// <summary>O banco inteiro em um zip, com nomes, etiquetas e itens.</summary>
+    public byte[] BackUpBank() => Exports.Zip([.. new[] { Bank.NamesPath, Bank.ItemsPath }.Select(p => (p, ledger.Current(Area.Bank, p))).Where(f => f.Item2 is not null).Select(f => (f.p, f.Item2!)),
+        .. bank.All().Select(e => (Bank.PathOf(e.Id), Bank.Serialize(e)))]);
+
+    /// <summary>Junta um backup ao banco. O que já está lá não muda nem repete.</summary>
+    public Operation RestoreBank(Stream zip)
+    {
+        Dictionary<string, byte[]> files = [];
+        try
+        {
+            using var archive = new ZipArchive(zip, ZipArchiveMode.Read);
+            long total = 0;
+            foreach (var file in archive.Entries.Where(f => f.Name.EndsWith(".json", StringComparison.Ordinal) && f.FullName == f.Name))
+            {
+                // O tamanho declarado no zip pode mentir: conta o que sai.
+                using var from = file.Open();
+                using var into = new MemoryStream();
+                var buffer = new byte[8192];
+                for (int read; (read = from.Read(buffer)) > 0; into.Write(buffer, 0, read))
+                    if ((total += read) > MaxBackup) throw new RefusedException("Esse backup é grande demais.");
+                files[file.Name] = into.ToArray();
+            }
+        }
+        catch (InvalidDataException) { throw new RefusedException("Esse arquivo não é um backup do banco."); }
+
+        var taken = bank.All().Select(e => e.Place).ToHashSet();
+        List<FileChange> changes = [];
+        foreach (var (name, bytes) in files.OrderBy(f => f.Key, StringComparer.Ordinal))
+        {
+            BankEntry? entry;
+            try { entry = JsonSerializer.Deserialize<BankEntry>(bytes); }
+            catch (JsonException) { continue; }
+            if (entry?.Data is null || name != Bank.PathOf(entry.Id ?? "") || !Guid.TryParseExact(entry.Id, "N", out _) || ledger.Current(Area.Bank, name) is not null || bank.View(entry) is not { } mon) continue;
+            var place = entry.Place;
+            if (place.Box is < 0 or >= Bank.MaxBoxes || place.Slot is < 0 or >= BoxView.Slots || !taken.Add(place))
+            {
+                place = Enumerable.Range(0, Bank.MaxBoxes * BoxView.Slots).Select(i => new Place(i / BoxView.Slots, i % BoxView.Slots)).Cast<Place?>().FirstOrDefault(p => !taken.Contains(p!.Value)) ?? throw new RefusedException("O banco está cheio.");
+                taken.Add(place);
+            }
+            changes.Add(new(Area.Bank, name, $"{mon.Species} no banco", null, Bank.Serialize(entry with { Box = place.Box, Slot = place.Slot })));
+        }
+        var count = changes.Count;
+        if (files.TryGetValue(Bank.NamesPath, out var named) && Try<List<string>>(named) is { } names)
+        {
+            var now = ledger.Current(Area.Bank, Bank.NamesPath);
+            var current = now is null ? [] : bank.Names();
+            if (names.Count > current.Count && names.Count <= Bank.MaxBoxes && names.All(n => n?.Length is > 0 and <= Bank.MaxName))
+                changes.Add(new(Area.Bank, Bank.NamesPath, "Caixas do banco", now, Bank.Serialize([.. current, .. names.Skip(current.Count)])));
+        }
+        if (files.TryGetValue(Bank.ItemsPath, out var stored) && ledger.Current(Area.Bank, Bank.ItemsPath) is null && Try<ItemBank>(stored) is not null)
+            changes.Add(new(Area.Bank, Bank.ItemsPath, "Banco de itens", null, stored));
+        return changes.Count > 0 ? ledger.Apply($"{count} Pokémon restaurados do backup", changes) : throw new RefusedException("Não há nada novo nesse backup.");
+
+        static T? Try<T>(byte[] json) where T : class
+        {
+            try { return JsonSerializer.Deserialize<T>(json); }
+            catch (JsonException) { return null; }
+        }
+    }
+}

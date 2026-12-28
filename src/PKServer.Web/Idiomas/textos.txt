@@ -672,3 +672,71 @@ Pokémon enviado ¦ Uploaded Pokémon ¦ Pokémon subido
 {0} → {1} ¦ {0} → {1} ¦ {0} → {1}
 para ¦ to ¦ a
 {0} +{1} −{2} ¦ {0} +{1} −{2} ¦ {0} +{1} −{2}
+# Pedidos da comunidade
+Lado a lado ¦ Side by side ¦ Lado a lado
+Lado a lado com um jogo ¦ Side by side with a game ¦ Lado a lado con un juego
+Lado a lado com o banco ¦ Side by side with the bank ¦ Lado a lado con el banco
+Escolha o jogo. ¦ Pick the game. ¦ Elige el juego.
+Toque em um Pokémon e depois em uma vaga do outro lado. ¦ Tap a Pokémon, then a slot on the other side. ¦ Toca un Pokémon y luego un hueco del otro lado.
+Agora toque na vaga de destino. ¦ Now tap the target slot. ¦ Ahora toca el hueco de destino.
+Repetidos ¦ Duplicates ¦ Repetidos
+Nenhum. ¦ None. ¦ Ninguno.
+O mesmo Pokémon em mais de um lugar. É normal depois de copiar para o banco ou de jogar duas romhacks com ele. ¦ The same Pokémon in more than one place. That's normal after copying to the bank or playing two ROM hacks with it. ¦ El mismo Pokémon en más de un lugar. Es normal después de copiar al banco o de jugar dos romhacks con él.
+Conta como o mesmo quando o número interno, o treinador e a linha evolutiva batem. Uma cópia adaptada ou com a natureza trocada pode ganhar outro número e não aparecer aqui. ¦ It counts as the same when the internal number, trainer and evolution line match. An adapted copy, or one with a changed nature, may get another number and not show up here. ¦ Cuenta como el mismo cuando coinciden el número interno, el entrenador y la línea evolutiva. Una copia adaptada o con la naturaleza cambiada puede recibir otro número y no aparecer aquí.
+Mostrando os {0} primeiros de {1}. ¦ Showing the first {0} of {1}. ¦ Mostrando los primeros {0} de {1}.
+{0} · {1}, vaga {2} ¦ {0} · {1}, slot {2} ¦ {0} · {1}, hueco {2}
+Etiquetas ¦ Tags ¦ Etiquetas
+Etiqueta ¦ Tag ¦ Etiqueta
+Anotação ¦ Note ¦ Nota
+favorito, time 1 ¦ favorite, team 1 ¦ favorito, equipo 1
+Separe por vírgula. A Busca filtra por elas. ¦ Separate with commas. Search can filter by them. ¦ Sepáralas con comas. La búsqueda puede filtrar por ellas.
+Elas se somam às que cada um já tem. ¦ They are added to the ones each already has. ¦ Se suman a las que cada uno ya tiene.
+Cada etiqueta tem até {0} letras. ¦ Each tag has up to {0} letters. ¦ Cada etiqueta tiene hasta {0} letras.
+A anotação tem até {0} letras. ¦ The note has up to {0} letters. ¦ La nota tiene hasta {0} letras.
+Cada Pokémon tem até {0} etiquetas. ¦ Each Pokémon has up to {0} tags. ¦ Cada Pokémon tiene hasta {0} etiquetas.
+Etiquetas de {0} ¦ Tags of {0} ¦ Etiquetas de {0}
+Juntar tudo dos meus jogos ¦ Gather everything from my games ¦ Reunir todo de mis juegos
+Copia para o banco os Pokémon dos seus saves que ainda não estão aqui, em caixas com o nome do jogo. Os saves não mudam. ¦ Copies to the bank the Pokémon in your saves that aren't here yet, in boxes named after the game. The saves don't change. ¦ Copia al banco los Pokémon de tus partidas que aún no están aquí, en cajas con el nombre del juego. Las partidas no cambian.
+Copiar o que falta ¦ Copy what's missing ¦ Copiar lo que falta
+O banco já tem todos os Pokémon desses saves. ¦ The bank already has every Pokémon from those saves. ¦ El banco ya tiene todos los Pokémon de esas partidas.
+{0} Pokémon copiados para o banco ¦ {0} Pokémon copied to the bank ¦ {0} Pokémon copiados al banco
+{0} Pokémon copiados para o banco, {1} deixados de fora ¦ {0} Pokémon copied to the bank, {1} left out ¦ {0} Pokémon copiados al banco, {1} dejados fuera
+Ordenar por ¦ Sort by ¦ Ordenar por
+Jogo de origem ¦ Game of origin ¦ Juego de origen
+Só esta caixa ¦ This box only ¦ Solo esta caja
+Banco inteiro ¦ Whole bank ¦ Todo el banco
+Ordenar o banco inteiro mistura as caixas. O Histórico desfaz. ¦ Sorting the whole bank mixes the boxes. History undoes it. ¦ Ordenar todo el banco mezcla las cajas. El Historial lo deshace.
+Já está nessa ordem. ¦ It's already in that order. ¦ Ya está en ese orden.
+{0} ordenada no banco ¦ {0} sorted in the bank ¦ {0} ordenada en el banco
+Banco inteiro ordenado ¦ Whole bank sorted ¦ Todo el banco ordenado
+Backup do banco ¦ Bank backup ¦ Copia del banco
+Baixar backup ¦ Download backup ¦ Descargar copia
+Traz caixas, etiquetas e itens. Guarde fora do servidor. ¦ Includes boxes, tags and items. Keep it off the server. ¦ Incluye cajas, etiquetas y objetos. Guárdala fuera del servidor.
+Restaurar ¦ Restore ¦ Restaurar
+Juntar este backup ¦ Merge this backup ¦ Unir esta copia
+O que já está no banco não muda nem repete. ¦ What's already in the bank neither changes nor repeats. ¦ Lo que ya está en el banco no cambia ni se repite.
+Esse backup é grande demais. ¦ That backup is too big. ¦ Esa copia es demasiado grande.
+Esse arquivo não é um backup do banco. ¦ That file isn't a bank backup. ¦ Ese archivo no es una copia del banco.
+Não há nada novo nesse backup. ¦ There's nothing new in that backup. ¦ No hay nada nuevo en esa copia.
+{0} Pokémon restaurados do backup ¦ {0} Pokémon restored from the backup ¦ {0} Pokémon restaurados de la copia
+O que este jogo tem ¦ What this game has ¦ Qué tiene este juego
+Geração ¦ Generation ¦ Generación
+Habilidades ¦ Abilities ¦ Habilidades
+Pokémon, golpe, habilidade ou item, pelo nome em inglês. ¦ Pokémon, move, ability or item, by its English name. ¦ Pokémon, movimiento, habilidad u objeto, por su nombre en inglés.
+Itens que um Pokémon pode segurar: {0} ¦ Items a Pokémon can hold: {0} ¦ Objetos que un Pokémon puede llevar: {0}
+São as tabelas que o motor tem deste jogo. As habilidades são as que algum Pokémon dele pode ter. Golpes e habilidades inventados pela romhack não entram na conta. ¦ These are the tables the engine has for this game. Abilities are those some Pokémon in it can have. Moves and abilities invented by the ROM hack aren't counted. ¦ Son las tablas que el motor tiene de este juego. Las habilidades son las que algún Pokémon suyo puede tener. Los movimientos y habilidades inventados por el romhack no cuentan.
+Sortear um time ¦ Roll a team ¦ Sortear un equipo
+Sortear ¦ Roll ¦ Sortear
+todas ¦ all ¦ todas
+Pode vir lendário ¦ Legendaries allowed ¦ Pueden salir legendarios
+Sorteia primeiras formas que este jogo tem, para começar uma história nova. ¦ Rolls first-stage Pokémon this game has, to start a new story. ¦ Sortea primeras formas que este juego tiene, para empezar una historia nueva.
+O time tem de 1 a 6 Pokémon. ¦ Teams have 1 to 6 Pokémon. ¦ El equipo tiene de 1 a 6 Pokémon.
+Este jogo não tem Pokémon suficientes nesse filtro. ¦ This game doesn't have enough Pokémon for that filter. ¦ Este juego no tiene suficientes Pokémon con ese filtro.
+em tudo ¦ everywhere ¦ en todo
+jogos originais ¦ original games ¦ juegos originales
+romhacks ¦ ROM hacks ¦ romhacks
+banco ¦ bank ¦ banco
+Contar todos ¦ Count all ¦ Contar todos
+Contar só os shiny ¦ Count only shinies ¦ Contar solo los variocolor
+Formas ¦ Forms ¦ Formas
+{0} de {1} Pokémon nos seus saves e no banco ¦ {0} of {1} Pokémon in your saves and the bank ¦ {0} de {1} Pokémon en tus partidas y en el banco

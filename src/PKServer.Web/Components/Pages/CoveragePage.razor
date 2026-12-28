@@ -1,0 +1,51 @@
+@page "/save/{Id}/cobertura"
+@inherits SaveToolBase
+@using PKForge.Domain
+
+<ToolHead Title="O que este jogo tem" Id="@Id" Entry="Entry" Problem="@Problem" />
+@if (Problem is null)
+{
+    <form method="get" class="panel">
+        <label class="field"><span>Procurar</span><input type="search" name="q" value="@Q" placeholder="Moonblast" autocomplete="off" /></label>
+        <button class="action quiet">Procurar</button>
+        <p class="muted">Pokémon, golpe, habilidade ou item, pelo nome em inglês.</p>
+    </form>
+    @if (_found is not null)
+    {
+        <p class="muted">@_found.Count encontrados</p>
+        <ul class="plain">
+            @foreach (var (kind, name, has) in _found.Take(60))
+            {
+                <li>@(has ? "✓" : "✗") <strong>@name</strong> <small>@kind</small></li>
+            }
+        </ul>
+    }
+    <table class="coverage">
+        <thead><tr><th>Geração</th><th>Pokémon</th><th>Golpes</th><th>Habilidades</th></tr></thead>
+        <tbody>
+            @foreach (var row in _rows)
+            {
+                <tr><th>@row.Generation</th><td class="@Mark(row.Species)">@row.Species.Has/@row.Species.Of</td><td class="@Mark(row.Moves)">@row.Moves.Has/@row.Moves.Of</td><td class="@Mark(row.Abilities)">@(row.Abilities.Of == 0 ? "—" : $"{row.Abilities.Has}/{row.Abilities.Of}")</td></tr>
+            }
+        </tbody>
+    </table>
+    <p>Itens que um Pokémon pode segurar: @_items</p>
+    <p class="muted">São as tabelas que o motor tem deste jogo. As habilidades são as que algum Pokémon dele pode ter. Golpes e habilidades inventados pela romhack não entram na conta.</p>
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? Q { get; set; }
+
+    private IReadOnlyList<CoverageRow> _rows = [];
+    private int _items;
+    private IReadOnlyList<(string Kind, string Name, bool Has)>? _found;
+
+    private static string? Mark((int Has, int Of) part) => part.Of > 0 && part.Has == 0 ? "none" : part.Has == part.Of ? "all" : null;
+
+    protected override string? Load(ISaveEngineSession session)
+    {
+        (_rows, _items) = Coverage.Of(session);
+        if (Q?.Trim().Length > 1) _found = Coverage.Find(session, Q);
+        return null;
+    }
+}

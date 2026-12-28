@@ -16,11 +16,21 @@
     <p class="muted">Você não tem.</p>
 }
 <ul class="plain">
-    @foreach (var (mon, game, box, link) in _owned)
+    @foreach (var (mon, game, box, link, _, _) in _owned)
     {
         <li><a href="@link">Nv. @mon.Level · @game@(box == game ? "" : $", {box}")</a>@(mon.Shiny ? " ★" : "")</li>
     }
 </ul>
+@if (_forms.Count > 1)
+{
+    <h2>Formas</h2>
+    <div class="grid dex">
+        @foreach (var (form, name, icon) in _forms)
+        {
+            <div class="cell @(_owned.Any(o => o.Mon.Form == form) ? "owned" : "none")"><img src="@icon" alt="" loading="lazy" /><b>@name</b></div>
+        }
+    </div>
+}
 <h2>Onde conseguir</h2>
 @if (Number > Collection.DexSize)
 {
@@ -51,6 +61,20 @@
     private IReadOnlyList<Owned> _owned = [];
     private IReadOnlyList<GameEncounterListing> _games = [];
 
+    private List<(int Form, string Name, string Icon)> _forms = [];
+
+    /// <summary>As formas da geração mais nova que tem a espécie, com ícone. Megas e afins contam: várias romhacks têm.</summary>
+    private void LoadForms()
+    {
+        var text = PKHeX.Core.GameInfo.GetStrings("en");
+        foreach (var context in new[] { PKHeX.Core.EntityContext.Gen9, PKHeX.Core.EntityContext.Gen8, PKHeX.Core.EntityContext.Gen7 })
+        {
+            var names = PKHeX.Core.FormConverter.GetFormList((ushort)Number, text.types, text.forms, PKHeX.Core.GameInfo.GenderSymbolASCII, context);
+            if (names.Length <= _forms.Count) continue;
+            _forms = [.. names.Select((name, form) => (form, name.Length == 0 ? "Normal" : name, Icons.Exactly(new(Number, form, false)))).Where(f => f.Item3 is not null).Select(f => (f.form, f.Item2, f.Item3!))];
+        }
+    }
+
     /// <summary>Uma linha por lugar: o jogo tem uma entrada para cada nível.</summary>
     private static List<(string Location, string Kind, int Min, int Max)> Places(GameEncounterListing game) =>
         [.. game.Cards.GroupBy(c => (c.Location, c.Kind)).Select(g => (g.Key.Location, g.Key.Kind, g.Min(c => c.LevelMin), g.Max(c => c.LevelMax)))];
@@ -59,6 +83,7 @@
     {
         if (Number is < 1 or > Collection.FullDexSize) return;
         _owned = [.. Collection.All().Where(o => o.Mon.SpeciesId == Number)];
+        LoadForms();
         if (Number <= Collection.DexSize) _games = Collection.WhereToFind(Number);
     }
 }

@@ -35,7 +35,7 @@
             <input type="hidden" name="de" value="@Mover.BankId" />
             <p>Marque os Pokémon. <a href="@Link(_box.Number)">Cancelar</a></p>
             <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Pick="mon => IdOf(mon)" />
-            <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button></div>
+            <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button><button class="action quiet" formaction="/etiquetas">Etiquetas</button></div>
         </form>
     }
     else
@@ -43,10 +43,13 @@
         <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Empty="NewAt">
             <Action Context="mon">
                 <p class="muted from">Veio de @EntryOf(mon).From</p>
+                @if (EntryOf(mon).Tags is { } tags) { <p class="tags">@foreach (var tag in tags) { <a href="/busca?etiqueta=@Uri.EscapeDataString(tag)" translate="no">@tag</a> }</p> }
+                @if (EntryOf(mon).Note is { } note) { <p translate="no">@note</p> }
                 <div class="links">
                     <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)">Levar para um jogo</a>
                     <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)">Editar</a>
                     <a class="action quiet" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Mover.BankId">Mudar de vaga</a>
+                    <a class="action quiet" href="/etiquetas?v=@IdOf(mon)">Etiquetas</a>
                     <a class="action quiet" href="/banco/@IdOf(mon)/arquivo">Arquivo</a>
                     <a class="action quiet" href="@Link(_box.Number)&apagar=@IdOf(mon)">Apagar</a>
                 </div>
@@ -60,15 +63,23 @@
         @if (_box.Mons.Count > 0)
         {
             <a href="@Link(_box.Number)&varios=true">Marcar vários</a>
+            <a href="/lado?bc=@_box.Number">Lado a lado com um jogo</a>
             <a href="@WholeBox()">Copiar caixa para um jogo</a>
         }
         <a href="/criar?para=@Mover.BankId">Criar Pokémon</a>
         <a href="/banco/pokemon.zip">Baixar todos</a>
+        <a href="/repetidos">Repetidos</a>
     </p>
     @if (_total == 0)
     {
         <p class="muted">O banco está vazio. Abra um save e use Copiar caixa, ou toque em um Pokémon.</p>
     }
+    <form method="post" action="/banco/juntar" class="panel">
+        <AntiforgeryToken />
+        <p><strong>Juntar tudo dos meus jogos</strong></p>
+        <p class="muted">Copia para o banco os Pokémon dos seus saves que ainda não estão aqui, em caixas com o nome do jogo. Os saves não mudam.</p>
+        <button class="action quiet">Copiar o que falta</button>
+    </form>
     <h2>Todas as caixas</h2>
     <nav aria-label="Caixas">
         @foreach (var box in _boxes)
@@ -78,6 +89,14 @@
     </nav>
 
     <h2>Arrumar</h2>
+    <form method="post" action="/banco/ordenar" class="panel">
+        <AntiforgeryToken />
+        <label class="field"><span>Ordenar por</span><select name="ordem">
+            @foreach (var (value, label) in Mover.BankOrders) { <option value="@value">@label</option> }
+        </select></label>
+        <div class="pair"><button class="action quiet" name="caixa" value="@(_box.Number - 1)">Só esta caixa</button><button class="action quiet">Banco inteiro</button></div>
+        <p class="muted">Ordenar o banco inteiro mistura as caixas. O Histórico desfaz.</p>
+    </form>
     <form method="post" action="/banco/caixa" class="panel">
         <AntiforgeryToken />
         <input type="hidden" name="caixa" value="@(_box.Number - 1)" />
@@ -97,6 +116,15 @@
         <AntiforgeryToken />
         <label class="field"><span>Arquivo .pk3, .pk4 ou .pk5</span><input type="file" name="arquivo" accept=".pk3,.pk4,.pk5" required /></label>
         <button class="action quiet">Pôr no banco</button>
+    </form>
+    <h2>Backup do banco</h2>
+    <form method="post" action="/banco/restaurar" enctype="multipart/form-data" class="panel">
+        <AntiforgeryToken />
+        <a class="action quiet" href="/banco/backup.zip">Baixar backup</a>
+        <p class="muted">Traz caixas, etiquetas e itens. Guarde fora do servidor.</p>
+        <label class="field"><span>Restaurar</span><input type="file" name="arquivo" accept=".zip" required /></label>
+        <button class="action quiet">Juntar este backup</button>
+        <p class="muted">O que já está no banco não muda nem repete.</p>
     </form>
 }
 

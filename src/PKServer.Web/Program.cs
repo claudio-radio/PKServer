@@ -120,6 +120,34 @@ if (mode.On)
     });
     app.MapPost("/banco/caixa", IResult (IFormCollection form, Mover mover) =>
         Attempt(() => mover.RenameBankBox(Number(form["caixa"]) ?? -1, form["nome"].ToString()), done => BankPage(Number(form["caixa"]), done), "/banco"));
+    app.MapPost("/banco/juntar", IResult (IFormCollection form, Mover mover, SaveCatalog catalog, Bank bank) =>
+    {
+        var latest = catalog.List().Groups.Select(g => g.Latest).ToList();
+        var boxes = bank.Names().Count;
+        return Attempt(() => mover.Collect(form["id"].FirstOrDefault() is { Length: > 0 } id ? [.. latest.Where(s => s.Id == id)] : latest), done => BankPage(boxes, done), "/banco");
+    });
+    app.MapPost("/banco/ordenar", IResult (IFormCollection form, Mover mover) =>
+        Attempt(() => mover.SortBank(Number(form["caixa"]), form["ordem"].ToString()), done => BankPage(Number(form["caixa"]), done), "/banco"));
+    app.MapPost("/banco/etiquetar", IResult (IFormCollection form, Mover mover, Bank bank) =>
+    {
+        var ids = form["v"].OfType<string>().ToList();
+        return Attempt(() => mover.Label(ids, form["etiquetas"].FirstOrDefault(), form["nota"].FirstOrDefault(), form["somar"] == "1"), done => BankPage(bank.Find(ids[0])?.Box, done), "/banco");
+    });
+    app.MapGet("/banco/backup.zip", (Mover mover) => Results.File(mover.BackUpBank(), "application/zip", $"pkserver-banco-{DateTime.Now:yyyy-MM-dd}.zip"));
+    app.MapPost("/banco/restaurar", IResult (IFormCollection form, Mover mover) => Attempt(() =>
+    {
+        if (form.Files["arquivo"] is not { Length: > 0 } file) throw new RefusedException("Esse arquivo não é um backup do banco.");
+        using var stream = file.OpenReadStream();
+        return mover.RestoreBank(stream);
+    }, done => BankPage(0, done), "/banco"));
+    app.MapPost("/sortear", IResult (IFormCollection form, Mover mover) =>
+    {
+        string Field(string name) => form[name].FirstOrDefault() ?? "";
+        var toBank = Field("para") == Mover.BankId;
+        var place = Place.Parse(Field("em"));
+        return Attempt(() => mover.Roll(new(Field("save"), Field("h"), place, toBank, "", Level: Number(Field("nivel")) ?? 0), Number(Field("quantos")) ?? 0, Number(Field("geracao")), Field("lendarios") == "true"),
+            done => toBank ? BankPage(place?.Box, done) : $"{Page(Field("save"))}?feito={done.Id}", toBank ? "/banco" : Page(Field("save")));
+    });
     app.MapPost("/banco/apagar", IResult (IFormCollection form, Mover mover, Bank bank) =>
     {
         var box = bank.All().FirstOrDefault(e => e.Id == form["id"].ToString())?.Box;

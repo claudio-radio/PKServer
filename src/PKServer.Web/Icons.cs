@@ -16,5 +16,8 @@ public static class Icons
         return path is null ? null : Route + path["showdown".Length..];
     }
 
+    /// <summary>Só se houver um ícone desta forma.</summary>
+    public static string? Exactly(SpriteLook look) => ShowdownCatalog.FrontPath(look) is { } path ? Route + path["showdown".Length..] : null;
+
     public static string? Of(int species) => Of(new SpriteLook(species, 0, false));
 }

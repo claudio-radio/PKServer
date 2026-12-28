@@ -1,0 +1,93 @@
+@page "/lado"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+
+<PageTitle>Lado a lado · PKServer</PageTitle>
+<h1>Lado a lado</h1>
+@if (_problem is not null)
+{
+    <p class="notice">@_problem</p>
+    return;
+}
+@if (_label is null)
+{
+    <p>Escolha o jogo.</p>
+    <ul class="saves">
+        @foreach (var save in _saves)
+        {
+            <li><a href="/lado?save=@save.Id&bc=@Bc"><strong>@Mover.LabelOf(save)</strong></a></li>
+        }
+    </ul>
+    return;
+}
+<p>@(_chosen is null ? "Toque em um Pokémon e depois em uma vaga do outro lado." : "Agora toque na vaga de destino.") @if (_chosen is not null) { <strong>@_chosen</strong> <a href="@Link(_sb, _bb)">Cancelar</a> }</p>
+<div class="sides">
+    <section class="box">@Head(_label, _game, _sb, n => Link(n, _bb, De, V)) @Grid(_game, Save!, _sb)</section>
+    <section class="box">@Head("Banco", _bank, _bb, n => Link(_sb, n, De, V)) @Grid(_bank, Mover.BankId, _bb)</section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery] private string? Save { get; set; }
+
+    /// <summary>As caixas abertas, a partir de 1: a do jogo e a do banco.</summary>
+    [SupplyParameterFromQuery] private int? Sc { get; set; }
+    [SupplyParameterFromQuery] private int? Bc { get; set; }
+
+    /// <summary>O Pokémon escolhido: o lado e a vaga dele.</summary>
+    [SupplyParameterFromQuery] private string? De { get; set; }
+    [SupplyParameterFromQuery] private string? V { get; set; }
+
+    private string? _problem, _label, _chosen;
+    private string _hash = "";
+    private int _sb = 1, _bb = 1;
+    private List<SaveEntry> _saves = [];
+    private IReadOnlyList<BoxView> _game = [], _bank = [];
+    private IReadOnlyDictionary<Place, BankEntry> _at = new Dictionary<Place, BankEntry>();
+
+    private string Link(int game, int bank, string? from = null, string? item = null) => $"/lado?save={Save}&sc={game}&bc={bank}{(from is null || item is null ? "" : $"&de={from}&v={item}")}";
+
+    private static RenderFragment Head(string title, IReadOnlyList<BoxView> boxes, int now, Func<int, string> link) => @<div class="boxhead">
+        <a href="@link(now == 1 ? boxes.Count : now - 1)" aria-label="Caixa anterior">‹</a>
+        <span><small>@title</small><strong>@boxes[now - 1].Name</strong></span>
+        <a href="@link(now == boxes.Count ? 1 : now + 1)" aria-label="Próxima caixa">›</a>
+    </div>;
+
+    private RenderFragment Grid(IReadOnlyList<BoxView> boxes, string side, int box) => @<MonGrid Mons="boxes[box - 1].Mons" Slots="BoxView.Slots" Place="@side"
+        Free="slot => _chosen is null ? null : Target(side, box, slot)"
+        Swap="slot => _chosen is null || V == ItemOf(side, box, slot) && De == side ? Link(_sb, _bb, side, ItemOf(side, box, slot)) : side == De ? Target(side, box, slot) : Link(_sb, _bb, side, ItemOf(side, box, slot))" />;
+
+    /// <summary>O código do Pokémon nessa vaga: no banco, o id; no jogo, a vaga.</summary>
+    private string? ItemOf(string side, int box, int slot) => side == Mover.BankId ? _at.GetValueOrDefault(new Place(box - 1, slot - 1))?.Id : new Place(box - 1, slot - 1).ToString();
+
+    // A página de mover mostra a prévia e pergunta se é para mover ou copiar.
+    private string Target(string side, int box, int slot) => $"/mover?de={De}&h={(De == Mover.BankId ? "" : _hash)}&v={V}&para={side}&em={new Place(box - 1, slot - 1)}";
+
+    protected override void OnInitialized()
+    {
+        if (Services.GetService<Mover>() is not { } mover)
+        {
+            _problem = "A gravação está desligada neste app.";
+            return;
+        }
+        try
+        {
+            if (string.IsNullOrEmpty(Save))
+            {
+                _saves = [.. Catalog.List().Groups.Select(g => g.Latest).Where(s => mover.WhyReadOnly(s) is null)];
+                return;
+            }
+            if (Catalog.Find(Save) is not { Description: not null } save) throw new RefusedException("Este save não foi encontrado.");
+            if (mover.WhyReadOnly(save) is { } why) throw new RefusedException(why);
+            var bytes = Catalog.Bytes(save);
+            _hash = Ledger.HashOf(bytes)!;
+            _game = Catalog.Read(save, bytes, SaveView.From).Boxes;
+            (_bank, _at, _) = Services.GetRequiredService<Bank>().Layout();
+            (_sb, _bb) = (Math.Clamp(Sc ?? 1, 1, _game.Count), Math.Clamp(Bc ?? 1, 1, _bank.Count));
+            _label = Mover.LabelOf(save);
+            if (De == Mover.BankId) _chosen = _at.FirstOrDefault(e => e.Value.Id == V) is { Value: not null } found ? _bank[found.Key.Box].Mons.FirstOrDefault(m => m.Slot == found.Key.Slot + 1)?.Species : null;
+            else if (De == Save && Place.Parse(V) is { } place && place.Box >= 0 && place.Box < _game.Count) _chosen = _game[place.Box].Mons.FirstOrDefault(m => m.Slot == place.Slot + 1)?.Species;
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
+    }
+}

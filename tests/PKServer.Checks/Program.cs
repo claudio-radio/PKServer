@@ -75,6 +75,7 @@ WriteChecks.Run(Check);
 ExtraChecks.Run(Check);
 BankChecks.Run(Check);
 EditorChecks.Run(Check);
+CuratorChecks.Run(Check);
 
 foreach (var (code, box, moves) in new[] { ("en", "Box 7", "Psychic, Tackle"), ("es", "Caja 7", "Psíquico, Placaje") })
 {

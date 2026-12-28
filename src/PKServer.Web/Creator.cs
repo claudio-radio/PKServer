@@ -5,7 +5,7 @@ using PKHeX.Core;
 namespace PKServer.Web;
 
 /// <param name="Text">Um ou mais sets do Showdown; vazio para usar os outros campos.</param>
-public sealed record CreateRequest(string Save, string Hash, Place? At, bool ToBank, string Text, int Species = 0, int Level = 5, bool Shiny = false, int? Nature = null);
+public sealed record CreateRequest(string Save, string Hash, Place? At, bool ToBank, string Text, int Species = 0, int Level = 5, bool Shiny = false, int? Nature = null, IReadOnlyList<(int Species, int Level)>? Team = null);
 
 /// <summary>Cria Pokémon do zero. Nos jogos originais, o Auto Legality Mod procura um que o jogo geraria.</summary>
 public sealed partial class Mover
@@ -20,7 +20,7 @@ public sealed partial class Mover
         List<Traveler> made = [];
         List<Place> Fill(ISaveEngineSession session)
         {
-            var count = Math.Max(1, texts.Count);
+            var count = request.Team?.Count ?? Math.Max(1, texts.Count);
             var start = request.ToBank ? new Place(0, 0) : request.At ?? throw new RefusedException("Escolha a vaga de destino.");
             var places = request.ToBank || request.At is null
                 ? [.. session.Snapshot.Slots.Where(s => s is { Box: >= 0, Species: null }).Select(s => new Place(s.Box, s.Slot)).Take(count)]
@@ -28,7 +28,7 @@ public sealed partial class Mover
             if (places.Count < count) throw new RefusedException("As caixas estão cheias.");
             for (var i = 0; i < count; i++)
             {
-                Make(session, places[i], request, texts.Count > 0 ? texts[i] : null);
+                Make(session, places[i], request.Team is { } team ? request with { Species = team[i].Species, Level = team[i].Level } : request, texts.Count > 0 ? texts[i] : null);
                 made.AddRange(Take(session, [places[i]], leaving: false));
             }
             return places;
@@ -42,6 +42,29 @@ public sealed partial class Mover
         var after = Edit(save, Fill);
         CheckLeft(after, save.Bytes, made);
         return ledger.Apply($"{Names(made)} criado: {save.Label}", [Change(save, after)]);
+    }
+
+    /// <summary>Sorteia um time com o que o jogo tem, para começar uma história nova.</summary>
+    /// <param name="generation">Só Pokémon desta geração; null para todas.</param>
+    public Operation Roll(CreateRequest request, int count, int? generation, bool legendaries)
+    {
+        if (count is < 1 or > 6) throw new RefusedException("O time tem de 1 a 6 Pokémon.");
+        if (request.Level is < 1 or > 100) throw new RefusedException("O nível vai de 1 a 100.");
+        var save = Load(request.Save, request.Hash);
+        // Só primeiras formas: uma evolução em nível baixo não combina com o começo da história.
+        var pool = Read(save, session => Enumerable.Range(1, Collection.FullDexSize).Where(s => (generation is null || Coverage.GenerationOf(s) == generation) && Exists(session, s)
+            && Family.First(s) == s
+            // A lista de lendários do motor não traz os paradoxos: uma primeira forma forte assim também não é de começo de jogo.
+            && (legendaries || Coverage.Strength(session, s) < 570)).ToList());
+        var failed = 0;
+        while (true)
+        {
+            var team = RandomTeamPlanner.Plan(pool, new HashSet<int>(), new(count, request.Level, request.Level, !legendaries, true, true), Random.Shared);
+            if (team.Count < count) throw new RefusedException("Este jogo não tem Pokémon suficientes nesse filtro.");
+            // Nos jogos originais, nem toda espécie sorteada pode existir em nível baixo.
+            try { return Create(request with { Team = team }); }
+            catch (RefusedException refused) when (refused.Message.StartsWith("Não achei", StringComparison.Ordinal) && ++failed < 8) { }
+        }
     }
 
     private void Make(ISaveEngineSession session, Place place, CreateRequest request, (string Text, ShowdownSet Set)? showdown)

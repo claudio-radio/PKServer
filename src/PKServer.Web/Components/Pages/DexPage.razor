@@ -12,20 +12,28 @@ else
 {
     <a href="/pokedex?gens=9">Ver as 9 gerações, para romhacks</a>
 }</p>
+<p>@if (Cor == "shiny") { <a href="@Link(Ver ?? "", false, Geracao)">Contar todos</a> } else { <a href="@Link(Ver ?? "", true, Geracao)">Contar só os shiny</a> }</p>
+<nav aria-label="Geração">
+    <a href="@Link(Ver ?? "", Cor == "shiny", null)" aria-current="@(Geracao is null ? "page" : null)">Todas</a>
+    @for (var g = 1; g <= (Gens == 9 ? 9 : 3); g++)
+    {
+        <a href="@Link(Ver ?? "", Cor == "shiny", g)" aria-current="@(Geracao == g ? "page" : null)">G@(g) <small>@Tally(g)</small></a>
+    }
+</nav>
 <nav aria-label="Filtro">
     @foreach (var (value, label) in Filters)
     {
-        <a href="@Link(value)" aria-current="@((Ver ?? "") == value ? "page" : null)">@label</a>
+        <a href="@Link(value, Cor == "shiny", Geracao)" aria-current="@((Ver ?? "") == value ? "page" : null)">@label</a>
     }
 </nav>
 <div class="grid dex">
     @for (var species = 1; species <= Size; species++)
     {
         var state = _states[species];
-        if (!Shown(state)) continue;
+        if (!Shown(state) || Geracao is { } only && Coverage.GenerationOf(species) != only) continue;
         <a class="cell @(state.ToString().ToLowerInvariant())" href="/pokedex/@species">
             <small>@species.ToString(Size > 999 ? "0000" : "000")</small>
-            @if (Icons.Of(species) is { } icon)
+            @if (Icons.Of(new PKForge.Domain.SpriteLook(species, 0, Cor == "shiny")) is { } icon)
             {
                 <img src="@icon" alt="" loading="lazy" />
             }
@@ -44,11 +52,16 @@ else
 
     private int Size => Gens == 9 ? Collection.FullDexSize : Collection.DexSize;
 
-    private string Link(string filter) => $"/pokedex?gens={(Gens == 9 ? 9 : 3)}&ver={filter}";
+    [SupplyParameterFromQuery] private string? Cor { get; set; }
+    [SupplyParameterFromQuery] private int? Geracao { get; set; }
+
+    private string Link(string filter, bool shiny, int? generation) => $"/pokedex?gens={(Gens == 9 ? 9 : 3)}&ver={filter}{(shiny ? "&cor=shiny" : "")}{(generation is null ? "" : $"&geracao={generation}")}";
+
+    private string Tally(int generation) => $"{_states.Take(Size + 1).Where((s, i) => i > 0 && s == DexState.Owned && Coverage.GenerationOf(i) == generation).Count()}";
 
     private IReadOnlyList<DexState> _states = [];
 
-    protected override void OnInitialized() => _states = Collection.Dex();
+    protected override void OnInitialized() => _states = Cor == "shiny" ? Collection.ShinyDex() : Collection.Dex();
 
     private int Count(DexState state) => _states.Take(Size + 1).Count(s => s == state);
 

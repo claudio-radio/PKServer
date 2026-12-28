@@ -7,7 +7,7 @@ namespace PKServer.Web;
 
 /// <summary>Um Pokémon da coleção e onde ele está.</summary>
 /// <param name="Box">Nome da caixa, "Equipe" ou "Banco".</param>
-public sealed record Owned(MonView Mon, string Game, string Box, string Link);
+public sealed record Owned(MonView Mon, string Game, string Box, string Link, BankEntry? Banked = null, bool Hack = false);
 
 public enum DexState { None, Seen, Caught, Owned }
 
@@ -49,6 +49,17 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
         return states;
     }
 
+    /// <summary>A mesma lista, contando só os shiny. A Pokédex dos jogos não guarda isso.</summary>
+    public IReadOnlyList<DexState> ShinyDex()
+    {
+        var states = new DexState[FullDexSize + 1];
+        foreach (var owned in All().Where(o => o.Mon is { Egg: false, Shiny: true, SpeciesId: > 0 and <= FullDexSize })) states[owned.Mon.SpeciesId] = DexState.Owned;
+        return states;
+    }
+
+    /// <summary>Os que aparecem mais de uma vez, contando saves e banco.</summary>
+    public IReadOnlyList<IReadOnlyList<Owned>> Repeated() => [.. All().Where(o => !o.Mon.Egg && o.Mon.Readable).GroupBy(o => o.Mon.Key).Where(g => g.Count() > 1).OrderBy(g => g.First().Mon.SpeciesId).Select(g => g.ToList())];
+
     /// <summary>Onde conseguir a espécie nos cinco jogos de GBA.</summary>
     public IReadOnlyList<GameEncounterListing> WhereToFind(int species) => _encounters.GetOrAdd(species, s =>
         catalog.WithEngine(_ => (IReadOnlyList<GameEncounterListing>)[.. _lookup.Describe(s, 0).Where(g => g.Generation == 3)]));
@@ -63,7 +74,7 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
             return _saves[entry.Id] = catalog.Read(entry, session =>
             {
                 var view = SaveView.From(session);
-                var game = Mover.LabelOf(entry);
+                var (game, hack) = (Mover.LabelOf(entry), session.GetType() != typeof(SaveEngineSession));
                 var (seen, caught) = (new bool[DexSize + 1], new bool[DexSize + 1]);
                 // A Pokédex das romhacks não segue a numeração nacional.
                 if (session.GetType() == typeof(SaveEngineSession))
@@ -72,8 +83,8 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
                         (seen[species], caught[species]) = session.GetDexEntry(species) is var d ? (d.Seen, d.Caught) : default;
                 }
                 return new Contents(entry,
-                    [.. view.Party.Select(m => new Owned(m, game, "Equipe", $"/save/{entry.Id}")),
-                     .. view.Boxes.SelectMany(b => b.Mons.Select(m => new Owned(m, game, b.Name, $"/save/{entry.Id}#caixa{b.Number}")))], seen, caught);
+                    [.. view.Party.Select(m => new Owned(m, game, "Equipe", $"/save/{entry.Id}", Hack: hack)),
+                     .. view.Boxes.SelectMany(b => b.Mons.Select(m => new Owned(m, game, b.Name, $"/save/{entry.Id}#caixa{b.Number}", Hack: hack)))], seen, caught);
             });
         }
         // Um save que não abre não pode derrubar a busca nos outros.
@@ -81,5 +92,5 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     }
 
     private IEnumerable<Owned> InBank() => services.GetService<Bank>() is not { } bank ? []
-        : bank.All().Select(bank.View).OfType<MonView>().Select(m => new Owned(m, "Banco", "Banco", "/banco"));
+        : bank.All().Select(e => (Entry: e, Mon: bank.View(e))).Where(e => e.Mon is not null).Select(e => new Owned(e.Mon! with { Slot = e.Entry.Slot + 1 }, "Banco", "Banco", $"/banco?caixa={e.Entry.Box + 1}", e.Entry));
 }

@@ -1,0 +1,32 @@
+@page "/repetidos"
+@inject Collection Collection
+
+<PageTitle>Repetidos · PKServer</PageTitle>
+<h1>Repetidos</h1>
+<p>O mesmo Pokémon em mais de um lugar. É normal depois de copiar para o banco ou de jogar duas romhacks com ele.</p>
+@if (_groups.Count == 0)
+{
+    <p class="muted">Nenhum.</p>
+}
+@foreach (var group in _groups.Take(Limit))
+{
+    <h2>@if (group[0].Mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" loading="lazy" /> } <span>@group[0].Mon.Species</span> <small>@group.Count</small></h2>
+    <ul class="plain">
+        @foreach (var owned in group)
+        {
+            <li><a href="@owned.Link">@owned.Mon.Species, Nv. @owned.Mon.Level</a> <small>@owned.Game@(owned.Box == owned.Game ? "" : $" · {owned.Box}, vaga {owned.Mon.Slot}")</small></li>
+        }
+    </ul>
+}
+@if (_groups.Count > Limit)
+{
+    <p class="muted">Mostrando os @Limit primeiros de @_groups.Count.</p>
+}
+<p class="muted">Conta como o mesmo quando o número interno, o treinador e a linha evolutiva batem. Uma cópia adaptada ou com a natureza trocada pode ganhar outro número e não aparecer aqui.</p>
+
+@code {
+    private const int Limit = 100;
+    private IReadOnlyList<IReadOnlyList<Owned>> _groups = [];
+
+    protected override void OnInitialized() => _groups = Collection.Repeated();
+}

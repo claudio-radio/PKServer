@@ -40,6 +40,19 @@ else
     <label class="check"><input type="checkbox" name="shiny" value="true" /> Shiny</label>
     <button class="action">Criar</button>
 </form>
+<h2>Sortear um time</h2>
+<form method="post" action="/sortear" class="panel">
+    @Common()
+    <label class="field"><span>Quantos</span><input type="number" name="quantos" min="1" max="6" value="6" required /></label>
+    <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="5" required /></label>
+    <label class="field"><span>Geração</span><select name="geracao">
+        <option value="">todas</option>
+        @for (var g = 1; g <= 9; g++) { <option value="@g">@g</option> }
+    </select></label>
+    <label class="check"><input type="checkbox" name="lendarios" value="true" /> Pode vir lendário</label>
+    <button class="action quiet">Sortear</button>
+    <p class="muted">Sorteia primeiras formas que este jogo tem, para começar uma história nova.</p>
+</form>
 <h2>Colar do Showdown</h2>
 <form method="post" action="/criar" class="panel">
     @Common()

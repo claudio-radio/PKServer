@@ -9,7 +9,7 @@ Com `--escrita`, também move, copia e adapta Pokémon entre jogos e um banco pr
 ## Instalar
 
 ```bash
-git clone -b editor-e-idiomas https://github.com/claudio-radio/PKServer.git
+git clone -b pedidos-da-comunidade https://github.com/claudio-radio/PKServer.git
 bash PKServer/deploy/instalar.sh
 ```
 
@@ -50,6 +50,19 @@ Os nomes de Pokémon, golpes e itens ficam em inglês, exceto em espanhol. As ex
 - **Copiar caixa**, em cada caixa do jogo, leva a caixa inteira ao banco, nas mesmas posições. No banco, **Copiar caixa para um jogo** faz o contrário.
 - Cada Pokémon fica guardado com os bytes exatos que tinha no jogo de origem, de qualquer geração.
 - Mover para o banco tira o Pokémon da cópia do save, não do RomM. Se depois você copiar os saves de novo, ele aparece nos dois lugares.
+
+- **Juntar tudo dos meus jogos** copia para o banco o que ainda não está lá, sem mexer nos saves.
+- **Lado a lado** mostra uma caixa do jogo e uma do banco: toque no Pokémon e depois na vaga.
+- **Etiquetas** e anotação por Pokémon, e **ordenar** uma caixa ou o banco inteiro.
+- **Backup do banco** baixa um zip com tudo; restaurar junta, sem repetir nem trocar o que já está lá.
+- **Repetidos** lista o mesmo Pokémon em mais de um lugar.
+
+## Gerações 1 a 9 nas romhacks
+
+- **O que este jogo tem**, na página do save, conta espécies, golpes, habilidades e itens por geração e procura um pelo nome.
+- Nas romhacks da família do Seaglass e no Heart and Soul, as tabelas do motor têm as 1025 espécies e os golpes até a geração 9, menos os Z-Moves. O Boundless Black 2 tem as 1025 espécies e parte dos golpes novos.
+- **Sortear um time**, em Criar Pokémon, escolhe primeiras formas de uma geração ou de todas.
+- A Pokédex conta por geração, só shiny e por forma.
 
 ## Adaptar ao jogo de destino
 

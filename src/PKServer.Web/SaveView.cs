@@ -6,7 +6,7 @@ namespace PKServer.Web;
 /// <param name="Type">Tipo principal, na ordem do PKHeX (0 Normal … 17 Fairy).</param>
 public sealed record MonView(int Slot, int Type, string Species, string? Nickname, int Level, bool Shiny, bool Egg, bool Readable,
     string? Item, string Nature, string Ability, string Trainer, IReadOnlyList<string> Moves,
-    IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types, string? Icon = null);
+    IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types, string? Icon = null, int Form = 0, string Key = "");
 
 public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons)
 {
@@ -27,6 +27,7 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
                 new BoxView(box + 1, session.GetBoxName(box), [.. filled.Where(s => s.Box == box).OrderBy(s => s.Slot).Select(s => Mon(session, s))]))]);
     }
 
+    /// <summary><see cref="MonView.Key"/> é o mesmo em toda cópia de um Pokémon: número interno, treinador e linha evolutiva.</summary>
     public static MonView Mon(ISaveEngineSession session, SlotSummary slot)
     {
         var text = GameInfo.GetStrings("en");
@@ -34,10 +35,11 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
         var d = session.ReadEntity(slot.Box, slot.Slot);
         int[] moves = [d.Move1, d.Move2, d.Move3, d.Move4];
         return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal,
-            slot.HeldItem == 0 ? null : Name(items, slot.HeldItem),
+            d.HeldItem == 0 ? null : Name(items, d.HeldItem),
             Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
             [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
-            d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Of(slot.IsEgg ? default : slot.Look));
+            d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Of(slot.IsEgg ? default : slot.Look), d.Form,
+            $"{session.GetRngInfo(slot.Box, slot.Slot).Pid:X8}/{d.OriginalTrainer}/{Family.First(d.Species)}");
     }
 
     private static string Name(IReadOnlyList<string> names, int id) =>

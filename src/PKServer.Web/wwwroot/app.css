@@ -144,3 +144,15 @@ a.cell.free.new { border-color: var(--line); }
 .lang { gap: .1rem; }
 .lang a { padding: .2rem .4rem; border: 0; background: none; font-size: .8rem; font-weight: 400; }
 .lang [aria-current] { background: none; color: var(--ink); font-weight: 700; }
+.sides { display: grid; gap: 1rem; }
+@media (min-width: 760px) { .sides { grid-template-columns: 1fr 1fr; gap: 2rem; } }
+.boxhead span small { display: block; }
+.coverage { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.coverage th, .coverage td { padding: .45rem .3rem; border-bottom: 1px solid var(--line); text-align: right; }
+.coverage th:first-child { text-align: left; }
+.coverage .all { color: var(--accent); font-weight: 700; }
+.coverage .none { opacity: .5; }
+.tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tags a { padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .85rem; }
+.sides .cell.taken { opacity: 1; text-decoration: none; }
+.sheet .tags, .sheet > p { margin-inline: 1rem; }

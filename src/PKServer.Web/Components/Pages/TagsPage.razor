@@ -1,0 +1,47 @@
+@page "/etiquetas"
+@inject IServiceProvider Services
+
+<PageTitle>Etiquetas · PKServer</PageTitle>
+<p><a href="/banco?caixa=@(_box + 1)">← Voltar</a></p>
+<h1>Etiquetas</h1>
+@if (_names.Count == 0)
+{
+    <p class="notice">Nenhum Pokémon foi escolhido.</p>
+    return;
+}
+<p>@string.Join(", ", _names)</p>
+<form method="post" action="/banco/etiquetar" class="panel">
+    <AntiforgeryToken />
+    @foreach (var id in V) { <input type="hidden" name="v" value="@id" /> }
+    <label class="field"><span>Etiquetas</span><input type="text" name="etiquetas" value="@_tags" maxlength="200" autocomplete="off" placeholder="favorito, time 1" /></label>
+    <p class="muted">Separe por vírgula. A Busca filtra por elas.</p>
+    @if (V.Length == 1)
+    {
+        <label class="field"><span>Anotação</span><textarea name="nota" rows="3" maxlength="@Mover.MaxNote" translate="no">@_note</textarea></label>
+    }
+    else
+    {
+        <input type="hidden" name="somar" value="1" />
+        <p class="muted">Elas se somam às que cada um já tem.</p>
+    }
+    <button class="action">Gravar</button>
+</form>
+
+@code {
+    [SupplyParameterFromQuery] private string[] V { get; set; } = [];
+
+    private int _box;
+    private string _tags = "";
+    private string? _note;
+    private List<string> _names = [];
+
+    protected override void OnInitialized()
+    {
+        if (Services.GetService<Bank>() is not { } bank) return;
+        var entries = V.Select(bank.Find).OfType<BankEntry>().ToList();
+        if (entries.Count != V.Length || entries.Count == 0) return;
+        _names = [.. entries.Select(e => bank.View(e)?.Species ?? "?")];
+        _box = entries[0].Box;
+        if (entries is [var only]) (_tags, _note) = (string.Join(", ", only.Tags ?? []), only.Note);
+    }
+}

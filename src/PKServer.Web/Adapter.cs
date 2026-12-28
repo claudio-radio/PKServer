@@ -105,7 +105,7 @@ public sealed partial class Mover
     {
         var (detail, name) = (original.Detail, original.Traveler.Name);
         if (detail.Species <= 0) throw new RefusedException($"O app não sabe qual Pokémon é {name} fora da romhack dele.");
-        var line = Line(detail.Species).Where(s => Exists(target, s)).Select(s => (s, Collection.SpeciesName(s))).ToList();
+        var line = Family.Line(detail.Species).Where(s => Exists(target, s)).Select(s => (s, Collection.SpeciesName(s))).ToList();
         if (line.Count == 0) throw new RefusedException($"{name} não existe no jogo de destino, nem as formas anteriores dele.");
         var chosen = species ?? (request.First ? line[^1].s : line.Any(l => l.s == detail.Species) ? detail.Species : line[0].s);
         if (line.All(l => l.s != chosen)) throw new RefusedException("Essa espécie não faz parte da linha dele neste jogo.");
@@ -145,7 +145,7 @@ public sealed partial class Mover
     {
         var (detail, traveler) = (original.Detail, original.Traveler);
         if (wish.Level is < 1 or > 100) throw new RefusedException("O nível vai de 1 a 100.");
-        if (!Line(detail.Species).Contains(wish.Species) || !Exists(session, wish.Species)) throw new RefusedException("Essa espécie não faz parte da linha dele neste jogo.");
+        if (!Family.Line(detail.Species).Contains(wish.Species) || !Exists(session, wish.Species)) throw new RefusedException("Essa espécie não faz parte da linha dele neste jogo.");
         var moves = wish.Moves.Where(m => m > 0).ToList();
         if (wish.Moves.Count > 4 || moves.Count == 0 || moves.Distinct().Count() != moves.Count || moves.Any(m => !session.StoresMove(m)))
             throw new RefusedException("Escolha de 1 a 4 golpes diferentes que este jogo tenha.");
@@ -235,10 +235,6 @@ public sealed partial class Mover
             if (names[id].Equals(name, StringComparison.OrdinalIgnoreCase)) return Editor.IsMail(session, id) ? 0 : id;
         return 0;
     }
-
-    /// <summary>A espécie e as formas anteriores dela, da mais evoluída para a primeira.</summary>
-    private static List<int> Line(int species) =>
-        [species, .. EvolutionTree.Evolves9.Reverse.GetPreEvolutions((ushort)species, 0).Select(p => (int)p.Species).Reverse().Where(s => s != species).Distinct()];
 
     internal static bool Exists(ISaveEngineSession session, int species)
     {
