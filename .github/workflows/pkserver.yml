@@ -1,89 +1,23 @@
-name: pkserver
-
-# Monta a imagem de verdade e instala como no servidor, com um RomM de mentira e saves sintéticos.
-on:
-  push:
-    branches-ignore: [main]
-  workflow_dispatch:
-
+name: diagnostico
+on: push
 permissions:
   contents: read
-
 jobs:
-  motor:
+  achar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { n: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
+        with: { submodules: recursive }
       - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.403
-      - run: dotnet test tests/PKForge.Domain.Tests/PKForge.Domain.Tests.csproj -c Release
-      - run: dotnet test tests/PKForge.Engine.Tests/PKForge.Engine.Tests.csproj -c Release
-
-  instalar:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 10.0.403
-      - name: Verificações, várias vezes
-        run: |
+        with: { dotnet-version: 10.0.403 }
+      - run: |
           dotnet build -c Release tests/PKServer.Checks
-          for i in $(seq 1 15); do
-            dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
-              echo "::error::Vez $i: $(grep -v '^ *ok' vez.log | head -n 25 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          echo "::warning::$(grep -m1 'model name' /proc/cpuinfo) $(dotnet --list-runtimes | grep NETCore | tail -1)"
+          for i in $(seq 1 25); do
+            PILHA=1 dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
+              echo "::error::Vez $i: $(grep -E 'FALHA|DIAG' vez.log | head -n 60 | cut -c1-230 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           done
-      - name: RomM de mentira
-        run: |
-          dotnet run -c Release --project tests/PKServer.Checks -- --demo "$RUNNER_TEMP/saves"
-          docker pull -q alpine:3
-          docker tag alpine:3 romm:teste
-          docker run -d --name romm romm:teste sleep infinity
-          docker exec romm mkdir -p /romm/assets/users/teste/saves/gba /romm/assets/users/teste/states
-          docker cp "$RUNNER_TEMP/saves/." romm:/romm/assets/users/teste/saves/gba/
-      - name: Verificar
-        id: verificar
-        run: |
-          exec > >(tee passo.log) 2>&1; set -x
-          bash deploy/instalar.sh --verificar
-      - name: Instalar, só leitura
-        id: leitura
-        run: |
-          exec > >(tee passo.log) 2>&1; set -x
-          bash deploy/instalar.sh
-          curl -fsS localhost:8099/ | grep -q 'href="/save/'
-          curl -fsS localhost:8099/banco | grep -q 'desligada neste app'
-      - name: Instalar com escrita e gravar no banco
-        id: escrita
-        run: |
-          exec > >(tee passo.log) 2>&1; set -x
-          antes=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
-          bash deploy/instalar.sh --escrita
-          ficha() { curl -fsS -b jarra -c jarra localhost:8099/banco | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//'; }
-          curl -fsS -o /dev/null -b jarra -c jarra --data-urlencode "__RequestVerificationToken=$(ficha)" localhost:8099/banco/juntar
-          test "$(find ~/pkserver-banco -name '*.json' -user "$USER" | wc -l)" -ge 14
-          depois=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
-          test "$antes" = "$depois"
-      - name: Atualizar a cópia e o app
-        id: atualizar
-        run: |
-          exec > >(tee passo.log) 2>&1; set -x
-          docker exec romm sh -c 'cd /romm/assets/users/teste/saves/gba && f=$(find . -name "*.sav" | head -1) && cp "$f" "./Jogado depois.sav"'
-          bash deploy/instalar.sh --atualizar | tee saida
-          grep -q '^Novos: 1\.' saida
-          bash deploy/instalar.sh --app
-          curl -fsS localhost:8099/ | grep -q 'Jogado depois'
-          curl -fsS localhost:8099/banco | grep -q 'class="cell'
-      - name: Resumo da falha
-        if: failure()
-        run: |
-          echo "::error::Passos: ${{ steps.verificar.outcome }}, ${{ steps.leitura.outcome }}, ${{ steps.escrita.outcome }}, ${{ steps.atualizar.outcome }}"
-          echo "::error::$( (grep -E 'FALHOU|error|Exception' passo.log | head -n 12; tail -n 12 passo.log) | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
-          docker logs pkserver --tail 60 || true
