@@ -15,9 +15,15 @@ builder.Services.AddSingleton<ISaveEngine, SaveEngine>();
 builder.Services.AddSingleton(sp => new SaveCatalog(sp.GetRequiredService<ISaveEngine>(), saves));
 builder.Services.AddSingleton(mode);
 builder.Services.AddSingleton<Collection>();
+builder.Services.AddSingleton<Presence>();
 if (mode.On)
 {
     builder.Services.AddSingleton(new Ledger(new DiskFiles(), saves, data!, bankFolder));
+    if (builder.Configuration["PKSERVER_ROMM"] is { Length: > 0 } romm && Directory.Exists(romm))
+    {
+        builder.Services.AddSingleton(sp => new RommSync(sp.GetRequiredService<Ledger>(), romm, saves, data!));
+        builder.Services.AddHostedService<SyncClock>();
+    }
     builder.Services.AddSingleton<Bank>();
     builder.Services.AddSingleton<Mover>();
     builder.Services.AddSingleton<Editor>();
@@ -65,6 +71,11 @@ app.Use(async (context, next) =>
     await real.WriteAsync(html);
 });
 app.UseStaticFiles();
+app.Use((context, next) =>
+{
+    if (context.Request.Path != "/health" && !context.Request.Path.StartsWithSegments(Icons.Route)) context.RequestServices.GetRequiredService<Presence>().Mark();
+    return next();
+});
 if (Path.Combine(AppContext.BaseDirectory, "icones") is var icons && Directory.Exists(icons))
     app.UseStaticFiles(new StaticFileOptions
     {
@@ -143,6 +154,11 @@ if (mode.On)
     });
     app.MapPost("/banco/ficar", IResult (IFormCollection form, Mover mover) =>
         Attempt(() => mover.KeepOne(form["fica"].ToString(), [.. form["grupo"].OfType<string>()]), done => $"/repetidos?feito={done.Id}", "/repetidos"));
+    app.MapPost("/buscar", IResult (IFormCollection form, IServiceProvider services) =>
+    {
+        services.GetService<RommSync>()?.Run(TimeSpan.FromSeconds(5));
+        return Results.LocalRedirect("/?busca=true");
+    });
     app.MapPost("/banco/juntar", IResult (IFormCollection form, Mover mover, SaveCatalog catalog, Bank bank) =>
     {
         var latest = catalog.List().Groups.Select(g => g.Latest).ToList();

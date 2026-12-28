@@ -53,7 +53,7 @@ jobs:
           dotnet run -c Release --project tests/PKServer.Checks -- --demo "$RUNNER_TEMP/saves"
           docker pull -q alpine:3
           docker tag alpine:3 romm:teste
-          docker run -d --name romm romm:teste sleep infinity
+          docker run -d --name romm -v romm_assets:/romm/assets romm:teste sleep infinity
           docker exec romm mkdir -p /romm/assets/users/teste/saves/gba /romm/assets/users/teste/states
           docker cp "$RUNNER_TEMP/saves/." romm:/romm/assets/users/teste/saves/gba/
       - name: Verificar
@@ -86,6 +86,14 @@ jobs:
           docker exec romm sh -c 'cd /romm/assets/users/teste/saves/gba && f=$(find . -name "*.sav" | head -1) && cp "$f" "./Jogado depois.sav"'
           bash deploy/instalar.sh --atualizar | tee saida
           grep -q '^Novos: 1\.' saida
+          # O botão da página: um save novo entra, e o RomM não muda.
+          docker exec romm sh -c 'cd /romm/assets/users/teste/saves/gba && f=$(find . -name "Emerald.sav" | head -1) && cp "$f" "./Pelo botao.sav"'
+          sleep 7
+          antes=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
+          chave=$(curl -fsS -b jarra -c jarra localhost:8099/ | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//')
+          curl -fsSL -b jarra -c jarra --data-urlencode "__RequestVerificationToken=$chave" localhost:8099/buscar | grep -q 'Saves novos: 1'
+          test "$antes" = "$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')"
+          if docker exec pkserver sh -c 'touch /romm/x' 2>/dev/null; then exit 1; fi
           bash deploy/instalar.sh --app
           curl -fsS localhost:8099/ | grep -q 'Jogado depois'
           curl -fsS localhost:8099/banco | grep -q 'class="cell'

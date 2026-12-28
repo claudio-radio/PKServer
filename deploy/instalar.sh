@@ -23,17 +23,34 @@ banco="${PKSERVER_BANCO:-$HOME/pkserver-banco}"
 command -v docker >/dev/null || falha "não encontrei o docker."
 sudo docker compose version >/dev/null 2>&1 || falha "não encontrei o 'docker compose'."
 
+# A pasta dos saves do RomM no servidor, para o app buscar sozinho. Vazia se o RomM não a guarda fora do container.
+pasta_do_romm() {
+  local base alvo achada="" destino origem maior=0
+  base=$(sudo docker exec "$1" sh -c 'printf %s "${ROMM_BASE_PATH:-/romm}"') || return 0
+  alvo="$base/assets/users"
+  while IFS='|' read -r destino origem; do
+    [ -n "$destino" ] || continue
+    if [ "$alvo" = "$destino" ] || [ "${alvo#"$destino"/}" != "$alvo" ]; then
+      if [ "${#destino}" -gt "$maior" ]; then maior=${#destino}; achada="$origem${alvo#"$destino"}"; fi
+    fi
+  done < <(sudo docker inspect -f '{{range .Mounts}}{{.Destination}}|{{.Source}}{{println}}{{end}}' "$1")
+  if [ -n "$achada" ] && sudo test -d "$achada"; then printf %s "$achada"; fi
+}
+containers_do_romm() { sudo docker ps --format '{{.Names}} {{.Image}}' | awk 'tolower($2) ~ /(^|\/)romm(:|@|$)/ {print $1}'; }
+
 antiga() { [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1; }
 
 if [ "$modo" = --app ]; then
   [ -f .env ] || falha "ainda não há instalação. Rode sem --app primeiro."
   porta="$(antiga PKSERVER_PORT)"
+  romm="${ROMM_CONTAINER:-$(containers_do_romm)}"
+  if [ "$(wc -w <<<"$romm")" -ne 1 ]; then romm=""; fi
 else
 
 # 1. RomM
 romm="${ROMM_CONTAINER:-}"
 if [ -z "$romm" ]; then
-  achados=$(sudo docker ps --format '{{.Names}} {{.Image}}' | awk 'tolower($2) ~ /(^|\/)romm(:|@|$)/ {print $1}')
+  achados=$(containers_do_romm)
   [ -n "$achados" ] || falha "não achei o container do RomM rodando. Informe o nome: ROMM_CONTAINER=nome bash deploy/instalar.sh"
   [ "$(wc -l <<<"$achados")" -eq 1 ] || falha "achei mais de um RomM: $(xargs <<<"$achados"). Escolha com ROMM_CONTAINER=nome"
   romm="$achados"
@@ -58,7 +75,8 @@ impressoes() { (cd "$1" && find . -type f ! -name '.pkserver-*' -print0 | sort -
 if [ "$modo" = --atualizar ]; then
   destino="$(antiga SAVES_DIR)"
   [ -n "$destino" ] && [ -d "$destino" ] || falha "ainda não há cópia. Rode com --escrita primeiro."
-  base="$(dirname "$destino")/origem.sha256"
+  base="$(antiga DATA_DIR)/origem.sha256"
+  [ -f "$base" ] || [ ! -f "$(dirname "$destino")/origem.sha256" ] || mv "$(dirname "$destino")/origem.sha256" "$base"
   [ -f "$base" ] || falha "esta cópia é de uma versão antiga do script. Rode com --escrita para fazer outra."
   novo=$(mktemp -d "$(dirname "$destino")/.novo.XXXXXX")
   trap 'rm -rf "$novo"' EXIT
@@ -100,7 +118,7 @@ destino="$pasta/saves"
 mkdir -p "$destino" "$pasta/dados"
 chmod 700 "$copias"
 traz "$destino"
-impressoes "$destino" > "$pasta/origem.sha256"
+impressoes "$destino" > "$pasta/dados/origem.sha256"
 copiados=$(find "$destino" -type f | wc -l)
 [ "$copiados" -ge "$total" ] || falha "a cópia ficou incompleta ($copiados de $total). O app não foi alterado."
 echo "Cópia: $destino ($copiados arquivos)"
@@ -131,7 +149,25 @@ fi
 
 fi
 
-# 5. App
+# 5. Busca automática no RomM, só na cópia com escrita
+if [ "$(antiga DATA_DIR)" ]; then
+  dados="$(antiga DATA_DIR)"
+  # As versões antigas do script guardavam este arquivo ao lado.
+  if [ ! -f "$dados/origem.sha256" ] && [ -f "$(dirname "$dados")/origem.sha256" ]; then mv "$(dirname "$dados")/origem.sha256" "$dados/origem.sha256"; fi
+  fonte=""
+  if [ -n "$romm" ]; then fonte=$(pasta_do_romm "$romm"); fi
+  # Sem o RomM no ar, vale a pasta que já funcionava.
+  if [ -z "$romm" ]; then fonte="$(antiga ROMM_DIR)"; fi
+  sed -i '/^ROMM_DIR=/d; /^COMPOSE_FILE=/d' .env
+  if [ -n "$fonte" ]; then
+    printf 'ROMM_DIR=%s\nCOMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml:docker-compose.romm.yml\n' "$fonte" >> .env
+  else
+    echo "COMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml" >> .env
+    echo "Não achei a pasta do RomM no servidor. O app funciona, mas a busca continua por comando: --atualizar"
+  fi
+fi
+
+# 6. App
 [ -f ../external/PKHeX/PKHeX.Core/PKHeX.Core.csproj ] || git -C .. submodule update --init --depth 1
 echo "Construindo a imagem. A primeira vez demora alguns minutos."
 sudo docker compose up -d --build
@@ -147,6 +183,11 @@ for _ in $(seq 30); do
   if responde; then
     echo
     if [ "$(antiga COMPOSE_FILE)" ]; then echo "Modo: mover Pokémon na cópia. O RomM não muda."; else echo "Modo: somente leitura."; fi
+    if [ "$(antiga ROMM_DIR)" ]; then
+      fechados=$(sudo docker exec pkserver sh -c 'find /romm -type f -path "*/saves/*" ! -readable 2>&1 | wc -l')
+      if [ "$fechados" = 0 ]; then echo "Busca no RomM: ligada, a cada 5 minutos e pelo botão da página."
+      else echo "Busca no RomM: o app não tem permissão para ler $fechados arquivos. Me mande esta linha."; fi
+    fi
     echo "Pronto. Abra no navegador:"
     echo "  http://$(hostname -I | awk '{print $1}'):$porta"
     ts=$(tailscale ip -4 2>/dev/null | head -1 || true)

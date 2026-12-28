@@ -1,0 +1,13 @@
+# Somado pelo instalar.sh quando ele acha a pasta do RomM no servidor. Sempre somente leitura (:ro):
+# o app busca daqui os saves novos e nunca grava aqui.
+services:
+  pkserver:
+    environment:
+      PKSERVER_ROMM: /romm
+    volumes:
+      - type: bind
+        source: "${ROMM_DIR:?defina ROMM_DIR no arquivo .env}"
+        target: /romm
+        read_only: true
+        bind:
+          create_host_path: false

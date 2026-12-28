@@ -859,3 +859,14 @@ Dos jogos de Game Boy, o app só copia Pokémon para fora. Ele ainda não grava 
 Dos jogos de Game Boy, o app só copia Pokémon para fora: para o banco ou, adaptados, para outro jogo. ¦ From Game Boy games, the app only copies Pokémon out: to the bank or, adapted, to another game. ¦ De los juegos de Game Boy, la app solo copia Pokémon hacia fuera: al banco o, adaptados, a otro juego.
 Copiar para o banco ou outro jogo ¦ Copy to the bank or another game ¦ Copiar al banco o a otro juego
 O Game Boy não tinha natureza nem habilidade. O app escolheu, e você pode trocar abaixo. ¦ The Game Boy had no natures or abilities. The app chose them, and you can change them below. ¦ La Game Boy no tenía naturaleza ni habilidad. La app las eligió, y puedes cambiarlas abajo.
+Buscar do RomM ¦ Fetch from RomM ¦ Traer de RomM
+Nada novo no RomM. ¦ Nothing new in RomM. ¦ Nada nuevo en RomM.
+Saves novos: {0} ¦ New saves: {0} ¦ Saves nuevos: {0}
+Saves atualizados: {0} ¦ Updated saves: {0} ¦ Saves actualizados: {0}
+Mudaram no app e no RomM: {0}. Ficaram os dois, e o do RomM tem "RomM" no nome. ¦ Changed in both the app and RomM: {0}. Both were kept, and the one from RomM has "RomM" in its name. ¦ Cambiaron en la app y en RomM: {0}. Se conservaron ambos, y el de RomM lleva "RomM" en el nombre.
+Acabaram de ser gravados no RomM: {0}. Busque de novo em alguns segundos. ¦ Just written in RomM: {0}. Fetch again in a few seconds. ¦ Recién guardados en RomM: {0}. Vuelve a buscar en unos segundos.
+Não consegui ler a pasta do RomM. Nada mudou. ({0}) ¦ Could not read the RomM folder. Nothing changed. ({0}) ¦ No pude leer la carpeta de RomM. No cambió nada. ({0})
+Buscado do RomM: {0} ¦ Fetched from RomM: {0} ¦ Traído de RomM: {0}
+Buscados do RomM: {0} saves ¦ Fetched from RomM: {0} saves ¦ Traídos de RomM: {0} saves
+Hoje, {0} ¦ Today, {0} ¦ Hoy, {0}
+Ontem, {0} ¦ Yesterday, {0} ¦ Ayer, {0}

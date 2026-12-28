@@ -44,6 +44,8 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
     private static readonly HashSet<string> SaveExtensions =
         new(StringComparer.OrdinalIgnoreCase) { ".sav", ".srm", ".sa1", ".fla", ".dsv" };
 
+    public static bool IsSaveName(string file) => SaveExtensions.Contains(Path.GetExtension(file));
+
     // Links simbólicos ficam de fora: poderiam apontar para fora da pasta montada.
     private static readonly EnumerationOptions Walk = new()
     {

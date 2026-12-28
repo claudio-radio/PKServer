@@ -163,12 +163,13 @@ main nav [aria-current] small { color: inherit; }
 .home .game { gap: .1rem .8rem; grid-template-columns: minmax(0, 1fr) auto; background: none; }
 .home .game > :where(strong, .team, .warn) { grid-column: 1 / -1; }
 .home .about, .home .when { align-self: baseline; }
-.home .file { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home .file { grid-column: 1 / -1; }
+.home .when { grid-column: 2; }
+.headline { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+.headline h1 { margin: 0; white-space: nowrap; }
+.headline .action { white-space: nowrap; min-height: 0; width: auto; margin: 0; padding: .5rem .8rem; font-size: .9rem; }
 .home .team { display: grid; grid-template-columns: repeat(6, minmax(0, 3.6rem)); }
 .home .team img { width: 100%; }
-.home .older { padding: 0 1.1rem .5rem; }
-.home .older summary { padding: .5rem 0; border-top: 1px solid var(--line); }
-.home .older a { background: var(--night); }
 @media (min-width: 760px) {
   .home .game { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.2rem; }
   .home .game > * { grid-column: 1; }
@@ -258,3 +259,5 @@ fieldset { min-width: 0; margin: 0; padding: .8rem; border: 1px solid var(--line
     .stage .between { height: 100%; margin: 0; }
     .stage .between svg { transform: rotate(90deg); }
 }
+.fetched { padding: .8rem 1.1rem; border-radius: 1rem; }
+.fetched p { margin: 0; }

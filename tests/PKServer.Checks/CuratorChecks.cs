@@ -100,6 +100,52 @@ internal static class CuratorChecks
             });
         Works("cobertura: busca", () => Read(Glass, s => Coverage.Find(s, "moonblast")).Any(f => f is { Kind: "Golpe", Has: true }) && Read(Red, s => Coverage.Find(s, "moonblast")).Any(f => f is { Kind: "Golpe", Has: false }));
 
+        Works("buscar do RomM", () =>
+        {
+            var romm = Path.Combine(lab.Root, "romm");
+            var (copy, data) = (Path.Combine(lab.Root, "copia-romm"), Path.Combine(lab.Root, "dados-romm"));
+            Directory.CreateDirectory(copy);
+            var ledger = new Ledger(new DiskFiles(), copy, data);
+            var old = DateTime.UtcNow.AddHours(-3);
+            void Play(string name, byte[] bytes, DateTime? at = null)
+            {
+                var file = Path.Combine(romm, "ana/saves/gba/1", name);
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.WriteAllBytes(file, bytes);
+                File.SetLastWriteTimeUtc(file, at ?? old);
+            }
+            byte[] Mine(string name) => File.ReadAllBytes(Path.Combine(copy, "ana/saves/gba/1", name));
+            string Romm() => string.Join('|', Directory.EnumerateFiles(romm, "*", SearchOption.AllDirectories).Order().Select(f => $"{f} {File.GetLastWriteTimeUtc(f):O} {Ledger.HashOf(File.ReadAllBytes(f))}"));
+            var (one, two, three) = (Synthetic.FireRed(), Synthetic.Emerald(), Synthetic.RubySapphire());
+            var sync = new RommSync(ledger, romm, copy, data);
+            var none = sync.Run(TimeSpan.Zero).Problem is not null; // A pasta ainda não existe.
+            Play("jogo.srm", one);
+            Play("foto.state", two);
+            Play("agora.srm", two, DateTime.UtcNow);
+            var before = Romm();
+            var first = sync.Run(TimeSpan.FromSeconds(30));
+            var came = first is { New: 1, Waiting: 1, Problem: null } && Mine("jogo.srm").SequenceEqual(one) && !File.Exists(Path.Combine(copy, "ana/saves/gba/1/foto.state"))
+                && Math.Abs((File.GetLastWriteTimeUtc(Path.Combine(copy, "ana/saves/gba/1/jogo.srm")) - old).TotalSeconds) < 2 && Romm() == before;
+            var still = sync.Run(TimeSpan.Zero) is { New: 1 } && sync.Run(TimeSpan.Zero) is { New: 0, Updated: 0, Both: 0, Waiting: 0 };
+            // Jogou mais: atualiza. Vale também depois de reiniciar o app.
+            Play("jogo.srm", two, old.AddHours(1));
+            sync = new RommSync(ledger, romm, copy, data);
+            var newer = sync.Run(TimeSpan.Zero) is { Updated: 1, New: 0 } && Mine("jogo.srm").SequenceEqual(two);
+            // Mudou só no app: fica. Depois mudou lá também: ficam os dois.
+            File.WriteAllBytes(Path.Combine(copy, "ana/saves/gba/1/jogo.srm"), one);
+            var kept = sync.Run(TimeSpan.Zero) is { Updated: 0, Both: 0 } && new RommSync(ledger, romm, copy, data).Run(TimeSpan.Zero) is { Updated: 0, Both: 0 } && Mine("jogo.srm").SequenceEqual(one);
+            Play("jogo.srm", three, old.AddHours(2));
+            var both = sync.Run(TimeSpan.Zero) is { Both: 1, Updated: 0 } && Mine("jogo.srm").SequenceEqual(one)
+                && Directory.EnumerateFiles(Path.Combine(copy, "ana/saves/gba/1"), "jogo (RomM *).srm").Single() is var other && File.ReadAllBytes(other).SequenceEqual(three);
+            // Apagado aqui de propósito: não volta. E desfazer a busca devolve o que havia.
+            File.Delete(Path.Combine(copy, "ana/saves/gba/1/agora.srm"));
+            var gone = sync.Run(TimeSpan.Zero) is { New: 0 } && !File.Exists(Path.Combine(copy, "ana/saves/gba/1/agora.srm"));
+            ledger.Undo(ledger.History()[0].Id, false);
+            var undone = sync.Run(TimeSpan.Zero) is { New: 0, Both: 0 } && Directory.EnumerateFiles(Path.Combine(copy, "ana/saves/gba/1")).Count() == 1;
+            Directory.Delete(Path.Combine(copy, "ana"), true);
+            if (!(none && came && still && newer && kept && both && gone && undone)) Console.WriteLine($"      {none} {came} {still} {newer} {kept} {both} {gone} {undone} {first}");
+            return none && came && still && newer && kept && both && gone && undone;
+        });
         Works("sigla do jogo de origem", () => new[] { ("Emerald Flow v1.0.0 beta (CF)", "E"), ("Emerald (ANA)", "E"), ("FireRed / LeafGreen (Ruby)", "FL"), ("Pokémon FireRed & LeafGreen+ (Flipwav)", "FL"), ("seaglass v3.0 (Emerald)", "SG"),
             ("Black 2 (X)", "B2"), ("Pokemon Unbound", "UB"), ("Coisa Nova (Emerald)", "*"), ("Soul Gold", "SGD") }.All(x => GameTag.Of(x.Item1) == x.Item2) && GameTag.Of(null) is null);
         Works("banco: favoritos, nomes padrão e repetidos", () =>

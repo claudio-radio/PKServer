@@ -113,6 +113,12 @@
         }
         }
         @if (_canMove && _hash is not null) { <SaveData Entry="_entry" Hash="@_hash" /> }
+        @if (_older.Count > 0)
+        {
+            <details class="more older saves"><summary>Versões anteriores: @_older.Count</summary>
+                @foreach (var old in _older) { <a href="/save/@old.Id"><Details Save="old" /></a> }
+            </details>
+        }
         <details class="more"><summary>Mais ferramentas</summary><p class="tools">
             @if (_canBoxes)
             {
@@ -178,6 +184,7 @@ else
     </div>;
 
     private SaveEntry? _entry;
+    private IReadOnlyList<SaveEntry> _older = [];
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
@@ -223,6 +230,7 @@ else
     protected override void OnInitialized()
     {
         _entry = Catalog.Find(Id);
+        _older = Catalog.List().Groups.FirstOrDefault(g => g.Latest.Id == Id)?.Older ?? [];
         if (_entry is null) return;
         if (_entry.Description is null)
         {

@@ -129,7 +129,7 @@ foreach (var mon in Mons)
     [Parameter] public Func<MonView, bool>? Starred { get; set; }
 
     /// <summary>Mostra o apelido no lugar da espécie.</summary>
-    [Parameter] public bool Nicknames { get; set; }
+    [Parameter] public bool Nicknames { get; set; } = true;
 
     private string Called(MonView mon) => mon.Egg ? "Ovo" : Nicknames && mon.Nickname is { Length: > 0 } nick ? nick : mon.Species;
 

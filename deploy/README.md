@@ -30,7 +30,8 @@ bash PKServer/deploy/instalar.sh --escrita
 - Cada operação guarda antes uma cópia de todos os arquivos envolvidos. O Histórico desfaz a operação inteira.
 - Uma queda no meio é resolvida quando o app volta. Se outro programa mexeu no arquivo nesse intervalo, o app bloqueia os saves e pergunta.
 - Para levar o resultado ao jogo, use **Baixar save** e envie o arquivo pelo RomM, com o jogo fechado em todos os aparelhos.
-- Jogou mais depois da cópia? `bash PKServer/deploy/instalar.sh --atualizar` traz o que mudou no RomM, sem desfazer o que você mudou no app. Se o mesmo save mudou dos dois lados, ficam os dois, e o do RomM leva "RomM" no nome. Rode sem ninguém usando o app.
+- **Busca no RomM:** o app traz sozinho os saves novos, a cada 5 minutos, quando ninguém está usando a página. O botão **Buscar do RomM** traz na hora. A pasta do RomM é montada somente para leitura.
+- A mesma busca por comando: `bash PKServer/deploy/instalar.sh --atualizar` traz o que mudou no RomM, sem desfazer o que você mudou no app. Se o mesmo save mudou dos dois lados, ficam os dois, e o do RomM leva "RomM" no nome. Rode sem ninguém usando o app.
 - Rodar `--escrita` de novo faz outra cópia, com histórico vazio. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
 - Fica de fora: romhacks que o PKForge não conhece, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
 

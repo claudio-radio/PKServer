@@ -1,9 +1,32 @@
 @page "/"
 @inject SaveCatalog Catalog
 @inject Collection Collection
+@inject IServiceProvider Services
 
 <PageTitle>PKServer</PageTitle>
-<h1>Seus jogos</h1>
+<div class="headline">
+    <h1>Seus jogos</h1>
+    @if (_sync is not null)
+    {
+        <form method="post" action="/buscar"><AntiforgeryToken /><button class="action quiet">Buscar do RomM</button></form>
+    }
+</div>
+@if (_sync?.Last is { } last && (Busca || last.Problem is not null))
+{
+    <div class="@(last.Problem is null ? "good fetched" : "notice")" role="status">
+        <div>
+            @if (last.Problem is { } why) { <p>@why</p> }
+            else
+            {
+                @if (last.New + last.Updated + last.Both == 0) { <p>Nada novo no RomM.</p> }
+                @if (last.New > 0) { <p>Saves novos: @last.New</p> }
+                @if (last.Updated > 0) { <p>Saves atualizados: @last.Updated</p> }
+                @if (last.Both > 0) { <p>Mudaram no app e no RomM: @last.Both. Ficaram os dois, e o do RomM tem "RomM" no nome.</p> }
+                @if (last.Waiting > 0) { <p>Acabaram de ser gravados no RomM: @last.Waiting. Busque de novo em alguns segundos.</p> }
+            }
+        </div>
+    </div>
+}
 
 @if (_result.Problem is { } problem)
 {
@@ -18,24 +41,14 @@
     {
         var save = group.Latest;
         <li>
-            <a class="game" href="/save/@save.Id">
+            <a class="game" href="/save/@save.Id" title="@save.FileName">
                 <strong>@Mover.GameOf(save)</strong>
                 <span class="team" aria-label="Equipe">@foreach (var mon in Collection.Party(save)) { if (mon.Icon is { } icon) { <img src="@icon" alt="@mon.Species" /> } }</span>
-                <span class="about">@(Mover.AboutOf(save) is { Length: > 0 } about ? about[..^3] : "Sem dados do treinador")</span>
-                <small class="when">@TimeZoneInfo.ConvertTimeFromUtc(save.ModifiedUtc, TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm")</small>
-                <small class="file" title="@save.FileName">@save.FileName</small>
+                <small class="about">@Played(save)</small>
+                <small class="when">@When(save.ModifiedUtc)</small>
+                @if (_twins.Contains(Mover.LabelOf(save))) { <small class="file">@save.FileName</small> }
                 @if (save.Problem is { } odd) { <span class="warn">@odd</span> }
             </a>
-            @if (group.Older.Count > 0)
-            {
-                <details class="older">
-                    <summary>Versões anteriores: @group.Older.Count</summary>
-                    @foreach (var old in group.Older)
-                    {
-                        <a href="/save/@old.Id"><Details Save="old" /></a>
-                    }
-                </details>
-            }
         </li>
     }
 </ul>
@@ -59,5 +72,24 @@
 @code {
     private CatalogResult _result = new([], 0, null);
 
-    protected override void OnInitialized() => _result = Catalog.List();
+    // Dois jogos com o mesmo título e treinador: só aí o nome do arquivo ajuda.
+    private HashSet<string> _twins = [];
+    private RommSync? _sync;
+
+    [SupplyParameterFromQuery] private bool Busca { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _sync = Services.GetService<RommSync>();
+        _result = Catalog.List();
+        _twins = [.. _result.Groups.Where(g => g.Latest.Description is not null).GroupBy(g => Mover.LabelOf(g.Latest)).Where(g => g.Count() > 1).Select(g => g.Key)];
+    }
+
+    private static string Played(SaveEntry save) => save.Description?.PlayTime.ToString() is { Length: > 3 } time && time.Any(c => c is >= '1' and <= '9') ? $"{time[..^3]} de jogo" : "";
+
+    private static string When(DateTime utc)
+    {
+        var (at, today) = (TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.Local), DateTime.Today);
+        return at.Date == today ? $"Hoje, {at:HH:mm}" : at.Date == today.AddDays(-1) ? $"Ontem, {at:HH:mm}" : at.Year == today.Year ? $"{at:dd/MM}" : $"{at:dd/MM/yyyy}";
+    }
 }
