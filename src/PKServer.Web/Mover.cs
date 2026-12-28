@@ -414,9 +414,13 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     {
         using var session = engine.OpenSession(save.Bytes);
         IReadOnlyList<Place> touched;
+        HashSet<Place> wrong = [.. session.Snapshot.Slots.Where(s => s.Species is not null && SaveView.Misread(session, s.Box, s.Slot)).Select(s => new Place(s.Box, s.Slot))];
         try { touched = change(session); }
         catch (Exception error) when (error is not RefusedException) { throw new RefusedException($"O motor recusou a mudança. Nada foi gravado. ({error.Message})"); }
+        if (touched.Any(wrong.Contains)) throw new RefusedException("O motor lê errado um dos Pokémon escolhidos, por uma coincidência rara nos dados dele. O app não mexe nele, e nada foi gravado. No jogo ele está bem.");
         var candidate = session.Serialize().ToArray();
+        using (var written = engine.OpenSession(candidate))
+            if (touched.Any(p => SaveView.Misread(written, p.Box, p.Slot))) throw new RefusedException("O número sorteado para o Pokémon caiu em uma coincidência rara, que o app leria errado depois. Nada foi gravado. Repita a operação.");
         if (candidate.Length != save.Bytes.Length || !engine.Validate(candidate))
             throw new RefusedException("O save gerado não passou na validação. Nada foi gravado.");
         if (engine.CheckWriteSafety(save.Bytes, candidate, WriteScope.Only([.. touched.Select(p => new SlotRef(p.Box, p.Slot))])) is { } reason)
@@ -435,7 +439,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
             if (slot?.Species is null) throw new RefusedException("Uma das vagas escolhidas está vazia.");
             var detail = session.ReadEntity(place.Box, place.Slot);
             var name = detail.SpeciesName;
-            if (!slot.IsLegal) throw new RefusedException($"Os dados de {name} estão inconsistentes. O app não move Pokémon assim.");
+            if (!slot.IsLegal || SaveView.Misread(session, place.Box, place.Slot)) throw new RefusedException($"Os dados de {name} estão inconsistentes. O app não move Pokémon assim.");
             var export = session.ExportSlot(place.Box, place.Slot);
             if (HoldsMail(export))
                 throw new RefusedException($"{name} está segurando uma carta (Mail), que fica guardada em outra parte do save. Tire a carta dentro do jogo primeiro.");

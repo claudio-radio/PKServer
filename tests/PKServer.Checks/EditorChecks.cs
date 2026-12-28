@@ -33,6 +33,56 @@ internal static class EditorChecks
         void Clean() { foreach (var operation in lab.Ledger.History().Where(o => o is { Undoes: null, State: OperationState.Done }).ToList()) lab.Ledger.Undo(operation.Id, false); }
         var origin = lab.State();
 
+        // Um registro cifrado cuja soma também fecha sem decifrar: o PKHeX o toma por decifrado.
+        byte[] Coincidence(byte[] plain)
+        {
+            var sum = System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(plain.AsSpan(0x1C));
+            for (uint pid = 1; ; pid++)
+            {
+                var mon = plain[..80].ToArray();
+                System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(mon, pid);
+                PokeCrypto.Encrypt3(mon);
+                if (Checksums.Add16(mon.AsSpan(0x20, 0x30)) == sum) return mon;
+            }
+        }
+        Works("coincidência na soma: a romhack lê certo", () =>
+        {
+            var plain = new byte[80];
+            var seed = new PKForge.Engine.Expansion.ExpansionMon(plain, 0, false, PKForge.Engine.Expansion.ExpansionData.Instance);
+            seed.InitializeHeader(0xD431_3039, "NEMO");
+            seed.Pid = 77;
+            seed.SetSpecies(937);
+            seed.SetLevel(40);
+            seed.SetMove(0, 85, 10);
+            seed.Commit();
+            PokeCrypto.Decrypt3(plain);
+            var raw = Coincidence(plain);
+            var read = new PKForge.Engine.Expansion.ExpansionMon(raw, 0, false, PKForge.Engine.Expansion.ExpansionData.Instance);
+            return read is { Species: var species, Level: 40, LooksValid: true } && species == seed.Species;
+        });
+        Works("coincidência na soma: no jogo original, o app não mexe", () =>
+        {
+            var path = Path.Combine(lab.Saves, Red);
+            var bytes = File.ReadAllBytes(path);
+            SaveUtil.TryGetSaveFile(bytes.ToArray(), out var file);
+            var save = (SAV3)file!;
+            var raw = Coincidence(save.GetBoxSlotAtIndex(0, 0).Data[..80].ToArray());
+            // Pelo próprio PKHeX, que cifra ao gravar: um PK3 com esse número interno.
+            var mon = (PK3)save.GetBoxSlotAtIndex(0, 0).Clone();
+            mon.PID = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(raw);
+            save.SetBoxSlotAtIndex(mon, 12, 5, EntityImportSettings.None);
+            var strange = save.Write().ToArray();
+            File.WriteAllBytes(path, strange);
+            try
+            {
+                bool Stops(Action act) { try { act(); return false; } catch (RefusedException) { return File.ReadAllBytes(path).SequenceEqual(strange); } }
+                return !Read(Red, s => SaveView.Mon(s, s.Snapshot.Slots.First(x => x is { Box: 12, Slot: 5 }))).Readable
+                    && Stops(() => editor.Edit(lab.Id(Red), lab.Hash(Red), new Place(12, 5), new(Level: 50), true))
+                    && Stops(() => lab.Mover.Move(lab.Request(Red, ["12.5"], Mover.BankId, "0.0")));
+            }
+            finally { File.WriteAllBytes(path, bytes); }
+        });
+
         (string Name, string Save, Place At)[] all = [("FireRed", Red, new(0, 0)), ("Seaglass", Glass, new(-1, 1)), ("Heart and Soul", Soul, new(13, 27)), ("Platinum", Platinum, new(0, 0)), ("Black 2", Black2, new(0, 0)), ("Boundless", Boundless, new(0, 0))];
         foreach (var (name, save, at) in all)
         {

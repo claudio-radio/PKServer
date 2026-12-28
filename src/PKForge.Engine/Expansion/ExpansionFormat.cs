@@ -628,6 +628,7 @@ internal static class ExpansionFormat
         valid = false;
         var buffer = new byte[100];
         record.CopyTo(buffer);
+        Gen3Cipher.Settle(buffer);
         var pk = new PK3(buffer);
         if (!pk.ChecksumValid)
             return false;

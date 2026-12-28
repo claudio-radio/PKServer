@@ -746,3 +746,5 @@ Jogos ¦ Games ¦ Juegos
 Seções ¦ Sections ¦ Secciones
 Mais ferramentas ¦ More tools ¦ Más herramientas
 {0} de jogo ¦ {0} played ¦ {0} de juego
+O motor lê errado um dos Pokémon escolhidos, por uma coincidência rara nos dados dele. O app não mexe nele, e nada foi gravado. No jogo ele está bem. ¦ The engine misreads one of the chosen Pokémon, by a rare coincidence in its data. The app leaves it alone, and nothing was saved. In the game it is fine. ¦ El motor lee mal uno de los Pokémon elegidos, por una rara coincidencia en sus datos. La app no lo toca, y no se guardó nada. En el juego está bien.
+O número sorteado para o Pokémon caiu em uma coincidência rara, que o app leria errado depois. Nada foi gravado. Repita a operação. ¦ The number drawn for the Pokémon hit a rare coincidence that the app would misread later. Nothing was saved. Try again. ¦ El número sorteado para el Pokémon cayó en una rara coincidencia que la app leería mal después. No se guardó nada. Repite la operación.

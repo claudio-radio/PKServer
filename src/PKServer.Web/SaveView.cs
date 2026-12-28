@@ -1,4 +1,5 @@
 using PKForge.Domain;
+using PKForge.Engine;
 using PKHeX.Core;
 
 namespace PKServer.Web;
@@ -34,13 +35,16 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
         var items = session.GetHeldItemNames();
         var d = session.ReadEntity(slot.Box, slot.Slot);
         int[] moves = [d.Move1, d.Move2, d.Move3, d.Move4];
-        return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal,
+        return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal && !Misread(session, slot.Box, slot.Slot),
             d.HeldItem == 0 ? null : Name(items, d.HeldItem),
             Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
             [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
             d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Box(slot.IsEgg ? default : slot.Look), d.Form,
             $"{session.GetRngInfo(slot.Box, slot.Slot).Pid:X8}/{d.OriginalTrainer}/{Family.First(d.Species)}", Icons.Of(slot.IsEgg ? default : slot.Look));
     }
+
+    /// <summary>Nos jogos originais de GBA, um Pokémon em 65.536 é lido errado pelo PKHeX. Mexer nele o estragaria.</summary>
+    public static bool Misread(ISaveEngineSession session, int box, int slot) => Gen3Cipher.Misread(session, box, slot);
 
     private static string Name(IReadOnlyList<string> names, int id) =>
         id >= 0 && id < names.Count && names[id].Length > 0 ? names[id] : $"nº {id}";

@@ -55,6 +55,7 @@ internal sealed class ExpansionMon
         IsParty = party;
         var record = new byte[100];
         buffer.AsSpan(offset, party ? 100 : 80).CopyTo(record);
+        Gen3Cipher.Settle(record);
         _pk = new PK3(record);
     }
 
