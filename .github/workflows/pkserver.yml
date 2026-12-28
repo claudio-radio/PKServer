@@ -42,14 +42,21 @@ jobs:
           docker exec romm mkdir -p /romm/assets/users/teste/saves/gba /romm/assets/users/teste/states
           docker cp "$RUNNER_TEMP/saves/." romm:/romm/assets/users/teste/saves/gba/
       - name: Verificar
-        run: bash deploy/instalar.sh --verificar
-      - name: Instalar, só leitura
+        id: verificar
         run: |
+          exec > >(tee passo.log) 2>&1; set -x
+          bash deploy/instalar.sh --verificar
+      - name: Instalar, só leitura
+        id: leitura
+        run: |
+          exec > >(tee passo.log) 2>&1; set -x
           bash deploy/instalar.sh
           curl -fsS localhost:8099/ | grep -q 'href="/save/'
-          curl -fsS localhost:8099/banco | grep -q 'gravação está desligada'
+          curl -fsS localhost:8099/banco | grep -q 'desligada neste app'
       - name: Instalar com escrita e gravar no banco
+        id: escrita
         run: |
+          exec > >(tee passo.log) 2>&1; set -x
           antes=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
           bash deploy/instalar.sh --escrita
           ficha() { curl -fsS -b jarra -c jarra localhost:8099/banco | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//'; }
@@ -58,13 +65,18 @@ jobs:
           depois=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
           test "$antes" = "$depois"
       - name: Atualizar a cópia e o app
+        id: atualizar
         run: |
+          exec > >(tee passo.log) 2>&1; set -x
           docker exec romm sh -c 'cd /romm/assets/users/teste/saves/gba && f=$(find . -name "*.sav" | head -1) && cp "$f" "./Jogado depois.sav"'
           bash deploy/instalar.sh --atualizar | tee saida
           grep -q '^Novos: 1\.' saida
           bash deploy/instalar.sh --app
           curl -fsS localhost:8099/ | grep -q 'Jogado depois'
           curl -fsS localhost:8099/banco | grep -q 'class="cell'
-      - name: Linhas do app
+      - name: Resumo da falha
         if: failure()
-        run: docker logs pkserver --tail 60 || true
+        run: |
+          echo "::error::Passos: ${{ steps.verificar.outcome }}, ${{ steps.leitura.outcome }}, ${{ steps.escrita.outcome }}, ${{ steps.atualizar.outcome }}"
+          echo "::error::$(tail -n 12 passo.log | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
+          docker logs pkserver --tail 60 || true
