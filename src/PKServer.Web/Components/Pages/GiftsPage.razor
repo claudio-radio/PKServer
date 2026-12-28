@@ -6,10 +6,12 @@
 <ToolHead Title="Mystery Gift" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
 @if (Problem is null)
 {
-    <p>São as distribuições oficiais antigas que este jogo aceita. O Pokémon vai para a primeira vaga livre das caixas.</p>
+    @if (string.IsNullOrWhiteSpace(Q)) { <Tickets Entry="Entry!" Hash="@Hash" /> }
+    <h2 id="pokemon">Pokémon de evento</h2>
+    <p class="muted">São as distribuições oficiais antigas que este jogo aceita. O Pokémon vai para a primeira vaga livre das caixas.</p>
     @if (!Mover.IsVanilla(Entry!)) { <p class="muted">Em romhacks, o presente entra como um Pokémon adaptado: golpes, natureza, IVs e shiny vão junto, e o treinador original pode não ir.</p> }
     <p class="tools">
-        @foreach (var (label, ask) in _asks) { <a href="/save/@Id/presentes?q=@Uri.EscapeDataString(ask)">@label</a> }
+        @foreach (var (label, ask) in _asks) { <a href="@(ask.Length == 0 ? $"/save/{Id}/presentes" : $"/save/{Id}/presentes?q={Uri.EscapeDataString(ask)}#pokemon")">@label</a> }
     </p>
     <form method="get" class="panel">
         <label class="field"><span>Procurar</span><input type="search" name="q" value="@Q" placeholder="Mew" /></label>
@@ -21,7 +23,7 @@
         <SaveForm Id="@Id" Hash="@Hash" Action="presente" Button="Receber">
             <input type="hidden" name="presente" value="@gift.Id" />
             <p>@if (gift.Species > 0 && Icons.Of(gift.Species) is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@gift.Title</strong></p>
-            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @(gift.Shiny ? "★" : "") @if (gift.Details?.IsEgg == true) { <span>ovo</span> } @gift.Year @if (gift.Details?.OriginalTrainer is { Length: > 0 } giver) { <span translate="no">OT @giver</span> }</p>
+            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @(gift.Shiny ? "★" : "") @if (gift.Details?.IsEgg == true) { <span>ovo</span> } @gift.Year @if (gift.Details?.OriginalTrainer is { Length: > 0 } giver) { <span translate="no">&nbsp; OT @giver</span> }</p>
             @if (gift.Details is { } details)
             {
                 <p class="muted">@string.Join(", ", details.Moves.Concat(details.Items.Select(i => $"{i.Name} × {i.Quantity}")))</p>

@@ -202,7 +202,7 @@ if (mode.On)
         if (Number(f["novo"]) is { } added) counts[added] = Number(f["quantos"]) ?? -1;
         return editor.SetItems(id, h, f["bolso"].ToString(), counts);
     });
-    Tool("ingresso", "eventos", (editor, id, h, f) => editor.EnableTicket(id, h, f["evento"].ToString()));
+    Tool("ingresso", "presentes", (editor, id, h, f) => editor.EnableTicket(id, h, f["evento"].ToString()));
     Tool("relogio", "eventos", (editor, id, h, f) => editor.RepairClock(id, h, f["acao"] == nameof(ClockAction.BerryFix) ? ClockAction.BerryFix : ClockAction.ArmReset));
     Tool("dados", "", (editor, id, h, f) => editor.SetBasics(id, h, new(f["nome"].ToString().Trim(), Number(f["tid"]) ?? -1, Number(f["sid"]) ?? -1, 0, Number(f["sexo"]) ?? -1),
         f.ContainsKey("dinheiro") ? Number(f["dinheiro"]) ?? -1 : null));

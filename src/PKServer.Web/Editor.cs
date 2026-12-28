@@ -241,7 +241,12 @@ public sealed class Editor(Mover mover)
         var outcome = KeyItemEventService.Enable(session, ticket);
         if (!outcome.Success) throw new RefusedException($"Não liberou o evento. ({outcome.Message})");
         return ($"{chosen.Title} liberado", []);
-    });
+    }, hacks: true, guard: WhyNoTickets);
+
+    /// <summary>Por que o app não libera lugares de evento neste save; null se libera.</summary>
+    public static string? WhyNoTickets(SaveEntry entry, ISaveEngineSession session) => Mover.IsFrlgPlus(entry.FileName)
+        ? "No FireRed & LeafGreen+, as ilhas de evento se abrem jogando. O app não põe os itens porque mexer na mochila dele por fora corrompe o save."
+        : Mover.WhyBagLocked(entry, session);
 
     /// <summary>As cartas têm números próprios no GBA e outros no DS.</summary>
     public static bool IsMail(ISaveEngineSession session, int item) => session.Generation == 3 ? SAV3.IsMail(item) : item is >= 137 and <= 148;

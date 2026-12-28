@@ -1,0 +1,68 @@
+@* Os itens de evento que abrem um lugar: o item e os sinais que o jogo confere. *@
+@using PKForge.Domain
+@using PKForge.Engine
+<h2>Itens que abrem lugares</h2>
+@if (_lock is not null)
+{
+    <p class="muted">@_lock</p>
+}
+else if (_tickets.Count == 0)
+{
+    <p class="muted">O app não sabe liberar lugares de evento neste jogo.</p>
+}
+else
+{
+    <p class="muted">O item vai para a mochila, junto com os sinais que o jogo confere. Só o item não abre o lugar.</p>
+    @if (!Mover.IsVanilla(Entry)) { <p class="notice">Este jogo é modificado e pode usar esses sinais de outro jeito. Se algo sair errado no jogo, desfaça pelo Histórico.</p> }
+    <ul class="saves tickets">
+        @foreach (var ticket in _tickets)
+        {
+            var open = ticket.State is KeyItemEventState.NotEnabled or KeyItemEventState.Partial;
+            <li><div>
+                <span class="faces">@foreach (var species in Found(ticket.Id)) { if (Icons.Of(species) is { } icon) { <img src="@icon" alt="@Collection.SpeciesName(species)" /> } }</span>
+                <strong translate="no">@ticket.Title</strong>
+                <span translate="no">@ticket.Destination</span>
+                @if (!open) { <small>@Describe(ticket)</small> }
+                @if (open && ticket.State == KeyItemEventState.Partial) { <small class="warn">Incompleto: o jogo ainda ignora.</small> }
+                @if (ticket.Prerequisite is not null && ticket.State is not KeyItemEventState.Completed)
+                {
+                    <small class="warn">@(ticket.Id.StartsWith("frlg") ? "O barco só sai depois que o S.S. Anne deixa Vermilion." : "O barco só sai depois do Hall da Fama.")</small>
+                }
+                @if (open)
+                {
+                    <SaveForm Id="@Entry.Id" Hash="@Hash" Action="ingresso" Button="Liberar">
+                        <input type="hidden" name="evento" value="@ticket.Id" />
+                    </SaveForm>
+                }
+            </div></li>
+        }
+    </ul>
+    @if (_tickets[0].Id.Split('-')[0] is var game && game is "e" or "rs") { <p class="muted">No jogo, o barco sai do porto de Lilycove.</p> }
+    @if (_tickets[0].Id.StartsWith("frlg")) { <p class="muted">No jogo, o barco sai do porto de Vermilion.</p> }
+}
+
+@code {
+    [Parameter, EditorRequired] public SaveEntry Entry { get; set; } = null!;
+    [Parameter, EditorRequired] public string Hash { get; set; } = "";
+    [Inject] private SaveCatalog Catalog { get; set; } = null!;
+
+    private IReadOnlyList<KeyItemEventStatus> _tickets = [];
+    private string? _lock;
+
+    protected override void OnInitialized() => (_tickets, _lock) = Catalog.Read(Entry, session =>
+        (KeyItemEventService.IsSupported(session) ? KeyItemEventService.GetEvents(session) : [], KeyItemEventService.IsSupported(session) ? Editor.WhyNoTickets(Entry, session) : null));
+
+    // Quem espera em cada lugar.
+    private static int[] Found(string id) => id.Split('-')[1] switch
+    {
+        "eon" => [380, 381], "aurora" => [386], "oldseamap" => [151], "mystic" => [249, 250], "member" => [491], "oak" => [492], "azure" => [493],
+        "secret" => [479], "enigma" => [380, 381], "liberty" => [494], "gsball" => [251], _ => [],
+    };
+
+    private static string Describe(KeyItemEventStatus ticket) => ticket.State switch
+    {
+        KeyItemEventState.Enabled => "Já liberado",
+        KeyItemEventState.Used => "Já liberado e usado no jogo",
+        _ => "Já concluído no jogo",
+    };
+}

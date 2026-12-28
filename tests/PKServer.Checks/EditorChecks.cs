@@ -320,6 +320,18 @@ internal static class EditorChecks
             finally { File.Delete(Path.Combine(lab.Saves, ghost)); }
         });
 
+        Works("Emerald Flow: itens de evento", () =>
+        {
+            const string flow = "h/Emerald-Flow-v1.0.0-beta [2026-12-23_22-47-01].srm";
+            Add(flow, Synthetic.Emerald());
+            try
+            {
+                foreach (var each in new[] { "e-eon", "e-aurora", "e-oldseamap", "e-mystic" }) editor.EnableTicket(lab.Id(flow), lab.Hash(flow), each);
+                return Read(flow, s => KeyItemEventService.GetEvents(s).All(e => e is { State: KeyItemEventState.Enabled, HasItem: true })) && !Mover.IsVanilla(lab.Catalog.Find(lab.Id(flow))!);
+            }
+            finally { File.Delete(Path.Combine(lab.Saves, flow)); }
+        });
+
         Works("FRLG+: Pokémon sim, mochila não", () =>
         {
             const string plus = "h/Pokémon FireRed & LeafGreen+ (FRLG+) (v1.5.1) [2026-12-19_15-11-20].srm";
@@ -340,7 +352,7 @@ internal static class EditorChecks
                 if (strange.Problem is null || fine.Problem is not null) { Console.WriteLine($"DIAG estranho: {strange.Problem ?? "nada"}; frlg+: {fine.Problem ?? "nada"}"); return false; }
                 bytes = File.ReadAllBytes(Path.Combine(lab.Saves, plus));
                 var blocked = Stops(() => editor.SetMoney(lab.Id(plus), lab.Hash(plus), 5, null)) && Stops(() => editor.SetItems(lab.Id(plus), lab.Hash(plus), "Items", new Dictionary<int, int> { [13] = 1 }))
-                    && Stops(() => editor.EnableTicket(lab.Id(plus), lab.Hash(plus), "AuroraTicket"));
+                    && Stops(() => editor.EnableTicket(lab.Id(plus), lab.Hash(plus), "frlg-aurora"));
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Level: 33), true);
                 // Tornar legal e arrumar caixas não passam pela mochila.
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Species: 6, Level: 5), true);

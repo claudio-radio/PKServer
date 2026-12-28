@@ -3,35 +3,10 @@
 @using PKForge.Domain
 @using PKForge.Engine
 
-<ToolHead Title="Eventos e relógio" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+<ToolHead Title="Relógio" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
 @if (Problem is null)
 {
-    <h2>Ingressos</h2>
-    <p class="muted">Eram distribuídos em eventos da Nintendo. O app grava o mesmo que a distribuição oficial gravava.</p>
-    @if (_tickets.Count == 0)
-    {
-        <p class="muted">Este jogo não tem.</p>
-    }
-    <ul class="saves">
-        @foreach (var ticket in _tickets)
-        {
-            <li><div>
-                <strong>@ticket.Title</strong>
-                <span>@ticket.Destination: @Describe(ticket)</span>
-                @if (ticket.State is KeyItemEventState.NotEnabled or KeyItemEventState.Partial)
-                {
-                    @if (ticket.Prerequisite is not null)
-                    {
-                        <span class="warn">@(ticket.Id.StartsWith("frlg") ? "O barco só sai depois que o S.S. Anne deixa Vermilion." : "O barco só sai depois do Hall da Fama.")</span>
-                    }
-                    <SaveForm Id="@Id" Hash="@Hash" Action="ingresso" Button="Liberar">
-                        <input type="hidden" name="evento" value="@ticket.Id" />
-                    </SaveForm>
-                }
-            </div></li>
-        }
-    </ul>
-
+    <p class="tools"><a href="/save/@Id/presentes">Mystery Gift, com os itens que abrem lugares</a></p>
     @if (_clock is not null)
     {
         <h2>Relógio</h2>
@@ -55,24 +30,14 @@
 @code {
     protected override bool NeedsWrite => true;
 
-    private IReadOnlyList<KeyItemEventStatus> _tickets = [];
     private Gen3ClockState? _clock;
     private bool _isEmerald;
 
     protected override string? Load(ISaveEngineSession session)
     {
-        if (KeyItemEventService.IsSupported(session)) _tickets = KeyItemEventService.GetEvents(session);
+        if (!ClockRepairService.IsSupported(session)) return "Este jogo não tem relógio.";
         if (ClockRepairService.IsSupported(session)) _clock = ClockRepairService.GetState(session);
         _isEmerald = Entry!.Description!.GameName.Contains("Emerald");
         return null;
     }
-
-    private static string Describe(KeyItemEventStatus ticket) => ticket.State switch
-    {
-        KeyItemEventState.NotEnabled => "não liberado",
-        KeyItemEventState.Partial => "incompleto, o jogo ignora",
-        KeyItemEventState.Enabled => "liberado",
-        KeyItemEventState.Used => "liberado e já mostrado no porto",
-        _ => "concluído",
-    };
 }

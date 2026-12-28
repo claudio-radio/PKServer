@@ -261,3 +261,9 @@ fieldset { min-width: 0; margin: 0; padding: .8rem; border: 1px solid var(--line
 }
 .fetched { padding: .8rem 1.1rem; border-radius: 1rem; }
 .fetched p { margin: 0; }
+.tickets .faces { display: flex; align-items: center; grid-row: 1 / span 2; grid-column: 2; }
+.tickets .faces img { width: 3.4rem; height: 2.6rem; object-fit: contain; image-rendering: pixelated; }
+.tickets li > div { grid-template-columns: minmax(0, 1fr) auto; }
+.tickets li > div > * { grid-column: 1 / -1; }
+.tickets li > div > .faces { grid-column: 2; }
+.tickets li > div > strong, .tickets li > div > strong + span { grid-column: 1; }

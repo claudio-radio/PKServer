@@ -67,6 +67,9 @@ internal static class ExtraChecks
             check("relógio: acerto liberado", See(Emerald, ClockRepairService.GetState).ResetArmed);
             check("relógio: FireRed não tem", Refuses(() => Do(Red, (id, h) => editor.RepairClock(id, h, ClockAction.ArmReset))));
             Do(Emerald, (id, h) => editor.EnableTicket(id, h, "e-mystic"));
+            Do(Emerald, (id, h) => editor.EnableTicket(id, h, "e-oldseamap"));
+            check("Old Sea Map: item e sinais do Faraway Island", See(Emerald, s => (KeyItemEventService.GetEvents(s).Single(e => e.Id == "e-oldseamap").State, s.GetBag().First(p => p.Name == "KeyItems").Items.Any(i => i.Id == 376),
+                SaveUtil.TryGetSaveFile(lab.Catalog.Bytes(lab.Catalog.Find(lab.Id(Emerald))!), out var file) && file is SAV3E save && save.GetEventFlag(0x8D6) && save.GetEventFlag(0x13C))) == (KeyItemEventState.Enabled, true, true));
             check("ingresso liberado", See(Emerald, s => KeyItemEventService.GetEvents(s).Single(e => e.Id == "e-mystic")).State == KeyItemEventState.Enabled);
 
             foreach (var operation in lab.Ledger.History().Where(o => o.Undoes is null && o.Id != swap.Id).ToList()) lab.Ledger.Undo(operation.Id, false);

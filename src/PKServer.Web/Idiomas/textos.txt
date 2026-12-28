@@ -870,3 +870,16 @@ Buscado do RomM: {0} ¦ Fetched from RomM: {0} ¦ Traído de RomM: {0}
 Buscados do RomM: {0} saves ¦ Fetched from RomM: {0} saves ¦ Traídos de RomM: {0} saves
 Hoje, {0} ¦ Today, {0} ¦ Hoy, {0}
 Ontem, {0} ¦ Yesterday, {0} ¦ Ayer, {0}
+Itens que abrem lugares ¦ Items that unlock places ¦ Objetos que abren lugares
+O app não sabe liberar lugares de evento neste jogo. ¦ The app cannot unlock event places in this game. ¦ La app no sabe abrir lugares de evento en este juego.
+O item vai para a mochila, junto com os sinais que o jogo confere. Só o item não abre o lugar. ¦ The item goes to the bag, along with the flags the game checks. The item alone does not open the place. ¦ El objeto va a la mochila, junto con las señales que el juego comprueba. El objeto solo no abre el lugar.
+Este jogo é modificado e pode usar esses sinais de outro jeito. Se algo sair errado no jogo, desfaça pelo Histórico. ¦ This game is modified and may use those flags differently. If something goes wrong in the game, undo it in History. ¦ Este juego está modificado y puede usar esas señales de otra forma. Si algo sale mal en el juego, deshazlo en el Historial.
+Incompleto: o jogo ainda ignora. ¦ Incomplete: the game still ignores it. ¦ Incompleto: el juego aún lo ignora.
+Já liberado ¦ Already unlocked ¦ Ya liberado
+Já liberado e usado no jogo ¦ Already unlocked and used in the game ¦ Ya liberado y usado en el juego
+Já concluído no jogo ¦ Already completed in the game ¦ Ya completado en el juego
+No jogo, o barco sai do porto de Lilycove. ¦ In the game, the boat leaves from Lilycove harbor. ¦ En el juego, el barco sale del puerto de Lilycove (Calagua).
+No jogo, o barco sai do porto de Vermilion. ¦ In the game, the boat leaves from Vermilion harbor. ¦ En el juego, el barco sale del puerto de Vermilion (Ciudad Carmín).
+Mystery Gift, com os itens que abrem lugares ¦ Mystery Gift, with the items that unlock places ¦ Mystery Gift, con los objetos que abren lugares
+No FireRed & LeafGreen+, as ilhas de evento se abrem jogando. O app não põe os itens porque mexer na mochila dele por fora corrompe o save. ¦ In FireRed & LeafGreen+, the event islands open through gameplay. The app does not add the items because editing its bag from outside corrupts the save. ¦ En FireRed & LeafGreen+, las islas de evento se abren jugando. La app no pone los objetos porque editar su mochila desde fuera corrompe el save.
+Pokémon de evento ¦ Event Pokémon ¦ Pokémon de evento

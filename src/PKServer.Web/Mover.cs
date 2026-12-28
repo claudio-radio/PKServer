@@ -79,7 +79,9 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (entry.Description is not { } d) return entry.FileName;
         if (!IsPatched(entry) && !d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)) return d.GameName;
         var name = Path.GetFileNameWithoutExtension(entry.FileName);
-        return name.IndexOfAny(['[', '(']) is > 0 and var cut ? name[..cut].Replace('-', ' ').Trim() : name.Replace('-', ' ');
+        name = (name.IndexOfAny(['[', '(']) is > 0 and var cut ? name[..cut] : name).Replace('-', ' ').Trim();
+        // Muita ROM se chama só "seaglass v3.0".
+        return name.StartsWith("seaglass", StringComparison.OrdinalIgnoreCase) ? $"Emerald Seaglass{name["seaglass".Length..]}" : name;
     }
 
     /// <summary>Por que este save não aceita mudanças; null se aceita.</summary>

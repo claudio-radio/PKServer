@@ -126,7 +126,7 @@
             }
             @if (_canEdit)
             {
-                <a href="/save/@Id/eventos">Eventos</a>
+                @if (_clock) { <a href="/save/@Id/eventos">Relógio</a> }
                 <a href="/save/@Id/recursos">Recursos</a>
                 <a href="/save/@Id/sinais">Sinais</a>
                 <a href="/save/@Id/itens">Banco de itens</a>
@@ -188,7 +188,7 @@ else
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
-    private bool _canMove, _canEdit, _canBoxes, _original, _onlyCopies;
+    private bool _canMove, _canEdit, _canBoxes, _original, _onlyCopies, _clock;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
 
     private string NewAt(Place place) => $"/criar?de={Id}&em={place}";
@@ -256,6 +256,7 @@ else
                 _free = bank.FreeFrom(new Place(_shelf.Number - 1, 0), 1) is [var first] ? first : null;
             }
             _original = Catalog.Read(_entry, bytes, s => s is PKForge.Engine.SaveEngineSession);
+            _clock = Catalog.Read(_entry, bytes, PKForge.Engine.ClockRepairService.IsSupported);
         }
         catch (Exception error)
         {

@@ -98,6 +98,7 @@ Você escolhe nível, golpes, habilidade e se volta a uma forma anterior. **Reco
 ## Mystery Gift
 
 - **GBA:** mais de 200 distribuições da época (Mystery Mew, WISHMKR, Aura Mew, Pokémon Center de Nova York, ovos de evento). São exemplares novos, montados com as regras do PKHeX e conferidos por ele.
+- **Itens que abrem lugares:** Eon Ticket, Aurora Ticket, Old Sea Map e Mystic Ticket no GBA; Member Card, Oak's Letter, Azure Flute, Secret Key, Enigma Stone e Liberty Pass no DS. O app grava o item e os sinais que o jogo confere. No FireRed & LeafGreen+ não: lá as ilhas se abrem jogando.
 - **DS:** os cartões oficiais do banco do PKHeX. Os filtros acham os da Toys R Us e da GameStop.
 
 ## Game Boy (Crystal, Gold e Silver)
