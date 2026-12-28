@@ -854,3 +854,4 @@ Ovo de Pokémon Box ¦ Pokémon Box egg ¦ Huevo de Pokémon Box
 Ovo de evento com golpe especial ¦ Event egg with a special move ¦ Huevo de evento con movimiento especial
 Evento da geração 3 ¦ Generation 3 event ¦ Evento de la generación 3
 Por uma coincidência rara da cifra do GBA, o app não conseguiria reler o resultado. Nada foi gravado. Tente de novo ou mude mais algum detalhe. ¦ By a rare coincidence of the GBA cipher, the app could not read the result back. Nothing was written. Try again or change one more detail. ¦ Por una rara coincidencia del cifrado de GBA, la app no podría releer el resultado. No se escribió nada. Inténtalo de nuevo o cambia algún detalle más.
+No computador, arraste um Pokémon até outra vaga. O app pergunta se é para mover ou copiar. ¦ On a computer, drag a Pokémon to another slot. The app asks whether to move or copy it. ¦ En el ordenador, arrastra un Pokémon hasta otro lugar. La app pregunta si quieres moverlo o copiarlo.

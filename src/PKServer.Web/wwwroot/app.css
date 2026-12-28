@@ -242,3 +242,19 @@ fieldset { min-width: 0; margin: 0; padding: .8rem; border: 1px solid var(--line
 .dex .cell.seen img { opacity: .55; }
 .dex .cell.none img { filter: brightness(0); opacity: .55; }
 .dex .cell.none b, .dex .cell.none small, .dex .cell.seen b { color: var(--soft); }
+
+/* Arrastar com o mouse. No computador largo, o jogo e o banco ficam lado a lado. */
+.mouse { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) { .mouse { display: block; } [data-v] { cursor: grab; } }
+.ghost { position: fixed; z-index: 99; width: 72px; height: 72px; margin: -36px 0 0 -36px; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .5)); }
+.dragging, .dragging * { cursor: grabbing !important; user-select: none; }
+.lifted { opacity: .35; }
+.cell.drop { outline: 3px solid var(--sun); outline-offset: -1px; }
+@media (min-width: 1100px) {
+    .stage { width: 68rem; margin-left: calc(50% - 34rem); display: grid; grid-template-columns: 1fr 3rem 1fr; align-items: start; }
+    .stage > .good, .stage > .notice { grid-column: 1 / -1; }
+    .stage .cell { aspect-ratio: 1.05; }
+    .stage .cell img { transform: none; }
+    .stage .between { height: 100%; margin: 0; }
+    .stage .between svg { transform: rotate(90deg); }
+}

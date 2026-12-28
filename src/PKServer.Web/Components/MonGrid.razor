@@ -1,5 +1,5 @@
 @* O detalhe abre pelo atributo popover do próprio navegador: a página segue sem JavaScript. *@
-<div class="grid">
+<div class="grid" data-de="@Origin" data-h="@Hash" data-tela="@Screen">
     @for (var slot = 1; slot <= Slots; slot++)
     {
         if (Mons.FirstOrDefault(m => m.Slot == slot) is { } mon)
@@ -24,7 +24,7 @@
             }
             else
             {
-                <button type="button" class="cell t@(mon.Type)" popovertarget="@Place-@slot">@Face(mon)</button>
+                <button type="button" class="cell t@(mon.Type)" popovertarget="@Place-@slot" data-v="@(Origin is null ? null : ItemOf?.Invoke(mon))" data-em="@At?.Invoke(slot)">@Face(mon)</button>
             }
         }
         else if (Free?.Invoke(slot) is { } link)
@@ -33,11 +33,11 @@
         }
         else if (Pick is null && Free is null && Empty?.Invoke(slot) is { } create)
         {
-            <a class="cell free new" href="@create" aria-label="Criar Pokémon na vaga @slot"></a>
+            <a class="cell free new" href="@create" data-em="@At?.Invoke(slot)" aria-label="Criar Pokémon na vaga @slot"></a>
         }
         else
         {
-            <div class="cell free"></div>
+            <div class="cell free" data-em="@At?.Invoke(slot)"></div>
         }
     }
 </div>
@@ -110,6 +110,17 @@ foreach (var mon in Mons)
 
     /// <summary>Quais já vêm marcados, com <see cref="Pick"/>.</summary>
     [Parameter] public Func<MonView, bool>? Picked { get; set; }
+
+    /// <summary>Liga o arrastar com o mouse: o save ou o banco destas vagas.</summary>
+    [Parameter] public string? Origin { get; set; }
+    [Parameter] public string? Hash { get; set; }
+
+    /// <summary>A tela a que voltar depois de soltar.</summary>
+    [Parameter] public string? Screen { get; set; }
+
+    /// <summary>O código de cada Pokémon e o de cada vaga, para a página de mover.</summary>
+    [Parameter] public Func<MonView, string>? ItemOf { get; set; }
+    [Parameter] public Func<int, string>? At { get; set; }
 
     /// <summary>Uma sigla no canto do ícone.</summary>
     [Parameter] public Func<MonView, string?>? Badge { get; set; }

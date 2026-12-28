@@ -35,7 +35,7 @@ if (mode.On) app.Services.GetRequiredService<Ledger>().Recover();
 app.Use((context, next) =>
 {
     var headers = context.Response.Headers;
-    headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     headers.XContentTypeOptions = "nosniff";
     headers["Referrer-Policy"] = "no-referrer";
     headers.CacheControl = "no-store";
@@ -110,7 +110,7 @@ if (mode.On)
         var (from, to) = (Field("de"), Field("para"));
         var items = form["v"].OfType<string>().ToList();
         return Attempt(() => mover.Move(new(from, Field("h"), items, to, Field("hp"), Place.Parse(Field("em")), Field("trocar") == "1", Field("aceita") == "1", Field("copiar") == "1", Field("forma") == "1")),
-            done => Field("lado") == "1" ? $"{Page(from)}?caixa={Number(form["caixa"]) ?? 1}&banco={(Place.Parse(Field("em"))?.Box ?? 0) + 1}&feito={done.Id}#caixas" : to == Mover.BankId ? BankPage(Place.Parse(Field("em"))?.Box, done) : $"{Page(to)}?feito={done.Id}", Page(from));
+            done => Screen(Field("tela"), done) is { } screen ? screen : Field("lado") == "1" ? $"{Page(from)}?caixa={Number(form["caixa"]) ?? 1}&banco={(Place.Parse(Field("em"))?.Box ?? 0) + 1}&feito={done.Id}#caixas" : to == Mover.BankId ? BankPage(Place.Parse(Field("em"))?.Box, done) : $"{Page(to)}?feito={done.Id}", Page(from));
     });
     app.MapPost("/adaptar", IResult (IFormCollection form, Mover mover) =>
     {
@@ -299,6 +299,10 @@ void Tool(string action, string page, Func<Editor, string, string, IFormCollecti
         var place = Place.Parse(form["v"]) is { } p ? $"v={p}" : "";
         return Attempt(() => act(editor, id, form["h"].ToString(), form), done => $"{back}?{(place.Length > 0 ? place + "&" : "")}feito={done.Id}", $"{back}?{place}".TrimEnd('?'));
     });
+
+// A tela de onde o Pokémon foi arrastado, como "id do save.caixa.caixa do banco".
+static string? Screen(string at, Operation done) => at.Split('.') is [var id, var game, var bank] && id.All(char.IsAsciiHexDigitLower) && Number(game) is { } g && Number(bank) is { } b
+    ? $"/save/{id}?caixa={g}&banco={b}&feito={done.Id}#caixas" : null;
 
 static string BankPage(int? box, Operation done) => $"/banco?caixa={(box ?? 0) + 1}&feito={done.Id}";
 

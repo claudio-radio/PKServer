@@ -59,21 +59,25 @@
                 <a href="/lado?save=@Id">Lado a lado com o banco</a>
             }
         </p>
+        @if (_canMove && !Todas) { <p class="muted mouse">No computador, arraste um Pokémon até outra vaga. O app pergunta se é para mover ou copiar.</p> }
         <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
-        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" /></section>
+        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" Origin="@(_canMove ? Id : null)" Hash="@_hash" Screen="@Screen"
+                 ItemOf="mon => new Place(Place.Party, mon.Slot - 1).ToString()" At="slot => new Place(Place.Party, Math.Min(slot - 1, view.Party.Count)).ToString()" /></section>
         @if (_canMove && !Todas)
         {
             <div id="caixas" class="stage">
                 <Done Id="@Feito" />
                 <section class="box w@((_now.Number - 1) % 6)">
                     @Turn(Mover.GameOf(_entry), view.Boxes, _now.Number, n => At(n, _shelf.Number))
-                    <MonGrid Mons="_now.Mons" Slots="BoxView.Slots" Place="jogo" Action="Links(_now.Number - 1)" Empty="@(slot => NewAt(new Place(_now.Number - 1, slot - 1)))" />
+                    <MonGrid Mons="_now.Mons" Slots="BoxView.Slots" Place="jogo" Action="Links(_now.Number - 1)" Empty="@(slot => NewAt(new Place(_now.Number - 1, slot - 1)))"
+                             Origin="@Id" Hash="@_hash" Screen="@Screen" ItemOf="mon => new Place(_now.Number - 1, mon.Slot - 1).ToString()" At="slot => new Place(_now.Number - 1, slot - 1).ToString()" />
                     @if (_now.Mons.Count > 0) { <p class="under"><a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
                 </section>
                 <div class="between" aria-hidden="true"><svg viewBox="0 0 52 24"><path d="M14 21V4M7 11l7-7 7 7M38 3v17M31 13l7 7 7-7" /></svg></div>
                 <section class="box w@((_shelf.Number - 1) % 6)">
                     @Turn("Banco", _bank, _shelf.Number, n => At(_now.Number, n))
-                    <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco" Badge="mon => GameTag.Of(StoredAt(mon).From)" Starred="mon => StoredAt(mon).Favorite" Nicknames="true">
+                    <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco" Badge="mon => GameTag.Of(StoredAt(mon).From)" Starred="mon => StoredAt(mon).Favorite" Nicknames="true"
+                             Origin="@Mover.BankId" Screen="@Screen" ItemOf="IdOf" At="slot => new Place(_shelf.Number - 1, slot - 1).ToString()">
                         <Action Context="mon">
                             <div class="links">
                                 <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Id">Levar para este jogo</a>
@@ -156,6 +160,8 @@ else
     private Place? _free;
 
     private string At(int game, int bank) => $"/save/{Id}?caixa={game}&banco={bank}#caixas";
+
+    private string Screen => $"{Id}.{_now.Number}.{_shelf.Number}";
 
     private BankEntry StoredAt(MonView mon) => _stored[new Place(_shelf.Number - 1, mon.Slot - 1)];
 
