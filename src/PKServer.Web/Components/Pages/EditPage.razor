@@ -17,6 +17,10 @@
 @{ var mon = _mon!; }
 <h1>@if (_view!.Art is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@mon.SpeciesName</span> <small>Nv. @mon.Level</small></h1>
 <p class="muted">@_from</p>
+@if (_view.Met is { } origin)
+{
+    <p><span>@origin</span>@if (_met is { } m) { <text>. </text><span>Jogo: @m.VersionName</span>@if (m.MetDate.Length > 0) { <text>. </text><span>Data: @m.MetDate</span> } }</p>
+}
 @if (_view.Egg)
 {
     <p>É um ovo. O app só edita depois de chocar.</p>
@@ -107,7 +111,8 @@
             }
         </div>
     }
-    <fieldset><legend>IVs, de 0 a @_caps!.IvMax</legend>@Six("iv", mon.IVs, _caps.IvMax)<p class="sum"><button type="button" class="order" hidden data-todos>Todos no máximo</button></p></fieldset>
+    @if (_details is not null) { <p class="sum"><button type="button" class="order" hidden data-pp>PP no máximo</button></p> }
+    <fieldset><legend>IVs, de 0 a @_caps!.IvMax</legend>@Six("iv", mon.IVs, _caps.IvMax)<p class="sum"><button type="button" class="order" hidden data-todos>IVs no máximo</button></p></fieldset>
     <fieldset><legend>EVs, soma até @Editor.MaxEvTotal</legend>@Evs(mon.EVs, _caps.EvMax)</fieldset>
 
     <label class="field"><span>Shiny</span><select name="cor"><option value="0">não</option><option value="1" selected="@mon.IsShiny">sim</option></select></label>
@@ -177,6 +182,7 @@
 </form>
 
 <h2>Um toque</h2>
+<p class="muted">Estes gravam na hora, sem passar pelo botão Gravar. O que você mudou acima e não gravou se perde.</p>
 <form method="post" action="/pokemon/recomecar" class="panel">
     @Common()
     <p><strong>Recomeçar</strong></p>
@@ -184,9 +190,12 @@
     <div class="pair"><button class="action quiet" name="nivel" value="5">Nível 5</button><button class="action quiet" name="nivel" value="1">Nível 1</button></div>
 </form>
 <div class="pair">
-    @Quick("iv-max", "IVs no máximo")
-    @Quick("ev-zero", "Zerar EVs")
-    @Quick("pp", "PP no máximo")
+    @* Com JavaScript, estes três só preenchem o formulário. *@
+    <noscript>
+        @Quick("iv-max", "IVs no máximo")
+        @Quick("ev-zero", "Zerar EVs")
+        @Quick("pp", "PP no máximo")
+    </noscript>
     @Quick("curar", "Curar")
     @if (_ribbons.Count > 0) { @Quick("fitas", "Fitas possíveis") }
     @if (_canEgg) { @Quick("ovo", "Virar ovo") }

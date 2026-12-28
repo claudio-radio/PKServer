@@ -136,6 +136,7 @@ internal static class PlatinumChecks
         lab.Move(platinum, ["0.0"], Mover.BankId);
         lab.Move(Mover.BankId, [lab.Bank.All().Single().Id], platinum, "9.9");
         check("Platinum Emerald: pelo banco e de volta", lab.In(platinum).Contains("c10.10:Starly"));
+        SortAll(lab, check);
         foreach (var from in lab.Catalog.List().Saves.Where(s => s.Id != entry.Id).ToList()) lab.Mover.Collect([from]);
         foreach (var mode in Enum.GetValues<StartMode>())
         {
@@ -147,5 +148,33 @@ internal static class PlatinumChecks
             lab.Ledger.Undo(done.Id, false);
         }
         check("Platinum Emerald: sem Pokémon da geração 5", lab.Catalog.Read(entry, s => !Mover.Exists(s, 494) && Mover.Exists(s, 493) && Mover.Exists(s, 252)));
+    }
+
+    /// <summary>Ordena as caixas de cada jogo do laboratório, romhacks incluídas, e desfaz.</summary>
+    public static void SortAll(WriteChecks.Lab lab, Action<string, bool> check)
+    {
+        // Ordenar as caixas em cada jogo, romhacks incluídas.
+        foreach (var save in lab.Catalog.List().Saves.Where(s => lab.Mover.WhyReadOnly(s) is null).ToList())
+        {
+            string Now() => string.Join(" ", lab.Catalog.Read(lab.Catalog.Find(save.Id)!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null }).Select(x => $"{x.Box}.{x.Slot}:{s.ReadEntity(x.Box, x.Slot).Level}").ToList()));
+            string Hash() => Ledger.HashOf(lab.Catalog.Bytes(lab.Catalog.Find(save.Id)!))!;
+            var was = Now();
+            if (was.Split(' ').Length < 2) continue;
+            var (good, why) = (true, "");
+            foreach (var order in new[] { "nivel", "nome", "dex" })
+            {
+                try
+                {
+                    var sort = lab.Mover.SortGame(save.Id, Hash(), null, order);
+                    var levels = lab.Catalog.Read(lab.Catalog.Find(save.Id)!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null, IsEgg: false }).Select(x => (int)s.ReadEntity(x.Box, x.Slot).Level).ToList());
+                    if (order == "nivel") good &= levels.SequenceEqual(levels.OrderDescending());
+                    lab.Ledger.Undo(sort.Id, false);
+                    good &= Now() == was;
+                }
+                catch (RefusedException refused) when (refused.Message.StartsWith("Já está")) { }
+                catch (RefusedException refused) { (good, why) = (false, refused.Message); }
+            }
+            check($"ordenar caixas: {Mover.GameOf(save)}{(why.Length > 0 ? $" ({why})" : "")}", good);
+        }
     }
 }

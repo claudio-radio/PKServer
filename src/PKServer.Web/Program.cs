@@ -203,6 +203,8 @@ if (mode.On)
         return Attempt(() => mover.DeleteFromBank(form["id"].ToString()), done => BankPage(box, done), "/banco");
     });
     Tool("ordenar", "organizar", (editor, id, h, f) => editor.Sort(id, h, Enum.TryParse<SortCriteria>(f["ordem"], out var order) ? order : (SortCriteria)(-1), Number(f["caixa"])));
+    app.MapPost("/save/{id}/arrumar", IResult (string id, IFormCollection form, Mover mover) =>
+        Attempt(() => mover.SortGame(id, form["h"].ToString(), Number(form["caixa"]), form["ordem"].ToString()), done => Screen(form["tela"].ToString(), done) ?? $"{Page(id)}?feito={done.Id}", Page(id)));
     Tool("trocar-caixas", "organizar", (editor, id, h, f) => editor.SwapBoxes(id, h, Number(f["a"]) ?? -1, Number(f["b"]) ?? -1));
     Tool("nome-caixa", "organizar", (editor, id, h, f) => editor.RenameBox(id, h, Number(f["caixa"]) ?? -1, f["nome"].ToString()));
     Tool("dinheiro", "mochila", (editor, id, h, f) => editor.SetMoney(id, h, Number(f["dinheiro"]) ?? -1, Number(f["fichas"])));

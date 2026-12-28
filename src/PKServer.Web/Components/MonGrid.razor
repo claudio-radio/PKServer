@@ -72,6 +72,7 @@ foreach (var mon in Mons)
             @if (mon.Nature.Length > 0) { <dt>Natureza</dt><dd>@mon.Nature</dd> }
             @if (mon.Ability.Length > 0) { <dt>Habilidade</dt><dd>@mon.Ability</dd> }
             <dt>Treinador</dt><dd translate="no">@mon.Trainer</dd>
+            @if (mon.Met is { } met) { <dt>Origem</dt><dd>@met</dd> }
         </dl>
         <table class="stats">
             <thead><tr><th></th>@foreach (var label in Labels) { <th scope="col">@label</th> }</tr></thead>

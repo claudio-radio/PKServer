@@ -65,23 +65,57 @@ public sealed partial class Mover
         var entries = bank.All().Where(e => box is null || e.Box == box).Select(e => (Entry: e, Mon: bank.View(e))).ToList();
         // Um que não dá para ler fica onde está, e ninguém vai para a vaga dele.
         var stuck = entries.Where(e => e.Mon is null).Select(e => e.Entry.Place).ToHashSet();
-        var mons = entries.Where(e => e.Mon is not null).Select(e => (e.Entry, Mon: e.Mon!)).OrderBy(e => e.Mon.Egg);
-        var sorted = (order switch
-        {
-            "nivel" => mons.ThenByDescending(e => e.Mon.Level),
-            "iv" => mons.ThenByDescending(e => e.Mon.IVs.Sum()),
-            "nome" => mons.ThenBy(e => e.Mon.Species, StringComparer.Ordinal),
-            "tipo" => mons.ThenBy(e => e.Mon.Type),
-            "shiny" => mons.ThenByDescending(e => e.Mon.Shiny),
-            "jogo" => mons.ThenBy(e => e.Entry.From, StringComparer.Ordinal),
-            _ => mons,
-        }).ThenBy(e => e.Mon.SpeciesId).ThenByDescending(e => e.Mon.Level).ToList();
+        var sorted = InOrder(entries.Where(e => e.Mon is not null).Select(e => (e.Entry, Mon: e.Mon!)), order, e => e.Mon, e => e.Entry.From);
         var places = Enumerable.Range((box ?? 0) * BoxView.Slots, Bank.MaxBoxes * BoxView.Slots).Select(i => new Place(i / BoxView.Slots, i % BoxView.Slots)).Where(p => !stuck.Contains(p));
         var moves = sorted.Zip(places).Where(x => x.First.Entry.Place != x.Second).Select(x => new FileChange(Area.Bank, Bank.PathOf(x.First.Entry.Id), $"{x.First.Mon.Species} no banco",
             ledger.Current(Area.Bank, Bank.PathOf(x.First.Entry.Id)), Bank.Serialize(x.First.Entry with { Box = x.Second.Box, Slot = x.Second.Slot }))).ToList();
         if (moves.Count == 0) throw new RefusedException("Já está nessa ordem.");
         return ledger.Apply(box is { } b ? $"{bank.Names().ElementAtOrDefault(b)} ordenada no banco" : "Banco inteiro ordenado", moves);
     }
+
+    private static List<T> InOrder<T>(IEnumerable<T> all, string order, Func<T, MonView> mon, Func<T, string>? from = null)
+    {
+        var mons = all.OrderBy(e => mon(e).Egg);
+        return [.. (order switch
+        {
+            "nivel" => mons.ThenByDescending(e => mon(e).Level),
+            "iv" => mons.ThenByDescending(e => mon(e).IVs.Sum()),
+            "nome" => mons.ThenBy(e => mon(e).Species, StringComparer.Ordinal),
+            "tipo" => mons.ThenBy(e => mon(e).Type),
+            "shiny" => mons.ThenByDescending(e => mon(e).Shiny),
+            "jogo" when from is not null => mons.ThenBy(from, StringComparer.Ordinal),
+            _ => mons,
+        }).ThenBy(e => mon(e).SpeciesId).ThenByDescending(e => mon(e).Level)];
+    }
+
+    /// <summary>As mesmas do banco, menos a de jogo de origem.</summary>
+    public static IEnumerable<(string Value, string Label)> GameOrders => BankOrders.Where(o => o.Value != "jogo");
+
+    /// <summary>Ordena as caixas de um jogo ou de uma romhack, trocando os Pokémon de vaga um a um.</summary>
+    /// <param name="box">A partir de 0; null para todas, sem vagas entre eles.</param>
+    public Operation SortGame(string id, string hash, int? box, string order) => Change(id, hash, session =>
+    {
+        var label = GameOrders.FirstOrDefault(o => o.Value == order).Label ?? throw new RefusedException("Escolha uma ordem.");
+        var slots = session.Snapshot.Slots.Where(s => s.Box >= 0 && (box is null || s.Box == box)).OrderBy(s => s.Box).ThenBy(s => s.Slot)
+            // Um que o app lê errado fica onde está, e ninguém vai para a vaga dele.
+            .Where(s => s.Species is null || s.IsLegal && !SaveView.Misread(session, s.Box, s.Slot)).ToList();
+        if (slots.Count == 0) throw new RefusedException("Essa caixa não existe neste jogo.");
+        var places = slots.Select(s => new Place(s.Box, s.Slot)).ToList();
+        // Quem está agora em cada vaga, pelo número da vaga em que estava no começo; -1 se ela está livre.
+        var now = slots.Select((s, i) => s.Species is null ? -1 : i).ToList();
+        var sorted = InOrder(slots.Select((s, i) => (Slot: s, Index: i)).Where(s => s.Slot.Species is not null).Select(s => (s.Index, Mon: SaveView.Mon(session, s.Slot))), order, s => s.Mon);
+        HashSet<Place> touched = [];
+        foreach (var (to, (who, _)) in sorted.Index())
+        {
+            var from = now.IndexOf(who);
+            if (from == to) continue;
+            session.MoveSlot(places[from].Box, places[from].Slot, places[to].Box, places[to].Slot);
+            (now[from], now[to]) = (now[to], now[from]);
+            touched.UnionWith([places[from], places[to]]);
+        }
+        if (touched.Count == 0) throw new RefusedException("Já está nessa ordem.");
+        return ($"{(box is { } b ? $"{session.GetBoxName(b)} ordenada" : "Caixas ordenadas")} por {label.ToLowerInvariant()}", [.. touched]);
+    }, rearranges: true, hacks: true);
 
     /// <param name="tags">Separadas por vírgula. Substitui as de antes; null deixa como estão.</param>
     public Operation Label(IReadOnlyList<string> ids, string? tags, string? note, bool add = false)

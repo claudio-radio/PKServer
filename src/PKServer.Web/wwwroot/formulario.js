@@ -38,6 +38,11 @@
     button.addEventListener('click', () => { for (const f of button.closest('fieldset').querySelectorAll('input[type=number]')) f.value = f.max; });
   }
 
+  for (const button of document.querySelectorAll('[data-pp]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => { for (const move of button.closest('form').querySelectorAll('.move')) if (move.querySelector('[name=golpe]').value !== '0') move.querySelector('[name=ppup]').value = '3'; });
+  }
+
   const key = 'ordem-especies';
   const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = value => { try { localStorage.setItem(key, value); } catch { /* A escolha vale só nesta página. */ } };

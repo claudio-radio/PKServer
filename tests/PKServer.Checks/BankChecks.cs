@@ -171,6 +171,9 @@ internal static class BankChecks
                     lab.Ledger.Undo(once.Id, false);
                     check("banco: desfazer o ajuste", Off() == wrong && Faces() == faces);
                 }
+                foreach (var to in new[] { Black2, Boundless }) lab.Mover.StartWithBank(lab.Mover.RehearseStart(new(lab.Id(to), lab.Hash(to), StartMode.Same, [])).Token);
+                PlatinumChecks.SortAll(lab, check);
+                Rewind(2);
                 // Golpes de ovo: do GBA valem no Platinum; os que só existem no DS pedem um nascido lá.
                 {
                     lab.Mover.Create(new(lab.Id(Red), lab.Hash(Red), new Place(13, 0), false, "", 1, 5));

@@ -91,6 +91,7 @@ else
             <dt>Vaga</dt><dd>@(start.Box == Place.Party ? (_swapWith is null ? "Equipe, no fim" : "Equipe") : $"{_view!.Boxes[start.Box].Name}, {(Forma == "1" ? "nas mesmas posições" : $"vaga {start.Slot + 1}")}{(Forma != "1" && V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
         }
     </dl>
+    @if (_swapWith is null && De == Mover.BankId && Para != Mover.BankId) { <p><a href="@Link(Para)">Escolher outra vaga</a></p> }
     @if (_refused is not null)
     {
         <div class="notice crossing">

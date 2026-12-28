@@ -1010,3 +1010,20 @@ Nv. {0}, vaga {1} ¦ Lv. {0}, slot {1} ¦ Nv. {0}, hueco {1}
 O tempo acabou antes de achar um ajuste. Toque de novo para continuar com os outros. ¦ Time ran out before a fix was found. Tap again to continue with the others. ¦ Se acabó el tiempo antes de encontrar un ajuste. Toca otra vez para seguir con los otros.
 ← Voltar ao banco ¦ ← Back to the bank ¦ ← Volver al banco
 Este jogo guarda o save no mesmo formato do Radical Red, mas pode ter outra numeração de Pokémon, golpes e itens. O app só mostra, e os nomes podem estar errados. Se for mesmo o Radical Red, ponha esse nome no arquivo. ¦ This game stores its save in the same format as Radical Red, but may number Pokémon, moves and items differently. The app only shows it, and names may be wrong. If it really is Radical Red, put that name in the file. ¦ Este juego guarda la partida en el mismo formato que Radical Red, pero puede numerar de otra forma Pokémon, movimientos y objetos. La app solo la muestra, y los nombres pueden estar mal. Si de verdad es Radical Red, pon ese nombre en el archivo.
+Todas as caixas: junta os Pokémon no começo e mistura as caixas. O Histórico desfaz. ¦ All boxes: gathers the Pokémon at the start and mixes the boxes. History can undo it. ¦ Todas las cajas: junta los Pokémon al principio y mezcla las cajas. El Historial lo deshace.
+Marque os Pokémon, até {0}. Ao trocar de caixa pelas setas, os marcados continuam. ¦ Select up to {0} Pokémon. Your selection stays when you change boxes with the arrows. ¦ Marca hasta {0} Pokémon. Al cambiar de caja con las flechas, los marcados siguen.
+As caixas deste jogo estão cheias. ¦ This game's boxes are full. ¦ Las cajas de este juego están llenas.
+Trazer para o jogo ¦ Bring to the game ¦ Traer al juego
+Marcar a caixa ¦ Select the box ¦ Marcar la caja
+Escolher outra vaga ¦ Choose another slot ¦ Elegir otro hueco
+{0} ordenada por {1} ¦ {0} sorted by {1} ¦ {0} ordenada por {1}
+Caixas ordenadas por {0} ¦ Boxes sorted by {0} ¦ Cajas ordenadas por {0}
+Nasceu de ovo em {0} ¦ Hatched from an egg at {0} ¦ Nació de un huevo en {0}
+Nasceu de ovo em {0}, em evento ¦ Hatched from an egg at {0}, from an event ¦ Nació de un huevo en {0}, de evento
+Encontrado no nível {0} em {1} ¦ Met at level {0} at {1} ¦ Encontrado al nivel {0} en {1}
+Encontrado no nível {0} em {1}, em evento ¦ Met at level {0} at {1}, from an event ¦ Encontrado al nivel {0} en {1}, de evento
+Nasceu de ovo em lugar desconhecido ¦ Hatched from an egg at an unknown place ¦ Nació de un huevo en un lugar desconocido
+Encontrado no nível {0} em lugar desconhecido ¦ Met at level {0} at an unknown place ¦ Encontrado al nivel {0} en un lugar desconocido
+Jogo: {0} ¦ Game: {0} ¦ Juego: {0}
+Data: {0} ¦ Date: {0} ¦ Fecha: {0}
+Estes gravam na hora, sem passar pelo botão Gravar. O que você mudou acima e não gravou se perde. ¦ These save right away, without the Save button. Anything you changed above and did not save is lost. ¦ Estos guardan al momento, sin pasar por el botón Guardar. Lo que cambiaste arriba y no guardaste se pierde.

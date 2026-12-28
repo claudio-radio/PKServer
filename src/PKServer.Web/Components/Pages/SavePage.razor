@@ -81,10 +81,44 @@
                     @Turn(Mover.GameOf(_entry), view.Boxes, _now.Number, n => At(n, _shelf.Number))
                     <MonGrid Mons="_now.Mons" Slots="BoxView.Slots" Place="jogo" Action="Links(_now.Number - 1)" Empty="@(slot => NewAt(new Place(_now.Number - 1, slot - 1)))"
                              Origin="@Id" Hash="@_hash" Screen="@Screen" ItemOf="mon => new Place(_now.Number - 1, mon.Slot - 1).ToString()" At="slot => new Place(_now.Number - 1, slot - 1).ToString()" />
-                    @if (_now.Mons.Count > 0) { <p class="under"><a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
+                    @if (_now.Mons.Count > 0) { <p class="under"><a href="/save/@Id?varios=true">Marcar vários</a> <a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
+                    @if (_filled.Count > 0)
+                    {
+                        <details class="more"><summary>Ordenar</summary>
+                            <form method="post" action="/save/@Id/arrumar">
+                                <AntiforgeryToken />
+                                <input type="hidden" name="h" value="@_hash" /><input type="hidden" name="tela" value="@Screen" />
+                                <label class="field"><span>Ordenar por</span><select name="ordem">
+                                    @foreach (var (value, label) in Mover.GameOrders) { <option value="@value">@label</option> }
+                                </select></label>
+                                <div class="pair"><button class="action quiet" name="caixa" value="@(_now.Number - 1)">Só esta caixa</button><button class="action quiet">Todas as caixas</button></div>
+                                <p class="muted">Todas as caixas: junta os Pokémon no começo e mistura as caixas. O Histórico desfaz.</p>
+                            </form>
+                        </details>
+                    }
                 </section>
                 <div class="between" aria-hidden="true"><svg viewBox="0 0 52 24"><path d="M14 21V4M7 11l7-7 7 7M38 3v17M31 13l7 7 7-7" /></svg></div>
                 <section class="box w@((_shelf.Number - 1) % 6)">
+                    @if (Pegar)
+                    {
+                        <form method="get" action="/mover">
+                            <input type="hidden" name="de" value="@Mover.BankId" /><input type="hidden" name="para" value="@Id" /><input type="hidden" name="tela" value="@Screen" /><input type="hidden" name="pegar" value="true" />
+                            @if (_landing is { } landing) { <input type="hidden" name="em" value="@landing" /> }
+                            @foreach (var id in _elsewhere) { <input type="hidden" name="v" value="@id" /> }
+                            <div class="boxhead">
+                                <button formaction="/save/@Id#caixas" name="banco" value="@(_shelf.Number == 1 ? _bank.Count : _shelf.Number - 1)" aria-label="Caixa anterior">‹</button>
+                                <span><small>Banco</small><strong>@_shelf.Name <small>@_shelf.Mons.Count/@BoxView.Slots</small></strong></span>
+                                <button formaction="/save/@Id#caixas" name="banco" value="@(_shelf.Number == _bank.Count ? 1 : _shelf.Number + 1)" aria-label="Próxima caixa">›</button>
+                            </div>
+                            <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco" Pick="mon => IdOf(mon)" Picked="mon => Toda == _shelf.Number || V.Contains(IdOf(mon))" Badge="mon => GameTag.Of(StoredAt(mon).From)" Starred="mon => StoredAt(mon).Favorite" Nicknames="true" />
+                            <p>Marque os Pokémon, até @Mover.MaxItems. Ao trocar de caixa pelas setas, os marcados continuam. <a href="@At(_now.Number, _shelf.Number)">Cancelar</a></p>
+                            @if (_elsewhere.Count > 0) { <p>Marcados em outras caixas: @_elsewhere.Count</p> }
+                            @if (_landing is null) { <p class="notice">As caixas deste jogo estão cheias.</p> }
+                            <div class="bar pair"><button class="action">Trazer para o jogo</button>@if (_shelf.Mons.Count > 0) { <button class="action quiet" formaction="/save/@Id#caixas" name="toda" value="@_shelf.Number">Marcar a caixa</button> }</div>
+                        </form>
+                    }
+                    else
+                    {
                     @Turn("Banco", _bank, _shelf.Number, n => At(_now.Number, n))
                     <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco" Badge="mon => GameTag.Of(StoredAt(mon).From)" Starred="mon => StoredAt(mon).Favorite" Nicknames="true"
                              Origin="@Mover.BankId" Screen="@Screen" ItemOf="IdOf" At="slot => new Place(_shelf.Number - 1, slot - 1).ToString()">
@@ -97,6 +131,8 @@
                             </div>
                         </Action>
                     </MonGrid>
+                    @if (_shelf.Mons.Count > 0) { <p class="under"><a href="/save/@Id?caixa=@_now.Number&banco=@_shelf.Number&pegar=true#caixas">Marcar vários</a></p> }
+                    }
                 </section>
             </div>
             <form id="guardar" method="post" action="/mover">
@@ -167,7 +203,15 @@ else
     [SupplyParameterFromQuery] private int? Caixa { get; set; }
     [SupplyParameterFromQuery] private int? Banco { get; set; }
 
+    /// <summary>Marcar vários do banco para trazer. As caixas abertas vêm em <see cref="Tela"/>, e <see cref="Toda"/> marca a caixa inteira.</summary>
+    [SupplyParameterFromQuery] private bool Pegar { get; set; }
+    [SupplyParameterFromQuery] private string[] V { get; set; } = [];
+    [SupplyParameterFromQuery] private string? Tela { get; set; }
+    [SupplyParameterFromQuery] private int? Toda { get; set; }
+
     [SupplyParameterFromQuery] private string? Apagar { get; set; }
+    private List<string> _elsewhere = [];
+    private Place? _landing;
     private MonView? _gone;
 
     private BoxView _now = new(1, "", []), _shelf = new(1, "", []);
@@ -261,8 +305,20 @@ else
             if (_canMove && !Todas && !Varios && Services.GetService<Bank>() is { } bank)
             {
                 (_bank, _stored, _) = bank.Layout();
+                if (Pegar && Tela?.Split('.') is [_, var openGame, var openBank])
+                {
+                    Caixa ??= int.TryParse(openGame, out var g) ? g : null;
+                    Banco ??= Toda ?? (int.TryParse(openBank, out var b) ? b : null);
+                }
                 _now = _view.Boxes.FirstOrDefault(b => b.Number == Caixa) ?? _filled.FirstOrDefault() ?? _view.Boxes[0];
                 _shelf = _bank[Math.Clamp(Banco ?? 1, 1, _bank.Count) - 1];
+                if (Pegar)
+                {
+                    _elsewhere = [.. V.Distinct().Where(id => bank.Find(id) is { } e && e.Box != _shelf.Number - 1)];
+                    // A primeira vaga livre a partir da caixa aberta, e daí para a frente; se não houver, a primeira do jogo.
+                    var free = _view.Boxes.SelectMany(b => Enumerable.Range(1, BoxView.Slots).Where(s => b.Mons.All(m => m.Slot != s)).Select(s => new Place(b.Number - 1, s - 1))).ToList();
+                    _landing = free.Cast<Place?>().FirstOrDefault(p => p!.Value.Box >= _now.Number - 1) ?? free.Cast<Place?>().FirstOrDefault();
+                }
                 if (Place.Parse(Apagar) is { } doomed)
                     _gone = (doomed.Box == Place.Party ? _view.Party : _view.Boxes.ElementAtOrDefault(doomed.Box)?.Mons)?.FirstOrDefault(m => m.Slot == doomed.Slot + 1);
                 _free = bank.FreeFrom(new Place(_shelf.Number - 1, 0), 1) is [var first] ? first : null;
