@@ -5,10 +5,10 @@ permissions:
 jobs:
   achar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { n: [1, 2, 3, 4] }
+      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8] }
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
@@ -17,7 +17,7 @@ jobs:
       - run: |
           dotnet build -c Release tests/PKServer.Checks
           echo "::warning::$(grep -m1 'model name' /proc/cpuinfo) $(dotnet --list-runtimes | grep NETCore | tail -1)"
-          for i in $(seq 1 25); do
-            PILHA=1 dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
-              echo "::error::Vez $i: $(grep -E 'FALHA|DIAG' vez.log | head -n 60 | cut -c1-230 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+          for i in $(seq 1 45); do
+            dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
+              echo "::error::Vez $i: $(grep -E 'FALHA|DIAG|DADOS' vez.log | head -n 40 | cut -c1-9000 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           done

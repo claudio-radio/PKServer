@@ -359,6 +359,21 @@ internal static class WriteSafety
 
     public static string? CheckWriteSafety(ReadOnlyMemory<byte> original, ReadOnlyMemory<byte> candidate, WriteScope? scope)
     {
+        var r = CheckWriteSafety2(original, candidate, scope);
+        if (r != Unchecked) return r;
+        string Say(ReadOnlyMemory<byte> b)
+        {
+            try { var p = Parse(b); if (p is null) return "nulo"; try { return p.Route + " vagas " + p.Images().Count; } catch (Exception e) { return p.Route + " vagas " + e; } }
+            catch (Exception e) { return "erro " + e; }
+        }
+        Console.WriteLine($"DIAG {Environment.Version} de novo: {CheckWriteSafety2(original, candidate, scope) ?? "passa"} | antes {Say(original)} | depois {Say(candidate)}".Replace("\n", "\nDIAG "));
+        using var m = new MemoryStream(); using (var z = new System.IO.Compression.BrotliStream(m, System.IO.Compression.CompressionLevel.SmallestSize)) z.Write(candidate.Span);
+        Console.WriteLine("DADOS " + Convert.ToBase64String(m.ToArray()));
+        return r;
+    }
+
+    private static string? CheckWriteSafety2(ReadOnlyMemory<byte> original, ReadOnlyMemory<byte> candidate, WriteScope? scope)
+    {
         if (scope is { Unrestricted: true })
             return null;
 

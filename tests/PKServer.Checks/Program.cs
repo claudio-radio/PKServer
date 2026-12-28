@@ -12,14 +12,11 @@ if (args is ["--demo", var demo])
     return 0;
 }
 
-var pilha = new List<string>();
-if (Environment.GetEnvironmentVariable("PILHA") == "1") AppDomain.CurrentDomain.FirstChanceException += (_, e) => { var t = e.Exception.GetType().Name + ": " + e.Exception.Message + "\n" + e.Exception.StackTrace + "\n-- " + new System.Diagnostics.StackTrace(1); lock (pilha) { pilha.Add(t); if (pilha.Count > 6) pilha.RemoveAt(0); } };
 var root = Directory.CreateTempSubdirectory("pkserver-").FullName;
 var failures = 0;
 void Check(string what, bool ok)
 {
     Console.WriteLine($"{(ok ? "ok   " : "FALHA")} {what}");
-    if (!ok) lock (pilha) { Console.WriteLine($"DIAG {Environment.Version} {System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture} avx512={System.Runtime.Intrinsics.X86.Avx512F.IsSupported}"); foreach (var t in pilha) Console.WriteLine("DIAG " + t.Replace("\n", "\nDIAG ")); }
     if (!ok) failures++;
 }
 
