@@ -126,6 +126,13 @@ public static class MonEditor
         int[] had = [before.Move1, before.Move2, before.Move3, before.Move4], got = [now.Move1, now.Move2, now.Move3, now.Move4];
         // O jogo fecha os buracos entre os golpes.
         Same("golpes", asked.Select((m, i) => m ?? had[i]).Where(m => m > 0).Order().SequenceEqual(got.Where(m => m > 0).Order()));
+        if (missed.Count > 4)
+        {
+            string J(EntityDetail d) => $"esp {d.Species} nv {d.Level} nat {d.Nature} ivs {string.Join(",", d.IVs)} evs {string.Join(",", d.EVs)} g {d.Move1},{d.Move2} {d.Nickname}";
+            var slot = session.Snapshot.Slots.FirstOrDefault(x => x.Box == place.Box && x.Slot == place.Slot);
+            Console.WriteLine($"DIAG {Environment.Version} {place} antes {J(before)} | agora {J(now)} | de novo {J(session.ReadEntity(place.Box, place.Slot))} | vaga {slot} | pedido {edit}");
+            var copia = session.Serialize(); Console.WriteLine($"DIAG gravado {session.Validate(copia)}");
+        }
         if (missed.Count > 0) throw new RefusedException($"O jogo não guarda essa combinação: {string.Join(", ", missed)}. Nada foi gravado.");
     }
 }

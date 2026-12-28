@@ -12,6 +12,19 @@ if (args is ["--demo", var demo])
     return 0;
 }
 
+if (args is ["--caca", var q2, var n2]) { Caca.Run(q2, int.Parse(n2)); return 0; }
+if (args is ["--vezes", var qual, var quantas])
+{
+    var saida = Console.Out; var ruins = 0;
+    for (var i = 0; i < int.Parse(quantas); i++)
+    {
+        var texto = new StringWriter(); Console.SetOut(texto);
+        void Ver(string what, bool ok) { if (!ok) { ruins++; saida.WriteLine($"{i} FALHA {what}"); foreach (var l in texto.ToString().Split('\n').Where(l => l.StartsWith("DIAG") || l.StartsWith("DADOS"))) saida.WriteLine(l); texto.GetStringBuilder().Clear(); } }
+        if (qual == "c") CuratorChecks.Run(Ver); else EditorChecks.Run(Ver);
+    }
+    saida.WriteLine($"fim {qual}: {ruins} em {quantas}");
+    return 0;
+}
 var root = Directory.CreateTempSubdirectory("pkserver-").FullName;
 var failures = 0;
 void Check(string what, bool ok)

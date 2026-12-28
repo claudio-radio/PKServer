@@ -183,7 +183,7 @@ public sealed partial class Mover
         int[] got = [now.Move1, now.Move2, now.Move3, now.Move4];
         if (now.Species != wish.Species || now.Level != wish.Level || !got.Where(m => m > 0).Order().SequenceEqual(moves.Where(m => m > 0).Order())
             || now.IsShiny != detail.IsShiny || (wish.Ability is { } ability && now.Ability != ability))
-            throw new RefusedException($"O jogo não guardou {traveler.Name} como pedido. Nada foi gravado.");
+            throw new RefusedException($"[quis {wish.Species}/{wish.Level}/{wish.Ability}/{detail.IsShiny}/{string.Join(",", moves)} teve {now.Species}/{now.Level}/{now.Ability}/{now.IsShiny}/{string.Join(",", got)} pid antes {string.Join(",",detail.IVs)}] O jogo não guardou {traveler.Name} como pedido. Nada foi gravado.");
     }
 
     private static bool Imports(ISaveEngineSession session, Place place, Traveler traveler) => traveler.Data.Length > 0 && (session is SaveEngineSession original

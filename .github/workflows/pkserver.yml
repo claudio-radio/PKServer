@@ -5,19 +5,24 @@ permissions:
 jobs:
   achar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
     strategy:
       fail-fast: false
-      matrix: { n: [1, 2, 3, 4, 5, 6, 7, 8] }
+      matrix:
+        n: [1, 2, 3]
+        modo: ["A=1", "DOTNET_TieredPGO=0", "DOTNET_TieredCompilation=0", "DOTNET_EnableAVX512F=0"]
     steps:
       - uses: actions/checkout@v4
         with: { submodules: recursive }
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.403 }
-      - run: |
+      - env: { MODO: "${{ matrix.modo }}" }
+        run: |
           dotnet build -c Release tests/PKServer.Checks
-          echo "::warning::$(grep -m1 'model name' /proc/cpuinfo) $(dotnet --list-runtimes | grep NETCore | tail -1)"
-          for i in $(seq 1 45); do
-            dotnet run --no-build -c Release --project tests/PKServer.Checks > vez.log 2>&1 || {
-              echo "::error::Vez $i: $(grep -E 'FALHA|DIAG|DADOS' vez.log | head -n 40 | cut -c1-9000 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
-          done
+          export "$MODO"
+          D=$PWD/tests/PKServer.Checks/bin/Release/net10.0/PKServer.Checks.dll
+          mkdir r; fim=$(($(date +%s) + 960))
+          um() { i=0; while [ $(date +%s) -lt $fim ]; do i=$((i+1)); dotnet $D --vezes e 1 > r/$1.$i 2>&1; done; echo $i > r/n$1; }
+          for k in 1 2 3 4; do um $k & done; wait
+          echo "::warning::$MODO | $(grep -m1 'model name' /proc/cpuinfo) | rodadas $(cat r/n* | paste -sd+ | bc) | ruins $(grep -l FALHA r/[1-4].* | wc -l)"
+          for f in $(grep -l FALHA r/[1-4].* | head -5); do echo "::error::$(grep -E 'FALHA|DIAG|DADOS' $f | cut -c1-6000 | sed ':a;N;$!ba;s/\n/%0A/g')"; done
