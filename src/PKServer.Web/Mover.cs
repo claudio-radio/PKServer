@@ -69,6 +69,10 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     /// <summary>Platinum Emerald: o app decifrou o formato com um save real, e o jogo ainda não leu muitos saves gravados por ele.</summary>
     public static bool IsNew(SaveEntry entry) => entry.Description?.GameName == "Platinum Emerald";
 
+    /// <summary>O formato do Radical Red é o da base CFRU, que muitas romhacks de FireRed usam (o Amethyst, por exemplo). Cada
+    /// uma numera Pokémon, golpes e itens do seu jeito, então só vale como Radical Red o arquivo que se chama assim.</summary>
+    public static bool IsOtherCfru(SaveEntry entry) => entry.Description?.GameName == "Radical Red" && !entry.FileName.Contains("radical", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Uma romhack que abre pelo formato comum da pokeemerald-expansion, mas cujas tabelas ninguém conferiu com o jogo.</summary>
     public static bool IsUnverified(SaveEntry entry) => entry.Description is { } d && d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)
         && !entry.FileName.Contains("seaglass", StringComparison.OrdinalIgnoreCase);
@@ -81,7 +85,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     public static string GameOf(SaveEntry entry)
     {
         if (entry.Description is not { } d) return entry.FileName;
-        if (!IsPatched(entry) && !d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)) return d.GameName;
+        if (!IsPatched(entry) && !IsOtherCfru(entry) && !d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)) return d.GameName;
         var name = Path.GetFileNameWithoutExtension(entry.FileName);
         name = (name.IndexOfAny(['[', '(']) is > 0 and var cut ? name[..cut] : name).Replace('-', ' ').Trim();
         // Muita ROM se chama só "seaglass v3.0".
@@ -93,6 +97,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     {
         if (entry.Description is null) return "Este arquivo não é um save que o app consiga ler.";
         if (entry.Problem is not null) return "O formato deste save não é reconhecido com certeza. Gravar nele poderia estragá-lo.";
+        if (IsOtherCfru(entry)) return "Este jogo guarda o save no mesmo formato do Radical Red, mas pode ter outra numeração de Pokémon, golpes e itens. O app só mostra, e os nomes podem estar errados. Se for mesmo o Radical Red, ponha esse nome no arquivo.";
         try
         {
             return catalog.Read(entry, session => session.Snapshot.Generation switch { >= 3 and <= 5 => null, 1 or 2 => ClassicOnly, _ => "O app só grava em jogos de GBA e DS." });

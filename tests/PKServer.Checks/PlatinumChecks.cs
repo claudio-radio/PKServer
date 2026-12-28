@@ -120,6 +120,19 @@ internal static class PlatinumChecks
         var entry = lab.Catalog.Find(lab.Id(platinum))!;
         check("Platinum Emerald: reconhecido", entry is { Problem: null, Description.GameName: "Platinum Emerald" } && lab.Mover.WhyReadOnly(entry) is null && Mover.IsNew(entry));
         check("Platinum Emerald: equipe e caixas", lab.In(platinum).SequenceEqual(["e1:Chimchar", "c1.1:Starly", "c1.30:Bidoof", "c18.1:Sceptile"]));
+        // O mesmo formato serve para muitas romhacks de FireRed: só o Radical Red é o Radical Red.
+        const string amethyst = "p/Pokemon Amethyst (v1.4.3) [2026-12-28_17-17-28-094].srm", radical = "p/Radical Red.srm";
+        using (var session = PKForge.Engine.RadicalRed.CfruEngineSession.Blank(PKForge.Engine.RadicalRed.RadicalRedEngineSession.Profile, PKForge.Engine.RadicalRed.CfruEntity.BlankImage(0x0801_2025), null))
+        {
+            var image = session.Serialize().ToArray();
+            // Um dado além do que o FireRed original soma, que é o que denuncia o formato.
+            image[4 * 0x1000 + 0xDA0] = 1;
+            PKForge.Engine.RadicalRed.RadicalRedFormat.WriteChecksum(image, 4 * 0x1000, PKForge.Engine.RadicalRed.RadicalRedFormat.CfruWindows[4]);
+            foreach (var path in new[] { amethyst, radical }) File.WriteAllBytes(Path.Combine(lab.Saves, path), image);
+        }
+        var (other, red) = (lab.Catalog.Find(lab.Id(amethyst))!, lab.Catalog.Find(lab.Id(radical))!);
+        check("CFRU: o Amethyst não passa por Radical Red", lab.Mover.WhyReadOnly(other) is not null && Mover.GameOf(other) == "Pokemon Amethyst" && lab.Mover.WhyReadOnly(red) is null && Mover.GameOf(red) == "Radical Red");
+        foreach (var path in new[] { amethyst, radical }) File.Delete(Path.Combine(lab.Saves, path));
         lab.Move(platinum, ["0.0"], Mover.BankId);
         lab.Move(Mover.BankId, [lab.Bank.All().Single().Id], platinum, "9.9");
         check("Platinum Emerald: pelo banco e de volta", lab.In(platinum).Contains("c10.10:Starly"));
