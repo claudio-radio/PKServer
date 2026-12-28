@@ -146,6 +146,18 @@ internal static class Synthetic
         return save.Write().ToArray();
     }
 
+    public static byte[] RubySapphire()
+    {
+        var raw = Image(frlg: false);
+        // Sem dados da Battle Tower e sem nada depois do que Ruby e Sapphire gravam.
+        raw.AsSpan(0xAC, 4).Clear();
+        raw[0x900] = 0;
+        var save = new SAV3RS(raw);
+        Trainer(save);
+        Party(save, 0, Species.Blaziken, 50);
+        return save.Write().ToArray();
+    }
+
     private static void Trainer(SAV3 save) => (save.OT, save.TID16, save.SID16) = ("TESTE", 12345, 54321);
 
     private static void Party(SAV3 save, int slot, Species species, byte level, string? nickname = null, int item = 0, Move[]? moves = null) =>

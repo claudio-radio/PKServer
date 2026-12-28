@@ -64,6 +64,10 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         return name.Contains('+') || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("EmeraldFlow", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Uma romhack que abre pelo formato comum da pokeemerald-expansion, mas cujas tabelas ninguém conferiu com o jogo.</summary>
+    public static bool IsUnverified(SaveEntry entry) => entry.Description is { } d && d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)
+        && !entry.FileName.Contains("seaglass", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>FireRed &amp; LeafGreen+: segundo o autor, os Pokémon seguem o formato e as regras da geração 3.</summary>
     public static bool IsFrlgPlus(string fileName) => string.Concat(fileName.Where(c => char.IsLetterOrDigit(c) || c == '+')) is var name
         && (name.Contains("FRLG+", StringComparison.OrdinalIgnoreCase) || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("LeafGreen+", StringComparison.OrdinalIgnoreCase));

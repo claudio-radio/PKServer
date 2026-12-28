@@ -12,6 +12,10 @@
     @if (!_canMove || Todas || Varios) { <Done Id="@Feito" /> }
     <h1>@Mover.GameOf(_entry)</h1>
     <p class="muted">@Mover.AboutOf(_entry)@view.Total Pokémon</p>
+    @if (Mover.IsUnverified(_entry))
+    {
+        <p class="notice">Este jogo ainda não foi conferido. Compare alguns Pokémon com o jogo (espécie, golpes, habilidade e item) antes de levar qualquer um daqui para outro.</p>
+    }
     @if (_entry.Problem is { } risk)
     {
         <p class="notice">@risk</p>

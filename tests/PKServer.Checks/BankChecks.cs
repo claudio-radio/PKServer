@@ -143,18 +143,23 @@ internal static class BankChecks
     internal static byte[] Ds(GameVersion version, Species species)
     {
         SaveFile save;
-        if (version == GameVersion.Pt)
+        if (version is GameVersion.D or GameVersion.P or GameVersion.Pt or GameVersion.HG or GameVersion.SS)
         {
             // Os rodapés do bloco geral e do das caixas, nas duas metades: tamanho e data do SDK, como o jogo grava.
             var raw = new byte[0x80000];
+            var (general, start, storage) = version switch
+            {
+                GameVersion.D or GameVersion.P => (0xC100, 0xC100, 0x121E0), GameVersion.Pt => (0xCF2C, 0xCF2C, 0x121E4), _ => (0xF628, 0xF700, 0x12310),
+            };
             foreach (var half in new[] { 0, 0x40000 })
-            foreach (var (end, size) in new[] { (0xCF2C, 0xCF2C), (0xCF2C + 0x121E4, 0x121E4) })
+            foreach (var (end, size) in new[] { (general, general), (start + storage, storage) })
             {
                 var footer = raw.AsSpan(half + end - 0xC);
                 BinaryPrimitives.WriteInt32LittleEndian(footer, size);
                 BinaryPrimitives.WriteUInt32LittleEndian(footer[4..], 0x2006_0623);
             }
-            save = new SAV4Pt(raw) { OT = "TESTE", Language = 2 };
+            save = version switch { GameVersion.D or GameVersion.P => new SAV4DP(raw), GameVersion.Pt => new SAV4Pt(raw), _ => new SAV4HGSS(raw) };
+            (save.OT, save.Language) = ("TESTE", 2);
         }
         else save = BlankSaveFile.Get(version, "TESTE");
         PKM Mon(Species which, byte level)

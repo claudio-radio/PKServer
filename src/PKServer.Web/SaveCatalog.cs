@@ -110,6 +110,15 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
     public static bool HasFakemon(string fileName) =>
         string.Concat(fileName.Where(char.IsLetterOrDigit)).ToLowerInvariant() is var name && Fakemon.Any(name.Contains);
 
+    /// <summary>
+    /// Rogue e Rogue EX: 104 bytes por Pokémon da equipe e outro empacotamento, segundo o código deles. Crown é um autobattler.
+    /// Inclement usa uma versão antiga da pokeemerald-expansion, com numeração de espécies que o motor não conhece.
+    /// </summary>
+    private static readonly string[] OwnFormat = ["emeraldrogue", "rogueex", "pokemoncrown", "pokémoncrown", "inclement"];
+
+    public static bool HasOwnFormat(string fileName) =>
+        string.Concat(fileName.Where(char.IsLetterOrDigit)).ToLowerInvariant() is var name && OwnFormat.Any(name.Contains);
+
     private SaveEntry Describe(FileInfo file)
     {
         var relative = Path.GetRelativePath(_root, file.FullName);
@@ -124,6 +133,8 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
         {
             if (HasFakemon(file.Name))
                 problem = "Jogo com Pokémon inventados (fakemon): bloqueado, porque eles não existem nos outros jogos e apareceriam trocados.";
+            else if (HasOwnFormat(file.Name))
+                problem = "Este jogo guarda os Pokémon em um formato próprio, que o app ainda não lê.";
             else if (file.Length > MaxBytes)
                 problem = "Arquivo grande demais para um save de GBA ou DS. Pode ser um save state.";
             else

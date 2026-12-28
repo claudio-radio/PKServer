@@ -758,3 +758,5 @@ Abrir no banco ¦ Open in the bank ¦ Abrir en el banco
 Caixas com Pokémon ¦ Boxes with Pokémon ¦ Cajas con Pokémon
 Ver todas de uma vez ¦ See all at once ¦ Ver todas a la vez
 {0} segura um item que não existe no jogo original. Tire o item antes de tornar legal. ¦ {0} is holding an item that the original game doesn't have. Remove the item before making it legal. ¦ {0} lleva un objeto que no existe en el juego original. Quita el objeto antes de hacerlo legal.
+Este jogo guarda os Pokémon em um formato próprio, que o app ainda não lê. ¦ This game stores its Pokémon in its own format, which the app can't read yet. ¦ Este juego guarda los Pokémon en un formato propio que la app aún no lee.
+Este jogo ainda não foi conferido. Compare alguns Pokémon com o jogo (espécie, golpes, habilidade e item) antes de levar qualquer um daqui para outro. ¦ This game hasn't been checked yet. Compare a few Pokémon with the game (species, moves, ability and item) before taking any of them to another one. ¦ Este juego aún no se ha comprobado. Compara algunos Pokémon con el juego (especie, movimientos, habilidad y objeto) antes de llevar alguno a otro.

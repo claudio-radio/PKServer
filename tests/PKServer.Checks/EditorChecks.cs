@@ -227,6 +227,36 @@ internal static class EditorChecks
         });
         Works("editor: desfazer tudo volta ao começo", () => { Clean(); return lab.State() == origin; });
 
+        Works("formato próprio: jogo bloqueado", () => new[] { "Emerald Rogue.srm", "Pokemon Emerald Rogue EX [2026].srm", "Pokemon Crown.sav", "Pokemon Inclement Emerald v1.13.srm" }.All(SaveCatalog.HasOwnFormat)
+            && !new[] { "Pokemon - Emerald Version.srm", "Pokemon Unbound.srm", "Soulgold.srm", "Pokémon Journey.srm", "Generation 3 Evolved.srm" }.Any(n => SaveCatalog.HasOwnFormat(n) || SaveCatalog.HasFakemon(n)));
+
+        // Todos os jogos oficiais de GBA e DS: abrir, editar, guardar no banco e trazer de volta igual.
+        GameVersion[] official = [GameVersion.R, GameVersion.S, GameVersion.E, GameVersion.FR, GameVersion.LG, GameVersion.D, GameVersion.P, GameVersion.Pt, GameVersion.HG, GameVersion.SS, GameVersion.B, GameVersion.W, GameVersion.B2, GameVersion.W2];
+        foreach (var version in official)
+            Works($"oficial {version}: do save ao banco e de volta", () =>
+            {
+                var path = $"o/{version}.sav";
+                Add(path, version switch
+                {
+                    GameVersion.E => Synthetic.Emerald(), GameVersion.R or GameVersion.S => Synthetic.RubySapphire(), GameVersion.FR or GameVersion.LG => Synthetic.FireRed(),
+                    _ => BankChecks.Ds(version, Species.Snorlax),
+                });
+                try
+                {
+                    var entry = lab.Catalog.Find(lab.Id(path))!;
+                    if (entry.Description is null || entry.Problem is not null || lab.Mover.WhyReadOnly(entry) is not null) { Console.WriteLine($"DIAG {version}: {entry.Description?.GameName} | {entry.Problem} | {lab.Mover.WhyReadOnly(entry)}"); return false; }
+                    if (version is GameVersion.FR or GameVersion.LG) lab.Mover.Delete(lab.Id(path), lab.Hash(path), ["0.0"]);
+                    if (Read(path, s => s.Generation) == 3) lab.Mover.Create(new(lab.Id(path), lab.Hash(path), new(0, 0), false, "", 143, 60, false, null));
+                    editor.Edit(lab.Id(path), lab.Hash(path), new Place(0, 0), new(Level: 61, Nature: 3, IVs: [1, 2, 3, 4, 5, 6]), true);
+                    var before = Read(path, s => Convert.ToHexString(s.ExportSlot(0, 0).Data.ToArray()));
+                    lab.Mover.Move(lab.Request(path, ["0.0"], Mover.BankId, "20.0"));
+                    var id = lab.Bank.Layout().At[new(20, 0)].Id;
+                    lab.Mover.Move(new(Mover.BankId, "", [id], lab.Id(path), lab.Hash(path), new Place(3, 7)));
+                    return At(path, new(3, 7)) is { Species: 143, Level: 61, Nature: 3 } && Read(path, s => Convert.ToHexString(s.ExportSlot(3, 7).Data.ToArray())) == before;
+                }
+                finally { File.Delete(Path.Combine(lab.Saves, path)); }
+            });
+
         Works("fakemon: jogo bloqueado", () =>
         {
             const string ghost = "h/Pokemon - Ghost Grey (v1.2) [2026-12-28_01-00-00].srm";
