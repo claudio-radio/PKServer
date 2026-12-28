@@ -207,7 +207,9 @@ public sealed partial class Mover
             };
             if (!Creates(session, place, whole))
             {
-                if (!session.ImportSlot(place.Box, place.Slot, Intermediate(session, whole, detail), "PK9"))
+                // Os jogos originais recusam o formato mais novo: neles, ele já é montado no formato do jogo.
+                var (data, format) = IsOriginal(session) ? (Native(session, whole, detail), NativeFormat(session)) : (Intermediate(session, whole, detail), "PK9");
+                if (!session.ImportSlot(place.Box, place.Slot, data, format))
                     throw new RefusedException($"O motor não consegue pôr {traveler.Name} neste jogo.");
                 session.ApplyEdit(place.Box, place.Slot, edit);
             }
@@ -307,6 +309,50 @@ public sealed partial class Mover
         // O PKHeX põe a velocidade antes dos especiais.
         mon.SetIVs([whole.IVs![0], whole.IVs[1], whole.IVs[2], whole.IVs[5], whole.IVs[3], whole.IVs[4]]);
         if (detail.IsShiny) mon.SetShiny();
+        if (whole.Nickname is { } nickname) (mon.IsNicknamed, mon.Nickname) = (true, nickname);
+        else mon.ClearNickname();
+        mon.ResetPartyStats();
+        mon.RefreshChecksum();
+        return Decrypted(mon);
+    }
+
+    /// <summary>
+    /// O Pokémon já adaptado no formato do próprio jogo original. É o caminho de quem evoluiu além da geração dele,
+    /// como um Sylveon que volta a Eevee: os bytes de origem não abrem lá.
+    /// </summary>
+    private static byte[] Native(ISaveEngineSession session, EntityEdit whole, EntityDetail detail)
+    {
+        var trainer = session.GetTrainer();
+        var (tid, sid, species) = ((ushort)trainer.TID, (ushort)trainer.SID, (ushort)whole.Species!.Value);
+        PKM mon = session.Generation switch
+        {
+            3 => new PK3 { Version = GameVersion.E, MetLocation = Locations.LinkTrade3NPC },
+            4 => new PK4 { Version = GameVersion.Pt, MetLocation = Locations.LinkTrade4 },
+            _ => new PK5 { Version = GameVersion.B2, MetLocation = Locations.LinkTrade5 },
+        };
+        (mon.Species, mon.TID16, mon.SID16, mon.OriginalTrainerName, mon.OriginalTrainerGender) = (species, tid, sid, trainer.Name, (byte)trainer.Gender);
+        (mon.Language, mon.Ball, mon.OriginalTrainerFriendship) = ((int)LanguageID.English, 4, 70);
+        if (mon.Generation > 3) mon.MetDate = DateOnly.FromDateTime(DateTime.UtcNow);
+        var ratio = mon.PersonalInfo;
+        var second = whole.Ability is { } ability && ratio.AbilityCount > 1 && ratio.GetIndexOfAbility(ability) == 1;
+        // No GBA e no DS, gênero, habilidade, natureza e shiny saem todos do mesmo número.
+        bool Fits(uint pid) => (int)(pid % 25) == detail.Nature && (pid & 1) == (second ? 1u : 0u) && (ratio.IsDualGender is false || detail.Gender is not (0 or 1) || EntityGender.GetFromPIDAndRatio(pid, ratio.Gender) == detail.Gender);
+        uint pid;
+        do
+        {
+            var low = (uint)Random.Shared.Next(0x10000);
+            var high = detail.IsShiny ? low ^ tid ^ sid ^ (uint)Random.Shared.Next(8) : (uint)Random.Shared.Next(0x10000);
+            pid = (high << 16) | low;
+        }
+        while (!Fits(pid) || ((pid >> 16 ^ pid & 0xFFFF ^ tid ^ sid) < 8) != detail.IsShiny);
+        mon.PID = pid;
+        if (mon is PK5 five) five.Nature = (Nature)detail.Nature;
+        mon.Gender = mon.GetSaneGender();
+        mon.CurrentLevel = mon.MetLevel = (byte)whole.Level!.Value;
+        mon.RefreshAbility(second ? 1 : 0);
+        mon.SetMoves([(ushort)whole.Move1!.Value, (ushort)whole.Move2!.Value, (ushort)whole.Move3!.Value, (ushort)whole.Move4!.Value]);
+        // O PKHeX põe a velocidade antes dos especiais.
+        mon.SetIVs([whole.IVs![0], whole.IVs[1], whole.IVs[2], whole.IVs[5], whole.IVs[3], whole.IVs[4]]);
         if (whole.Nickname is { } nickname) (mon.IsNicknamed, mon.Nickname) = (true, nickname);
         else mon.ClearNickname();
         mon.ResetPartyStats();

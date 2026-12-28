@@ -81,6 +81,50 @@ internal static class BankChecks
             lab.Mover.Move(lab.Request(Red, ["0.0"], Platinum, "2.0") with { AcceptChanges = true, Copy = true });
             check("GBA → DS convertido", lab.In(Platinum).Contains("c3.1:Bulbasaur"));
 
+            // Começar um jogo com o banco inteiro, bem maior que o limite de uma escolha à mão.
+            {
+                var (saved, stored) = (lab.State(), lab.Bank.All().Select(e => e.Id).ToHashSet());
+                foreach (var from in new[] { Red, Glass, Soul })
+                {
+                    string[] all = [.. lab.Catalog.Read(lab.Catalog.Find(lab.Id(from))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null }).Select(x => $"{x.Box}.{x.Slot}").Take(30).ToArray())];
+                    for (var round = 0; round < 4; round++) lab.Mover.Move(lab.Request(from, all, Mover.BankId, null) with { Copy = true });
+                }
+                var full = lab.State();
+                var count = lab.Bank.All().Count;
+                foreach (var to in new[] { Platinum, Emerald, Black2, Glass })
+                    foreach (var mode in Enum.GetValues<StartMode>())
+                    {
+                        var already = lab.In(to);
+                        var ask = new StartRequest(lab.Id(to), lab.Hash(to), mode, []);
+                        var clock = System.Diagnostics.Stopwatch.StartNew();
+                        var report = lab.Mover.RehearseStart(ask);
+                        check($"banco inteiro: a prévia não grava ({to[2..^4]}, {mode})", lab.State() == full);
+                        var operation = lab.Mover.StartWithBank(ask);
+                        var now = lab.In(to);
+                        check($"banco inteiro → {to[2..^4]} ({mode})", report.Guests.Count > 0 && report.Guests.Count + report.Left.Count + report.NoRoom == count
+                            && already.All(now.Contains) && now.Count() == already.Count() + report.Guests.Count && lab.Bank.All().Count == count);
+                        Console.WriteLine($"      {to[2..^4]} {mode}: {report.Guests.Count} entram, {report.Left.Count} não, {report.NoRoom} sem vaga, {report.Free} livres, {clock.ElapsedMilliseconds} ms; {string.Join(" | ", report.Left.Distinct().Take(4))}");
+                        // Quem evoluiu além da geração do destino volta à forma que ele tem.
+                        check($"banco inteiro: Sylveon volta a Eevee ({to[2..^4]}, {mode})", to == Glass || (report.Guests.Any(g => g.Mon.Species == "Sylveon" && g.Becomes == "Eevee") && report.Left.All(l => l.Why.Contains("não existe"))));
+                        if (mode == StartMode.Five) check($"banco inteiro: todos no nível 5 ({to[2..^4]})", report.Guests.All(g => g.Level == 5));
+                        if (to != Glass)
+                        {
+                            var eevee = lab.Catalog.Read(lab.Catalog.Find(lab.Id(to))!, s => s.Snapshot.Slots.Where(x => x.Species is not null).Select(x => s.ReadEntity(x.Box, x.Slot)).Where(d => d.SpeciesName == "Eevee").ToList());
+                            var sylveon = lab.Bank.All().Select(e => lab.Mover.Alone(e, s => s.ReadEntity(0, 0))).First(d => d.SpeciesName == "Sylveon");
+                            check($"banco inteiro: natureza, IVs, shiny e gênero ficam ({to[2..^4]}, {mode})", eevee.Count > 0 && eevee.Any(d => d.Nature == sylveon.Nature && d.IVs.SequenceEqual(sylveon.IVs) && d.IsShiny == sylveon.IsShiny && d.Gender == sylveon.Gender));
+                        }
+                        lab.Ledger.Undo(operation.Id, false);
+                        check($"banco inteiro: desfeito ({to[2..^4]}, {mode})", lab.State() == full);
+                    }
+                var part = lab.Mover.RehearseStart(new(lab.Id(Platinum), lab.Hash(Platinum), StartMode.Five, [0]));
+                check("banco inteiro: só as caixas marcadas", part.Guests.Count + part.Left.Count == lab.Bank.All().Count(e => e.Box == 0));
+                var single = lab.Mover.RehearseStart(new(lab.Id(Glass), lab.Hash(Glass), StartMode.Five, [], OnePerLine: true));
+                check("banco inteiro: um de cada linha", single.Repeated > 0 && single.Guests.Select(g => g.Becomes).Distinct().Count() == single.Guests.Count && single.Guests.Count + single.Left.Count + single.NoRoom + single.Repeated == count);
+                check("banco inteiro: save mudado é recusado", Refuses(() => lab.Mover.StartWithBank(new(lab.Id(Platinum), "x", StartMode.Five, []))) && lab.State() == full);
+                foreach (var added in lab.Bank.All().Where(e => !stored.Contains(e.Id)).Select(e => e.Id).Chunk(100)) lab.Mover.Delete(Mover.BankId, "", added);
+                check("banco inteiro: volta ao começo", lab.State() == saved);
+            }
+
             // O caso de uso: um Pokémon de uma romhack recomeça em outra.
             Operation Adapt(string from, string item, string to, string at, AdaptWish? wish = null, int? level = null) =>
                 lab.Mover.Adapt(new(from == Mover.BankId ? from : lab.Id(from), from == Mover.BankId ? "" : lab.Hash(from), [item], lab.Id(to), lab.Hash(to), Place.Parse(at)!.Value, wish, level));

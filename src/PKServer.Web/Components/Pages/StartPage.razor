@@ -1,0 +1,128 @@
+@page "/comecar"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+
+<PageTitle>Começar com o banco · PKServer</PageTitle>
+<p><a href="@(Para is null ? "/banco" : $"/save/{Para}")">← Voltar</a></p>
+<h1>Começar com o banco</h1>
+@if (_problem is not null)
+{
+    <p class="notice">@_problem</p>
+    return;
+}
+@if (Para is null)
+{
+    <p>Copia o banco inteiro para as caixas de um jogo. O banco não muda.</p>
+    <h2>Para qual jogo?</h2>
+    <ul class="saves">
+        @foreach (var save in _targets)
+        {
+            <li><a href="/comecar?para=@save.Id"><strong>@Mover.LabelOf(save)</strong><Details Save="save" /></a></li>
+        }
+    </ul>
+    return;
+}
+<p>Para: @_to. O banco não muda; entram cópias nas vagas livres das caixas.</p>
+<form method="get" action="/comecar" class="panel">
+    <input type="hidden" name="para" value="@Para" /><input type="hidden" name="ver" value="true" />
+    <label class="field"><span>Como eles chegam</span>
+        <select name="modo">
+            <option value="Five" selected="@(_mode == StartMode.Five)">Nível 5</option>
+            <option value="One" selected="@(_mode == StartMode.One)">Nível 1</option>
+            <option value="Egg" selected="@(_mode == StartMode.Egg)">Nascidos de ovo</option>
+            <option value="Same" selected="@(_mode == StartMode.Same)">Como estão</option>
+        </select>
+    </label>
+    <p class="muted">Natureza, IVs, shiny e item ficam. Nos níveis 5 e 1 e nos ovos, eles voltam à primeira forma, com os golpes do nível e sem EVs.</p>
+    <p class="muted">Nascidos de ovo ficam com o seu treinador e obedecem sempre. Os outros contam como recebidos por troca.</p>
+    <label class="check"><input type="checkbox" name="um" value="true" checked="@Um" /> Só um de cada linha evolutiva</label>
+    <p class="muted">Se você tem Bulbasaur e Venusaur, vai um só: o favorito, senão o shiny, senão o de maior nível.</p>
+    <details class="more" open="@(C.Length > 0)"><summary>Escolher caixas do banco</summary>
+        <p class="muted">Sem marcar nenhuma, vai o banco inteiro.</p>
+        @foreach (var box in _boxes)
+        {
+            <label class="check"><input type="checkbox" name="c" value="@(box.Number - 1)" checked="@C.Contains(box.Number - 1)" /> @box.Name <small>@box.Mons.Count</small></label>
+        }
+    </details>
+    <button class="action @(_report is null ? null : "quiet")">Ver como fica</button>
+</form>
+@if (_report is { } report)
+{
+    <h2>Prévia</h2>
+    <dl class="summary">
+        <dt>Entram</dt><dd>@report.Guests.Count</dd>
+        <dt>Não entram</dt><dd>@(report.Left.Count + report.NoRoom)</dd>
+        @if (report.Repeated > 0) { <dt>Repetidos que ficam</dt><dd>@report.Repeated</dd> }
+        <dt>Vagas livres depois</dt><dd>@report.Free</dd>
+    </dl>
+    @if (report.NoRoom > 0)
+    {
+        <p class="notice">Faltou vaga para @report.NoRoom. Escolha menos caixas do banco para decidir quem vai.</p>
+    }
+    @if (report.Free < BoxView.Slots && report.Guests.Count > 0)
+    {
+        <p class="notice">Sobram poucas vagas para o que você capturar neste jogo. Escolha menos caixas, ou libere espaço depois.</p>
+    }
+    @if (report.Left.Count > 0)
+    {
+        <details class="more"><summary>Quem não entra: @report.Left.Count</summary>
+            <ul class="plain">@foreach (var (name, why) in report.Left) { <li><strong>@name</strong> <small class="warn">@why</small></li> }</ul>
+        </details>
+    }
+    @if (report.Guests.Count > 0)
+    {
+        <details class="more"><summary>Quem entra: @report.Guests.Count</summary>
+            <ul class="plain">
+                @foreach (var guest in report.Guests)
+                {
+                    <li>@if (guest.Mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@guest.Mon.Species → @guest.Becomes, nível @guest.Level</strong>@if (_mode == StartMode.Egg && !guest.Hatched) { <small> sem ovo</small> }</li>
+                }
+            </ul>
+        </details>
+        <form method="post" action="/comecar" class="panel">
+            <AntiforgeryToken />
+            <input type="hidden" name="para" value="@Para" /><input type="hidden" name="hp" value="@_hash" /><input type="hidden" name="modo" value="@_mode" /><input type="hidden" name="um" value="@(Um ? "true" : "")" />
+            @foreach (var box in C) { <input type="hidden" name="c" value="@box" /> }
+            <p>Quem já está no jogo não muda. O app guarda um backup, e o Histórico desfaz tudo de uma vez.</p>
+            <button class="action">Copiar @report.Guests.Count para o jogo</button>
+        </form>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? Para { get; set; }
+    [SupplyParameterFromQuery] private string? Modo { get; set; }
+    [SupplyParameterFromQuery] private bool Ver { get; set; }
+    [SupplyParameterFromQuery] private bool Um { get; set; }
+    /// <summary>Caixas do banco, a partir de 0.</summary>
+    [SupplyParameterFromQuery] private int[] C { get; set; } = [];
+
+    private string? _problem, _hash;
+    private string _to = "";
+    private StartMode _mode;
+    private StartReport? _report;
+    private IReadOnlyList<BoxView> _boxes = [];
+    private IReadOnlyList<SaveEntry> _targets = [];
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            if (Services.GetService<Mover>() is not { } mover || Services.GetService<Bank>() is not { } bank) throw new RefusedException("A gravação está desligada neste app.");
+            _boxes = [.. bank.Layout().Boxes.Where(b => b.Mons.Count > 0)];
+            if (_boxes.Count == 0) throw new RefusedException("O banco está vazio. Use Juntar tudo dos meus jogos, no Banco, e volte aqui.");
+            if (Para is null)
+            {
+                _targets = [.. Catalog.List().Groups.Select(g => g.Latest).Where(s => mover.WhyReadOnly(s) is null)];
+                return;
+            }
+            if (Catalog.Find(Para) is not { Description: not null } target) throw new RefusedException("O save de destino não foi encontrado.");
+            if (mover.WhyReadOnly(target) is { } why) throw new RefusedException(why);
+            (_to, _hash) = (Mover.LabelOf(target), Ledger.HashOf(Catalog.Bytes(target))!);
+            _mode = Enum.TryParse<StartMode>(Modo, out var mode) && Enum.IsDefined(mode) ? mode : StartMode.Five;
+            if (Ver) _report = mover.RehearseStart(new(Para, _hash, _mode, C, Um));
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
+    }
+}

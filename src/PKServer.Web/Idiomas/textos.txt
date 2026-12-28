@@ -883,3 +883,41 @@ No jogo, o barco sai do porto de Vermilion. ¦ In the game, the boat leaves from
 Mystery Gift, com os itens que abrem lugares ¦ Mystery Gift, with the items that unlock places ¦ Mystery Gift, con los objetos que abren lugares
 No FireRed & LeafGreen+, as ilhas de evento se abrem jogando. O app não põe os itens porque mexer na mochila dele por fora corrompe o save. ¦ In FireRed & LeafGreen+, the event islands open through gameplay. The app does not add the items because editing its bag from outside corrupts the save. ¦ En FireRed & LeafGreen+, las islas de evento se abren jugando. La app no pone los objetos porque editar su mochila desde fuera corrompe el save.
 Pokémon de evento ¦ Event Pokémon ¦ Pokémon de evento
+Começar com o banco ¦ Start with the bank ¦ Empezar con el banco
+Começar com o banco · PKServer ¦ Start with the bank · PKServer ¦ Empezar con el banco · PKServer
+Começar jogo com o banco ¦ Start a game with the bank ¦ Empezar un juego con el banco
+Trazer o banco inteiro ¦ Bring the whole bank ¦ Traer el banco entero
+Copia o banco inteiro para as caixas de um jogo. O banco não muda. ¦ Copies the whole bank into a game's boxes. The bank does not change. ¦ Copia el banco entero a las cajas de un juego. El banco no cambia.
+Para qual jogo? ¦ To which game? ¦ ¿A qué juego?
+Para: {0}. O banco não muda; entram cópias nas vagas livres das caixas. ¦ To: {0}. The bank does not change; copies go into the free box slots. ¦ Para: {0}. El banco no cambia; entran copias en los huecos libres de las cajas.
+Como eles chegam ¦ How they arrive ¦ Cómo llegan
+Nascidos de ovo ficam com o seu treinador e obedecem sempre. Os outros contam como recebidos por troca. ¦ Hatched ones belong to your trainer and always obey. The others count as traded. ¦ Los nacidos de huevo son de tu entrenador y siempre obedecen. Los otros cuentan como intercambiados.
+Escolher caixas do banco ¦ Choose bank boxes ¦ Elegir cajas del banco
+Sem marcar nenhuma, vai o banco inteiro. ¦ If none is checked, the whole bank goes. ¦ Sin marcar ninguna, va el banco entero.
+Ver como fica ¦ Preview ¦ Ver cómo queda
+Entram ¦ Going in ¦ Entran
+Não entram ¦ Staying out ¦ No entran
+Vagas livres depois ¦ Free slots afterwards ¦ Huecos libres después
+Faltou vaga para {0}. Escolha menos caixas do banco para decidir quem vai. ¦ No room for {0}. Choose fewer bank boxes to decide who goes. ¦ Faltó hueco para {0}. Elige menos cajas del banco para decidir quién va.
+Sobram poucas vagas para o que você capturar neste jogo. Escolha menos caixas, ou libere espaço depois. ¦ Few slots are left for what you catch in this game. Choose fewer boxes, or free up space later. ¦ Quedan pocos huecos para lo que captures en este juego. Elige menos cajas o libera espacio después.
+Quem não entra: {0} ¦ Staying out: {0} ¦ Quién no entra: {0}
+Quem entra: {0} ¦ Going in: {0} ¦ Quién entra: {0}
+sem ovo ¦ no egg ¦ sin huevo
+Quem já está no jogo não muda. O app guarda um backup, e o Histórico desfaz tudo de uma vez. ¦ Those already in the game do not change. The app keeps a backup, and History undoes it all at once. ¦ Los que ya están en el juego no cambian. La app guarda una copia de seguridad, y el Historial lo deshace todo de una vez.
+Copiar {0} para o jogo ¦ Copy {0} to the game ¦ Copiar {0} al juego
+Cópia de {0} Pokémon do banco → {1} ¦ Copy of {0} Pokémon from the bank → {1} ¦ Copia de {0} Pokémon del banco → {1}
+Nenhum Pokémon do banco pode entrar neste jogo. ¦ No Pokémon from the bank can enter this game. ¦ Ningún Pokémon del banco puede entrar en este juego.
+Escolha um jogo. ¦ Choose a game. ¦ Elige un juego.
+Escolha como eles chegam. ¦ Choose how they arrive. ¦ Elige cómo llegan.
+Não há Pokémon nas caixas escolhidas do banco. ¦ There are no Pokémon in the chosen bank boxes. ¦ No hay Pokémon en las cajas elegidas del banco.
+O jogo não aceitou este Pokémon. ¦ The game did not accept this Pokémon. ¦ El juego no aceptó este Pokémon.
+O banco está vazio. Use Juntar tudo dos meus jogos, no Banco, e volte aqui. ¦ The bank is empty. Use Gather everything from my games, in the Bank, and come back. ¦ El banco está vacío. Usa Reunir todo de mis juegos, en el Banco, y vuelve aquí.
+Nível 5 ¦ Level 5 ¦ Nivel 5
+Nível 1 ¦ Level 1 ¦ Nivel 1
+Nascidos de ovo ¦ Hatched from eggs ¦ Nacidos de huevo
+Como estão ¦ As they are ¦ Como están
+Natureza, IVs, shiny e item ficam. Nos níveis 5 e 1 e nos ovos, eles voltam à primeira forma, com os golpes do nível e sem EVs. ¦ Nature, IVs, shiny and item stay. At levels 5 and 1 and from eggs, they return to the first form, with that level's moves and no EVs. ¦ Naturaleza, IVs, shiny y objeto se quedan. En los niveles 5 y 1 y en los huevos, vuelven a la primera forma, con los movimientos del nivel y sin EVs.
+Só um de cada linha evolutiva ¦ Only one per evolution line ¦ Solo uno de cada línea evolutiva
+Se você tem Bulbasaur e Venusaur, vai um só: o favorito, senão o shiny, senão o de maior nível. ¦ If you have Bulbasaur and Venusaur, only one goes: the favorite, else the shiny, else the highest level. ¦ Si tienes Bulbasaur y Venusaur, va uno solo: el favorito, si no el shiny, si no el de mayor nivel.
+Repetidos que ficam ¦ Repeats staying behind ¦ Repetidos que se quedan
+Prévia ¦ Preview ¦ Vista previa

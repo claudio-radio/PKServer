@@ -140,6 +140,12 @@ if (mode.On)
             return mover.Adapt(new(from, Field("h"), [.. form["v"].OfType<string>()], to, Field("hp"), place, wish, Number(Field("nivel")), Field("inicio") == "1", Field("forma") == "1", Field("ovo") == "1", Field("evs") == "true"));
         }, done => $"{Page(to)}?feito={done.Id}", Page(from));
     });
+    app.MapPost("/comecar", IResult (IFormCollection form, Mover mover) =>
+    {
+        var to = form["para"].ToString();
+        return Attempt(() => mover.StartWithBank(new(to, form["hp"].ToString(), Enum.TryParse<StartMode>(form["modo"], out var mode) && Enum.IsDefined(mode) ? mode : throw new RefusedException("Escolha como eles chegam."),
+            [.. form["c"].Select(c => Number(c) ?? -1)], form["um"] == "true")), done => $"{Page(to)}?feito={done.Id}#caixas", $"/comecar?para={Uri.EscapeDataString(to)}");
+    });
     app.MapPost("/banco/caixa", IResult (IFormCollection form, Mover mover) =>
         Attempt(() => mover.RenameBankBox(Number(form["caixa"]) ?? -1, form["nome"].ToString()), done => BankPage(Number(form["caixa"]), done), "/banco"));
     app.MapPost("/banco/nomes", IResult (IFormCollection form, Mover mover) =>
