@@ -64,13 +64,17 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         return name.Contains('+') || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("EmeraldFlow", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>FireRed &amp; LeafGreen+: segundo o autor, os Pokémon seguem o formato e as regras da geração 3.</summary>
+    public static bool IsFrlgPlus(string fileName) => string.Concat(fileName.Where(c => char.IsLetterOrDigit(c) || c == '+')) is var name
+        && (name.Contains("FRLG+", StringComparison.OrdinalIgnoreCase) || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("LeafGreen+", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>O nome do jogo. Várias romhacks usam o mesmo motor e o save não diz qual é: aí vale o nome do arquivo.</summary>
     public static string GameOf(SaveEntry entry)
     {
         if (entry.Description is not { } d) return entry.FileName;
         if (!IsPatched(entry) && !d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)) return d.GameName;
         var name = Path.GetFileNameWithoutExtension(entry.FileName);
-        return name.IndexOfAny(['[', '(']) is > 0 and var cut ? name[..cut].Trim() : name;
+        return name.IndexOfAny(['[', '(']) is > 0 and var cut ? name[..cut].Replace('-', ' ').Trim() : name.Replace('-', ' ');
     }
 
     /// <summary>Por que este save não aceita mudanças; null se aceita.</summary>

@@ -8,3 +8,8 @@ src/PKForge.Chrome
 tests/PKForge.*
 # O global.json fixa uma versão do SDK que a imagem pode não ter.
 global.json
+# O .env muda a cada instalação e faria a imagem ser refeita sem motivo.
+deploy
+.github
+**/*.md
+!src/PKForge.App/Resources/Showdown/ATTRIBUTION.md

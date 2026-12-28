@@ -123,9 +123,26 @@ main nav [aria-current] small { color: inherit; }
 .bar { position: sticky; z-index: 2; bottom: calc(var(--tabs) + env(safe-area-inset-bottom)); margin: 1rem -.6rem 0; padding: .7rem .6rem; border-radius: 1rem; background: var(--raised); }
 @media (min-width: 900px) { .bar { bottom: .6rem; } }
 
-.saves li { margin-bottom: .8rem; }
+.saves li { margin-bottom: .9rem; }
 .saves a, .saves li > div { display: grid; gap: .1rem; padding: 1rem 1.1rem; border-radius: 1.1rem; background: var(--panel); color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-@media (min-width: 760px) { ul.saves { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: .9rem; } .saves li { margin: 0; } }
+/* Um jogo por linha, com a mesma altura: a equipe tem seis lugares mesmo quando faltam Pokémon. */
+.home > li { border-radius: 1.1rem; background: var(--panel); }
+.home .game { gap: .1rem .8rem; grid-template-columns: minmax(0, 1fr) auto; background: none; }
+.home .game > :where(strong, .team, .warn) { grid-column: 1 / -1; }
+.home .about, .home .when { align-self: baseline; }
+.home .file { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home .team { display: grid; grid-template-columns: repeat(6, minmax(0, 3.6rem)); }
+.home .team img { width: 100%; }
+.home .older { padding: 0 1.1rem .5rem; }
+.home .older summary { padding: .5rem 0; border-top: 1px solid var(--line); }
+.home .older a { background: var(--night); }
+@media (min-width: 760px) {
+  .home .game { grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.2rem; }
+  .home .game > * { grid-column: 1; }
+  .home .game > strong, .home .game > .file { grid-column: 1; }
+  .home .game > .warn { grid-column: 1 / -1; }
+  .home .game > .team { grid-column: 2; grid-row: 1 / span 4; align-content: center; margin: 0; grid-template-columns: repeat(6, 3.6rem); }
+}
 .saves strong { font-size: 1.15rem; line-height: 1.3; }
 .saves a:active { background: var(--raised); }
 .team { display: flex; gap: .1rem; min-height: 3rem; margin: .3rem -.3rem; }

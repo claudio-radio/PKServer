@@ -16,9 +16,16 @@ public sealed record CatalogResult(IReadOnlyList<SaveEntry> Saves, int StatesIgn
     /// <summary>Mesma pasta, jogo e treinador contam como a mesma partida. A ordem da lista é mantida.</summary>
     public IReadOnlyList<SaveGroup> Groups =>
     [
-        .. Saves.GroupBy(s => s.Description is { } d ? (object)(s.Folder, Family(d.GameName), d.TrainerName, d.TrainerId) : s.Id)
+        .. Saves.GroupBy(s => s.Description is { } d ? (object)(Rom(s.Folder), Family(d.GameName), d.TrainerName, d.TrainerId) : s.Id)
             .Select(g => new SaveGroup(g.First(), [.. g.Skip(1)])),
     ];
+
+    // O RomM guarda em usuario/saves/plataforma/rom, às vezes com mais uma pasta para o emulador.
+    private static string Rom(string folder)
+    {
+        var parts = folder.Split('/', '\\');
+        return Array.IndexOf(parts, "saves") is >= 0 and var at ? string.Join('/', parts.Take(at + 3)) : folder;
+    }
 
     // O save não diz qual dos dois jogos da dupla é: o nome vem de um palpite que muda conforme os Pokémon.
     private static string Family(string game) => game.Contains("FireRed /") || game is "FireRed" or "LeafGreen" ? "FRLG"
@@ -119,7 +126,8 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
                     description = engine.TryDescribe(bytes);
                     if (description is null)
                         problem = "Não é um save de jogo reconhecido. Pode ser um save state ou um arquivo danificado.";
-                    else if (engine.AssessLayoutRisk(bytes) is { } risk)
+                    // No FRLG+, só a mochila mudou: os Pokémon são os do jogo original, e as ferramentas da mochila já ficam travadas.
+                    else if (engine.AssessLayoutRisk(bytes) is { } risk && !(Mover.IsFrlgPlus(file.Name) && risk is { Kind: LayoutRiskKind.SuspectedHack } && risk.Reason.Contains("bag")))
                         problem = risk.Kind == LayoutRiskKind.SuspectedHack
                             ? "Parece uma romhack que o PKForge não conhece: os dados podem aparecer errados."
                             : "O formato não confere com o do jogo original: os dados podem aparecer errados.";

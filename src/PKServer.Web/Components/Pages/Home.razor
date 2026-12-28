@@ -13,20 +13,19 @@
 {
     <p class="notice">Nenhum save de jogo encontrado. Dentro do jogo, salve pelo menu do próprio jogo e recarregue esta página.</p>
 }
-<ul class="saves">
+<ul class="saves home">
     @foreach (var group in _result.Groups.Where(g => g.Latest.Description is not null))
     {
         var save = group.Latest;
         <li>
-                <a href="/save/@save.Id">
-                    <strong>@Mover.GameOf(save)</strong>
-                    @if (Mover.AboutOf(save) is { Length: > 0 } about) { <span>@about[..^3]</span> }
-                    @if (Collection.Party(save) is { Count: > 0 } party)
-                    {
-                        <span class="team" aria-label="Equipe">@foreach (var mon in party) { if (mon.Icon is { } icon) { <img src="@icon" alt="@mon.Species" /> } }</span>
-                    }
-                    <Details Save="save" />
-                </a>
+            <a class="game" href="/save/@save.Id">
+                <strong>@Mover.GameOf(save)</strong>
+                <span class="team" aria-label="Equipe">@foreach (var mon in Collection.Party(save)) { if (mon.Icon is { } icon) { <img src="@icon" alt="@mon.Species" /> } }</span>
+                <span class="about">@(Mover.AboutOf(save) is { Length: > 0 } about ? about[..^3] : "Sem dados do treinador")</span>
+                <small class="when">@TimeZoneInfo.ConvertTimeFromUtc(save.ModifiedUtc, TimeZoneInfo.Local).ToString("dd/MM/yyyy HH:mm")</small>
+                <small class="file" title="@save.FileName">@save.FileName</small>
+                @if (save.Problem is { } odd) { <span class="warn">@odd</span> }
+            </a>
             @if (group.Older.Count > 0)
             {
                 <details class="older">

@@ -235,6 +235,17 @@ internal static class EditorChecks
             {
                 var bytes = File.ReadAllBytes(Path.Combine(lab.Saves, plus));
                 bool Stops(Action act) { try { act(); return false; } catch (RefusedException) { return File.ReadAllBytes(Path.Combine(lab.Saves, plus)).SequenceEqual(bytes); } }
+                // A mochila real do FRLG+ parece de romhack para o motor. Aqui, um item que não existe no FireRed.
+                SaveUtil.TryGetSaveFile(bytes.ToArray(), out var file);
+                var save = (SAV3)file!;
+                save.SetPartySlotAtIndex(save.GetPartySlotAtIndex(0), 0, EntityImportSettings.None);
+                for (var i = 0; i < 6; i++) System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(save.Large[(0x310 + i * 4)..], 376);
+                foreach (var name in new[] { plus, "h/FireRed estranho.sav" }) Add(name, save.Write().ToArray());
+                var strange = lab.Catalog.Find(lab.Id("h/FireRed estranho.sav"))!;
+                var fine = lab.Catalog.Find(lab.Id(plus))!;
+                File.Delete(Path.Combine(lab.Saves, "h/FireRed estranho.sav"));
+                if (strange.Problem is null || fine.Problem is not null) { Console.WriteLine($"DIAG estranho: {strange.Problem ?? "nada"}; frlg+: {fine.Problem ?? "nada"}"); return false; }
+                bytes = File.ReadAllBytes(Path.Combine(lab.Saves, plus));
                 var blocked = Stops(() => editor.SetMoney(lab.Id(plus), lab.Hash(plus), 5, null)) && Stops(() => editor.SetItems(lab.Id(plus), lab.Hash(plus), "Items", new Dictionary<int, int> { [13] = 1 }))
                     && Stops(() => editor.EnableTicket(lab.Id(plus), lab.Hash(plus), "AuroraTicket"));
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Level: 33), true);
