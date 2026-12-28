@@ -240,7 +240,7 @@ internal static class EditorChecks
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Level: 33), true);
                 return blocked && At(plus, new(0, 0)).Level == 33 && Mover.GameOf(lab.Catalog.Find(lab.Id(plus))!) == "Pokémon FireRed & LeafGreen+";
             }
-            finally { Clean(); File.Delete(Path.Combine(lab.Saves, plus)); }
+            finally { File.Delete(Path.Combine(lab.Saves, plus)); }
         });
     }
 }
