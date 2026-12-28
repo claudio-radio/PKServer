@@ -148,7 +148,8 @@ internal static class CuratorChecks
         check("TM com o nome do golpe", Coverage.ItemLabel(3, "TM26") == "TM26 Earthquake" && Coverage.ItemLabel(4, "TM92") == "TM92 Trick Room" && Coverage.ItemLabel(5, "TM26") == "TM26 Earthquake" && Coverage.ItemLabel(3, "Potion") == "Potion");
         Works("cuidar do banco: desfazer tudo volta ao começo", () =>
         {
-            foreach (var operation in lab.Ledger.History().Where(o => o is { Undoes: null, State: OperationState.Done }).ToList()) lab.Ledger.Undo(operation.Id, false);
+            var history = lab.Ledger.History();
+            foreach (var operation in history.Where(o => o is { Undoes: null, State: OperationState.Done } && history.All(h => h.Undoes != o.Id)).ToList()) lab.Ledger.Undo(operation.Id, false);
             return lab.State() == origin;
         });
     }
