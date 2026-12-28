@@ -1,8 +1,9 @@
 @page "/"
 @inject SaveCatalog Catalog
+@inject Collection Collection
 
 <PageTitle>PKServer</PageTitle>
-<h1>Saves</h1>
+<h1>Seus jogos</h1>
 
 @if (_result.Problem is { } problem)
 {
@@ -17,11 +18,15 @@
     {
         var save = group.Latest;
         <li>
-            @if (save.Description is { } game)
+            @if (save.Description is not null)
             {
                 <a href="/save/@save.Id">
                     <strong>@Mover.GameOf(save)</strong>
-                    <span>@game.TrainerName · @game.PlayTime de jogo</span>
+                    @if (Mover.AboutOf(save) is { Length: > 0 } about) { <span>@about[..^3]</span> }
+                    @if (Collection.Party(save) is { Count: > 0 } party)
+                    {
+                        <span class="team" aria-label="Equipe">@foreach (var mon in party) { if (mon.Icon is { } icon) { <img src="@icon" alt="@mon.Species" /> } }</span>
+                    }
                     <Details Save="save" />
                 </a>
             }

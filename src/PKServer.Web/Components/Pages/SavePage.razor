@@ -11,7 +11,7 @@
 {
     <Done Id="@Feito" />
     <h1>@Mover.GameOf(_entry)</h1>
-    <p>@game.TrainerName · @game.PlayTime de jogo · @view.Total Pokémon</p>
+    <p class="muted">@Mover.AboutOf(_entry)@view.Total Pokémon</p>
     @if (_entry.Problem is { } risk)
     {
         <p class="notice">@risk</p>
@@ -27,8 +27,8 @@
             <input type="hidden" name="de" value="@Id" />
             <input type="hidden" name="h" value="@_hash" />
             <p>Marque os Pokémon, até @Mover.MaxItems. <a href="/save/@Id">Cancelar</a></p>
-            <h2>Equipe <small>@view.Party.Count/6</small></h2>
-            <MonGrid Mons="view.Party" Slots="6" Place="equipe" Pick="@(mon => new Place(Place.Party, mon.Slot - 1).ToString())" />
+            <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
+            <MonGrid Mons="view.Party" Slots="6" Place="equipe" Pick="@(mon => new Place(Place.Party, mon.Slot - 1).ToString())" /></section>
             <h2>Caixas</h2>
             <BoxList Boxes="_filled" Page="@($"/save/{Id}?varios=true")" Pick="place => place.ToString()" />
             <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button></div>
@@ -41,8 +41,13 @@
             {
                 <a href="/save/@Id?varios=true">Marcar vários</a>
                 <a href="/criar?de=@Id">Criar Pokémon</a>
-                <a href="/save/@Id/treinador">Treinador</a>
                 <a href="/lado?save=@Id">Lado a lado com o banco</a>
+            }
+        </p>
+        <details class="more"><summary>Mais ferramentas</summary><p class="tools">
+            @if (_canMove)
+            {
+                <a href="/save/@Id/treinador">Treinador</a>
             }
             @if (_canEdit)
             {
@@ -67,9 +72,9 @@
             <a href="/save/@Id/cobertura">O que este jogo tem</a>
             <a href="/save/@Id/arquivo">Baixar save</a>
             <a href="/save/@Id/pokemon.zip">Baixar Pokémon</a>
-        </p>
-        <h2>Equipe <small>@view.Party.Count/6</small></h2>
-        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" />
+        </p></details>
+        <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
+        <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" /></section>
         <h2>Caixas</h2>
         <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" Head="_canMove ? Head : null" Empty="_canMove ? NewAt : null" />
         @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)

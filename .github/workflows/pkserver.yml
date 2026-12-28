@@ -1,0 +1,70 @@
+name: pkserver
+
+# Monta a imagem de verdade e instala como no servidor, com um RomM de mentira e saves sintéticos.
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.403
+      - run: dotnet test tests/PKForge.Domain.Tests/PKForge.Domain.Tests.csproj -c Release
+      - run: dotnet test tests/PKForge.Engine.Tests/PKForge.Engine.Tests.csproj -c Release
+
+  instalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.403
+      - name: RomM de mentira
+        run: |
+          dotnet run -c Release --project tests/PKServer.Checks -- --demo "$RUNNER_TEMP/saves"
+          docker pull -q alpine:3
+          docker tag alpine:3 romm:teste
+          docker run -d --name romm romm:teste sleep infinity
+          docker exec romm mkdir -p /romm/assets/users/teste/saves/gba /romm/assets/users/teste/states
+          docker cp "$RUNNER_TEMP/saves/." romm:/romm/assets/users/teste/saves/gba/
+      - name: Verificar
+        run: bash deploy/instalar.sh --verificar
+      - name: Instalar, só leitura
+        run: |
+          bash deploy/instalar.sh
+          curl -fsS localhost:8099/ | grep -q 'href="/save/'
+          curl -fsS localhost:8099/banco | grep -q 'gravação está desligada'
+      - name: Instalar com escrita e gravar no banco
+        run: |
+          antes=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
+          bash deploy/instalar.sh --escrita
+          ficha() { curl -fsS -b jarra -c jarra localhost:8099/banco | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//'; }
+          curl -fsS -o /dev/null -b jarra -c jarra --data-urlencode "__RequestVerificationToken=$(ficha)" localhost:8099/banco/juntar
+          test "$(find ~/pkserver-banco -name '*.json' -user "$USER" | wc -l)" -gt 20
+          depois=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
+          test "$antes" = "$depois"
+      - name: Atualizar a cópia e o app
+        run: |
+          docker exec romm sh -c 'cd /romm/assets/users/teste/saves/gba && f=$(find . -name "*.sav" | head -1) && cp "$f" "./Jogado depois.sav"'
+          bash deploy/instalar.sh --atualizar | tee saida
+          grep -q '^Novos: 1\.' saida
+          bash deploy/instalar.sh --app
+          curl -fsS localhost:8099/ | grep -q 'Jogado depois'
+          curl -fsS localhost:8099/banco | grep -q 'class="cell'
+      - name: Linhas do app
+        if: failure()
+        run: docker logs pkserver --tail 60 || true

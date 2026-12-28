@@ -49,6 +49,10 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     /// <summary>O formato em que um jogo original guarda os Pokémon.</summary>
     private static string NativeFormat(ISaveEngineSession session) => $"PK{session.Snapshot.Generation}";
 
+    /// <summary>"ANA · 12:30:00 de jogo · ", sem o que o save não diz. Várias romhacks não guardam o tempo onde o motor lê.</summary>
+    public static string AboutOf(SaveEntry save) => save.Description is not { } game ? "" :
+        (game.TrainerName.Trim() is { Length: > 0 } name ? $"{name} · " : "") + (game.PlayTime.ToString() is { Length: > 0 } time && time.Any(c => c is >= '1' and <= '9') ? $"{time} de jogo · " : "");
+
     public static string LabelOf(SaveEntry entry) => entry.Description is not { } d ? entry.FileName
         : string.IsNullOrWhiteSpace(d.TrainerName) ? GameOf(entry) : $"{GameOf(entry)} ({d.TrainerName})";
 

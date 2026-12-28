@@ -26,7 +26,7 @@
 @if (_legality is { Valid: false } report)
 {
     <p class="notice"><span>Este Pokémon já não passa na análise de legalidade.</span> @string.Join(" ", report.Lines.Take(3))
-        @if (De != Mover.BankId) { <a href="/save/@De/legalizar?v=@V">Tornar legal</a> }</p>
+        @if (De != Mover.BankId) { <text>&#32;</text><a href="/save/@De/legalizar?v=@V">Tornar legal</a> }</p>
     @if (De == Mover.BankId)
     {
         @Quick("legalizar", "Tornar legal")

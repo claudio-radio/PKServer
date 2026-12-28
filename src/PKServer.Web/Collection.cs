@@ -31,6 +31,8 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
 
     public static string SpeciesName(int species) => GameInfo.GetStrings("en").specieslist[species];
 
+    public IReadOnlyList<MonView> Party(SaveEntry entry) => entry.Description is null ? [] : [.. Read(entry)?.Mons.Where(o => o.Box == "Equipe" && !o.Mon.Egg).Select(o => o.Mon) ?? []];
+
     /// <summary>De cada partida, só a versão mais nova: as antigas repetiriam os mesmos Pokémon.</summary>
     public IReadOnlyList<Owned> All() => [.. Current().SelectMany(c => c.Mons), .. InBank()];
 

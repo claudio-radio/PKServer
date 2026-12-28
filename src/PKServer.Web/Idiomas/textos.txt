@@ -740,3 +740,9 @@ Contar todos ¦ Count all ¦ Contar todos
 Contar só os shiny ¦ Count only shinies ¦ Contar solo los variocolor
 Formas ¦ Forms ¦ Formas
 {0} de {1} Pokémon nos seus saves e no banco ¦ {0} of {1} Pokémon in your saves and the bank ¦ {0} de {1} Pokémon en tus partidas y en el banco
+# Visual novo
+Seus jogos ¦ Your games ¦ Tus juegos
+Jogos ¦ Games ¦ Juegos
+Seções ¦ Sections ¦ Secciones
+Mais ferramentas ¦ More tools ¦ Más herramientas
+{0} de jogo ¦ {0} played ¦ {0} de juego

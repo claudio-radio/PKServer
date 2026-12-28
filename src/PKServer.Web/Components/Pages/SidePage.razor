@@ -22,8 +22,8 @@
 }
 <p>@(_chosen is null ? "Toque em um Pokémon e depois em uma vaga do outro lado." : "Agora toque na vaga de destino.") @if (_chosen is not null) { <strong>@_chosen</strong> <a href="@Link(_sb, _bb)">Cancelar</a> }</p>
 <div class="sides">
-    <section class="box">@Head(_label, _game, _sb, n => Link(n, _bb, De, V)) @Grid(_game, Save!, _sb)</section>
-    <section class="box">@Head("Banco", _bank, _bb, n => Link(_sb, n, De, V)) @Grid(_bank, Mover.BankId, _bb)</section>
+    <section class="box w@((_sb - 1) % 6)">@Head(_label, _game, _sb, n => Link(n, _bb, De, V)) @Grid(_game, Save!, _sb)</section>
+    <section class="box w@((_bb - 1) % 6)">@Head("Banco", _bank, _bb, n => Link(_sb, n, De, V)) @Grid(_bank, Mover.BankId, _bb)</section>
 </div>
 
 @code {

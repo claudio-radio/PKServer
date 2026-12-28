@@ -4,6 +4,7 @@
 #
 #   bash deploy/instalar.sh            copia os saves e instala ou atualiza o app
 #   bash deploy/instalar.sh --escrita    o mesmo, e libera mover Pokémon dentro da cópia
+#   bash deploy/instalar.sh --atualizar  traz do RomM o que você jogou depois, sem desfazer o que mudou no app
 #   bash deploy/instalar.sh --app        só atualiza o app, mantendo a cópia e o modo atuais
 #   bash deploy/instalar.sh --verificar  só mostra o que encontrou, sem copiar nem instalar
 #
@@ -13,7 +14,7 @@ set -euo pipefail
 falha() { echo "ERRO: $*" >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || falha "rode sem sudo na frente. O script pede a senha quando precisar."
 modo="${1:-}"
-case "$modo" in ""|--verificar|--escrita|--app) ;; *) falha "opção desconhecida: $modo" ;; esac
+case "$modo" in ""|--verificar|--escrita|--atualizar|--app) ;; *) falha "opção desconhecida: $modo" ;; esac
 
 cd "$(dirname "$0")"
 copias="${PKSERVER_COPIAS:-$HOME/pkserver-copias}"
@@ -50,13 +51,56 @@ echo "Save states: $estados (o app não lê)"
 [ "$total" -gt 0 ] || falha "o RomM ainda não tem nenhum save feito dentro do jogo. Abra o jogo, salve pelo menu dele, saia pelo RomM e rode de novo."
 if [ "$modo" = --verificar ]; then exit 0; fi
 
+traz() { no_romm 'find . -type d -name saves -path "./*/saves" -prune -print0 | xargs -0 tar cf -' | tar xf - -C "$1" --no-same-owner; }
+# A impressão de cada save como veio do RomM: é o que diz, depois, quem mudou.
+impressoes() { (cd "$1" && find . -type f ! -name '.pkserver-*' -print0 | sort -z | xargs -0 -r sha256sum); }
+
+if [ "$modo" = --atualizar ]; then
+  destino="$(antiga SAVES_DIR)"
+  [ -n "$destino" ] && [ -d "$destino" ] || falha "ainda não há cópia. Rode com --escrita primeiro."
+  base="$(dirname "$destino")/origem.sha256"
+  [ -f "$base" ] || falha "esta cópia é de uma versão antiga do script. Rode com --escrita para fazer outra."
+  novo=$(mktemp -d "$(dirname "$destino")/.novo.XXXXXX")
+  trap 'rm -rf "$novo"' EXIT
+  traz "$novo"
+  chegaram=$(find "$novo" -type f | wc -l)
+  [ "$chegaram" -ge "$total" ] || falha "a cópia ficou incompleta ($chegaram de $total). Nada mudou."
+  impressao() { sha256sum < "$1" | cut -d' ' -f1; }
+  # Troca o arquivo de uma vez: o app nunca vê um save pela metade.
+  poe() { mkdir -p "$(dirname "$2")"; cp -p "$1" "$2.pkserver-parte"; mv -f "$2.pkserver-parte" "$2"; }
+  novos=0; trocados=0; mantidos=0; duplos=0
+  while IFS= read -r -d '' arquivo; do
+    nome="${arquivo#"$novo"/}"; aqui="$destino/$nome"
+    de_la=$(impressao "$arquivo")
+    antes=$(awk -v n="./$nome" 'substr($0, 67) == n {print $1}' "$base")
+    if [ ! -f "$aqui" ]; then
+      # Um que veio antes e não está mais aqui foi tirado de propósito.
+      [ -z "$antes" ] || [ "$antes" != "$de_la" ] || continue
+      poe "$arquivo" "$aqui"; novos=$((novos + 1)); continue
+    fi
+    daqui=$(impressao "$aqui")
+    if [ "$daqui" = "$de_la" ]; then continue; fi
+    if [ "$de_la" = "$antes" ]; then mantidos=$((mantidos + 1)); continue; fi
+    if [ "$daqui" = "$antes" ]; then poe "$arquivo" "$aqui"; trocados=$((trocados + 1)); continue; fi
+    # Mudou dos dois lados: ficam os dois.
+    pasta_nome="$(dirname "$aqui")"; so_nome="$(basename "$aqui")"
+    poe "$arquivo" "$pasta_nome/${so_nome%.*} (RomM $(date +%Y-%m-%d_%H%M%S)).${so_nome##*.}"; duplos=$((duplos + 1))
+  done < <(find "$novo" -type f -print0)
+  impressoes "$novo" > "$base.parte" && mv -f "$base.parte" "$base"
+  echo "Novos: $novos. Atualizados: $trocados. Mudados só no app, mantidos: $mantidos."
+  if [ "$duplos" -gt 0 ]; then echo "Mudaram no app e no RomM: $duplos. Ficaram os dois; o do RomM tem \"RomM\" no nome."; fi
+  echo "Pronto. Recarregue a página do app."
+  exit 0
+fi
+
 # 3. Cópia com data e hora. As anteriores ficam.
 # O histórico fica ao lado da cópia a que pertence. O banco é um só, para todas.
 pasta="$copias/$(date +%Y-%m-%d_%H%M%S)"
 destino="$pasta/saves"
 mkdir -p "$destino" "$pasta/dados"
 chmod 700 "$copias"
-no_romm 'find . -type d -name saves -path "./*/saves" -prune -print0 | xargs -0 tar cf -' | tar xf - -C "$destino" --no-same-owner
+traz "$destino"
+impressoes "$destino" > "$pasta/origem.sha256"
 copiados=$(find "$destino" -type f | wc -l)
 [ "$copiados" -ge "$total" ] || falha "a cópia ficou incompleta ($copiados de $total). O app não foi alterado."
 echo "Cópia: $destino ($copiados arquivos)"

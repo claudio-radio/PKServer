@@ -23,7 +23,7 @@
     </form>
 }
 
-<section class="box">
+<section class="box w@((_box.Number - 1) % 6)">
     <div class="boxhead">
         <a href="@Link(_box.Number == 1 ? _boxes.Count : _box.Number - 1)" aria-label="Caixa anterior">‹</a>
         <span><strong>@_box.Name</strong><small>@_box.Mons.Count/@BoxView.Slots</small></span>

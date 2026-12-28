@@ -9,7 +9,7 @@ Com `--escrita`, também move, copia e adapta Pokémon entre jogos e um banco pr
 ## Instalar
 
 ```bash
-git clone -b pedidos-da-comunidade https://github.com/claudio-radio/PKServer.git
+git clone -b visual-azul https://github.com/claudio-radio/PKServer.git
 bash PKServer/deploy/instalar.sh
 ```
 
@@ -30,6 +30,7 @@ bash PKServer/deploy/instalar.sh --escrita
 - Cada operação guarda antes uma cópia de todos os arquivos envolvidos. O Histórico desfaz a operação inteira.
 - Uma queda no meio é resolvida quando o app volta. Se outro programa mexeu no arquivo nesse intervalo, o app bloqueia os saves e pergunta.
 - Para levar o resultado ao jogo, use **Baixar save** e envie o arquivo pelo RomM, com o jogo fechado em todos os aparelhos.
+- Jogou mais depois da cópia? `bash PKServer/deploy/instalar.sh --atualizar` traz o que mudou no RomM, sem desfazer o que você mudou no app. Se o mesmo save mudou dos dois lados, ficam os dois, e o do RomM leva "RomM" no nome. Rode sem ninguém usando o app.
 - Rodar `--escrita` de novo faz outra cópia, com histórico vazio. A anterior continua em `~/pkserver-copias`. Para só atualizar o app, use `--app`.
 - Fica de fora: romhacks que o PKForge não conhece, saves de formato incerto, Pokémon com carta (Mail) e o último Pokémon da equipe que não seja ovo.
 
@@ -108,6 +109,9 @@ dotnet run -c Release --project tests/PKServer.Checks
 
 Usam só saves sintéticos e também rodam durante o `docker compose build`.
 
-## Ícones
+No GitHub, [`pkserver.yml`](../.github/workflows/pkserver.yml) roda os testes, monta a imagem e instala com um RomM de mentira a cada envio. Em um fork, é preciso ativar antes, na aba Actions.
+
+## Ícones e fonte
 
 Vêm da pasta do app original. Autores e origem: [ATTRIBUTION.md](../src/PKForge.App/Resources/Showdown/ATTRIBUTION.md).
+Fonte: M PLUS Rounded 1c, licença [OFL](../src/PKServer.Web/wwwroot/fonte/LICENSE.txt).
