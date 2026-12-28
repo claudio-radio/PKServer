@@ -72,6 +72,13 @@ if (Path.Combine(AppContext.BaseDirectory, "icones") is var icons && Directory.E
         OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "public, max-age=604800",
     });
 app.UseAntiforgery();
+var boxIcons = new BoxIcons(Path.Combine(icons, "icons.png"));
+app.MapGet(Icons.Route + "/caixa/{index:int}.png", IResult (int index, HttpContext context) =>
+{
+    if (boxIcons.Get(index) is not { } png) return Results.NotFound();
+    context.Response.Headers.CacheControl = "public, max-age=604800";
+    return Results.Bytes(png, "image/png");
+});
 app.MapGet("/health", () => "ok");
 app.MapGet("/idioma/{codigo}", IResult (string codigo, string? volta, HttpContext context) =>
 {

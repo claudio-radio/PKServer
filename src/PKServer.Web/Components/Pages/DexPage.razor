@@ -33,7 +33,7 @@ else
         if (!Shown(state) || Geracao is { } only && Coverage.GenerationOf(species) != only) continue;
         <a class="cell @(state.ToString().ToLowerInvariant())" href="/pokedex/@species">
             <small>@species.ToString(Size > 999 ? "0000" : "000")</small>
-            @if (Icons.Of(new PKForge.Domain.SpriteLook(species, 0, Cor == "shiny")) is { } icon)
+            @if ((Cor == "shiny" ? Icons.Of(new PKForge.Domain.SpriteLook(species, 0, true)) : Icons.Box(new(species, 0, false))) is { } icon)
             {
                 <img src="@icon" alt="" loading="lazy" />
             }

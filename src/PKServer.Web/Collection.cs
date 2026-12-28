@@ -29,6 +29,9 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     public static readonly string[] TypeNames =
         ["Normal", "Lutador", "Voador", "Venenoso", "Terrestre", "Pedra", "Inseto", "Fantasma", "Aço", "Fogo", "Água", "Planta", "Elétrico", "Psíquico", "Gelo", "Dragão", "Sombrio", "Fada"];
 
+    /// <summary>O jogo escreve o apóstrofo reto; a lista de nomes, o curvo (Farfetch’d).</summary>
+    public static bool SameName(string a, string b) => a.Replace('’', '\'').Equals(b.Replace('’', '\''), StringComparison.OrdinalIgnoreCase);
+
     public static string SpeciesName(int species) => GameInfo.GetStrings("en").specieslist[species];
 
     public IReadOnlyList<MonView> Party(SaveEntry entry) => entry.Description is null ? [] : [.. Read(entry)?.Mons.Where(o => o.Box == "Equipe" && !o.Mon.Egg).Select(o => o.Mon) ?? []];

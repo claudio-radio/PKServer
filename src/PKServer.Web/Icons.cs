@@ -7,7 +7,16 @@ public static class Icons
 {
     public const string Route = "/icones";
 
-    /// <summary>O endereço do ícone. Sem um exato, tenta a cor normal e depois a forma comum; null se não houver nenhum.</summary>
+    /// <summary>O ícone de caixa. A folha não tem shiny; o que só existe em uma romhack usa a arte grande.</summary>
+    public static string? Box(SpriteLook look)
+    {
+        if (look.Species <= 0 && look.Traits.Own is null) return null;
+        var cell = ShowdownCatalog.IconCell(look with { Shiny = false });
+        if (cell is null && look.Traits.Own is null) cell = ShowdownCatalog.IconCell(new(look.Species, 0, false));
+        return cell is { } c ? $"{Route}/caixa/{c.Y / ShowdownCatalog.IconHeight * ShowdownCatalog.SheetColumns + c.X / ShowdownCatalog.IconWidth}.png" : Of(look);
+    }
+
+    /// <summary>O endereço da arte grande, com shiny. Sem uma exata, tenta a cor normal e depois a forma comum; null se não houver nenhum.</summary>
     public static string? Of(SpriteLook look)
     {
         if (look.Species <= 0 && look.Traits.Own is null) return null;

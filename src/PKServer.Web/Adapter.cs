@@ -155,13 +155,13 @@ public sealed partial class Mover
         IReadOnlyList<int> evs = wish.KeepEvs ? detail.EVs : [0, 0, 0, 0, 0, 0];
         var edit = new EntityEdit(Level: wish.Level, Ability: wish.Ability, HeldItem: item, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: evs);
         // O nome da espécie não é apelido, e em outra forma ele muda junto.
-        var nickname = detail.Nickname.Equals(detail.SpeciesName, StringComparison.OrdinalIgnoreCase) || detail.Nickname.Length == 0 ? null : detail.Nickname;
+        var nickname = Collection.SameName(detail.Nickname, detail.SpeciesName) || detail.Nickname.Length == 0 ? null : detail.Nickname;
 
         if (Imports(session, place, traveler))
         {
             session.ApplyEdit(place.Box, place.Slot, edit with { Species = wish.Species != detail.Species ? wish.Species : null });
             // As romhacks guardam o nome da espécie como apelido, e ele não muda sozinho.
-            if (nickname is null && session.ReadEntity(place.Box, place.Slot).Nickname is var kept && !kept.Equals(Collection.SpeciesName(wish.Species), StringComparison.OrdinalIgnoreCase))
+            if (nickname is null && session.ReadEntity(place.Box, place.Slot).Nickname is var kept && !Collection.SameName(kept, Collection.SpeciesName(wish.Species)))
                 session.ApplyEdit(place.Box, place.Slot, new(Nickname: Collection.SpeciesName(wish.Species)));
         }
         else
@@ -177,6 +177,9 @@ public sealed partial class Mover
                 session.ApplyEdit(place.Box, place.Slot, edit);
             }
         }
+
+        // Shiny sai do número interno e do ID do treinador: a conversão pode acertar a conta por acaso.
+        if (session.ReadEntity(place.Box, place.Slot).IsShiny != detail.IsShiny) session.ApplyEdit(place.Box, place.Slot, new(IsShiny: detail.IsShiny));
 
         // O motor pula em silêncio alguns campos que o jogo não guarda: conferir é a única prova.
         var now = session.ReadEntity(place.Box, place.Slot);

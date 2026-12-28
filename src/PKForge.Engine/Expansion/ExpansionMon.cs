@@ -198,10 +198,16 @@ internal sealed class ExpansionMon
             var count = 0;
             var terminated = false;
             var first = Data.Slice(0x08, 10);
+            // 0x00 is the space (Mr. Mime, Iron Valiant): it only ends the name when nothing follows it,
+            // which is how a zeroed or zero-padded field reads.
+            var end = first.IndexOf((byte)0xFF);
+            var length = first[..(end < 0 ? first.Length : end)].TrimEnd((byte)0x00).Length;
+            if (end < 0 && length == first.Length - 1 && KnowsLongNickname && (byte)ReadBits(0, 53, 8) is not (0xFF or 0x00))
+                length = first.Length; // the tenth of eleven or twelve characters is a space
             for (var i = 0; i < first.Length && count < bytes.Length; i++)
             {
                 var value = first[i];
-                if (value is 0xFF or 0x00)
+                if (i >= length)
                 {
                     terminated = true;
                     break;

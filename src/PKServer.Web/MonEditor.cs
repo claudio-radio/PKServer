@@ -24,7 +24,7 @@ public static class MonEditor
         var wasLegal = judge?.Analyze(session, box, slot).Valid == true;
 
         // Um Pokémon sem apelido leva o nome da espécie nova. No motor, só os jogos originais fazem isso sozinhos.
-        var plain = before.Nickname.Equals(before.SpeciesName, StringComparison.OrdinalIgnoreCase);
+        var plain = Collection.SameName(before.Nickname, before.SpeciesName);
         if (edit is { Species: { } species, Nickname: null } && plain && !Mover.IsOriginal(session)) edit = edit with { Nickname = Collection.SpeciesName(species) };
         // Cada espécie tem sua curva de experiência: sem isto, a troca mudaria o nível.
         if (edit is { Species: not null, Level: null }) edit = edit with { Level = before.Level };
@@ -121,7 +121,7 @@ public static class MonEditor
         Same("IVs", now.IVs.SequenceEqual(edit.IVs ?? before.IVs));
         Same("EVs", now.EVs.SequenceEqual(edit.EVs ?? before.EVs));
         if (edit.Friendship is { } friendship) Same("amizade", now.Friendship == friendship);
-        if (edit.Nickname is { } nickname) Same("apelido", now.Nickname.Equals(nickname, StringComparison.OrdinalIgnoreCase));
+        if (edit.Nickname is { } nickname) Same("apelido", Collection.SameName(now.Nickname, nickname));
         int?[] asked = [edit.Move1, edit.Move2, edit.Move3, edit.Move4];
         int[] had = [before.Move1, before.Move2, before.Move3, before.Move4], got = [now.Move1, now.Move2, now.Move3, now.Move4];
         // O jogo fecha os buracos entre os golpes.

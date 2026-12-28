@@ -23,6 +23,10 @@ internal static class ExtraChecks
             var collection = new Collection(lab.Catalog, new Provider(lab.Bank));
             check("busca: soma os saves", collection.All().Count == 6);
             check("pokédex: marca o que tem", collection.Dex()[6] == DexState.Owned && collection.Dex()[1] == DexState.Owned && collection.Dex()[151] == DexState.None);
+            var cutter = new BoxIcons(Path.Combine(AppContext.BaseDirectory, "icones", "icons.png"));
+            check("ícone de caixa: as 1025 espécies têm um, no mesmo tamanho", Enumerable.Range(1, 1025).All(n => Icons.Box(new(n, 0, false)) is { } at
+                && at.StartsWith("/icones/caixa/") && cutter.Get(int.Parse(Path.GetFileNameWithoutExtension(at))) is { Length: > 150 } png && png[19] == 40 && png[23] == 30));
+            check("ícone de caixa: formas têm o próprio", Icons.Box(new(19, 1, false)) != Icons.Box(new(19, 0, false)) && cutter.Get(-1) is null && cutter.Get(999999) is null);
             var where = collection.WhereToFind(25);
             check("pokédex: onde conseguir Pikachu", where.Count == 5 && where.Any(g => g.Obtainable));
 

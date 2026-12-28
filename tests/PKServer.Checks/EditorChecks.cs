@@ -73,6 +73,12 @@ internal static class EditorChecks
                 lab.Mover.Move(new(Mover.BankId, "", [id], lab.Id(save), lab.Hash(save), new Place(5, 5)));
                 return same && At(save, new(5, 5)) is { Species: 6, Level: 50, Nature: 10 };
             });
+            if (name is "Seaglass" or "Heart and Soul")
+                Works($"{name}: nomes com espaço, ponto e apóstrofo", () => new[] { 122, 83, 439, 772, 785, 984, 1006, 1009, 1021 }.All(species =>
+                {
+                    editor.Edit(lab.Id(save), lab.Hash(save), at, new(Species: species, Nickname: Collection.SpeciesName(species)), true);
+                    return Collection.SameName(At(save, at).Nickname, Collection.SpeciesName(species));
+                }));
             Works($"{name}: criar", () => { lab.Mover.Create(new(lab.Id(save), lab.Hash(save), new(7, 3), false, "", 25, 30, true, 4)); return At(save, new(7, 3)) is { Species: 25, Level: 30, IsShiny: true, Nature: 4 } d && d.Move1 > 0; });
             Works($"{name}: criar do Showdown", () =>
             {

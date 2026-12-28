@@ -47,7 +47,7 @@ foreach (var mon in Mons)
 {
     <div class="sheet" popover id="@Place-@mon.Slot">
         <h4>
-            @if (mon.Icon is { } icon)
+            @if (mon.Art is { } icon)
             {
                 <img src="@icon" alt="" loading="lazy" />
             }

@@ -6,7 +6,7 @@ namespace PKServer.Web;
 /// <param name="Type">Tipo principal, na ordem do PKHeX (0 Normal … 17 Fairy).</param>
 public sealed record MonView(int Slot, int Type, string Species, string? Nickname, int Level, bool Shiny, bool Egg, bool Readable,
     string? Item, string Nature, string Ability, string Trainer, IReadOnlyList<string> Moves,
-    IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types, string? Icon = null, int Form = 0, string Key = "");
+    IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types, string? Icon = null, int Form = 0, string Key = "", string? Art = null);
 
 public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons)
 {
@@ -38,8 +38,8 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
             d.HeldItem == 0 ? null : Name(items, d.HeldItem),
             Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
             [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
-            d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Of(slot.IsEgg ? default : slot.Look), d.Form,
-            $"{session.GetRngInfo(slot.Box, slot.Slot).Pid:X8}/{d.OriginalTrainer}/{Family.First(d.Species)}");
+            d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Box(slot.IsEgg ? default : slot.Look), d.Form,
+            $"{session.GetRngInfo(slot.Box, slot.Slot).Pid:X8}/{d.OriginalTrainer}/{Family.First(d.Species)}", Icons.Of(slot.IsEgg ? default : slot.Look));
     }
 
     private static string Name(IReadOnlyList<string> names, int id) =>

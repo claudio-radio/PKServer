@@ -15,7 +15,7 @@
     return;
 }
 @{ var mon = _mon!; }
-<h1>@if (_view!.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@mon.SpeciesName</span> <small>Nv. @mon.Level</small></h1>
+<h1>@if (_view!.Art is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@mon.SpeciesName</span> <small>Nv. @mon.Level</small></h1>
 <p class="muted">@_from</p>
 @if (_view.Egg)
 {
