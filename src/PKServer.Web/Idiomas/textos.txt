@@ -749,5 +749,12 @@ Mais ferramentas ¦ More tools ¦ Más herramientas
 O motor lê errado um dos Pokémon escolhidos, por uma coincidência rara nos dados dele. O app não mexe nele, e nada foi gravado. No jogo ele está bem. ¦ The engine misreads one of the chosen Pokémon, by a rare coincidence in its data. The app leaves it alone, and nothing was saved. In the game it is fine. ¦ El motor lee mal uno de los Pokémon elegidos, por una rara coincidencia en sus datos. La app no lo toca, y no se guardó nada. En el juego está bien.
 O número sorteado para o Pokémon caiu em uma coincidência rara, que o app leria errado depois. Nada foi gravado. Repita a operação. ¦ The number drawn for the Pokémon hit a rare coincidence that the app would misread later. Nothing was saved. Try again. ¦ El número sorteado para el Pokémon cayó en una rara coincidencia que la app leería mal después. No se guardó nada. Repite la operación.
 Este jogo é uma versão modificada: a mochila e os dados da história mudaram de lugar, e esta ferramenta poderia estragar o save. Mover e editar Pokémon continua valendo. ¦ This game is a modified version: its bag and story data moved, and this tool could ruin the save. Moving and editing Pokémon still works. ¦ Este juego es una versión modificada: la mochila y los datos de la historia cambiaron de lugar, y esta herramienta podría dañar la partida. Mover y editar Pokémon sigue funcionando.
-Outros arquivos, que não são saves de Pokémon: {0} ¦ Other files that are not Pokémon saves: {0} ¦ Otros archivos que no son partidas de Pokémon: {0}
+Outros arquivos, que o app não abre: {0} ¦ Other files the app doesn't open: {0} ¦ Otros archivos que la app no abre: {0}
+Jogo com Pokémon inventados (fakemon): bloqueado, porque eles não existem nos outros jogos e apareceriam trocados. ¦ Game with made-up Pokémon (fakemon): blocked, because they don't exist in the other games and would show up as something else. ¦ Juego con Pokémon inventados (fakemon): bloqueado, porque no existen en los otros juegos y aparecerían cambiados.
 Sem dados do treinador ¦ No trainer data ¦ Sin datos del entrenador
+Copiar para o banco ¦ Copy to the bank ¦ Copiar al banco
+Levar para este jogo ¦ Take to this game ¦ Llevar a este juego
+Abrir no banco ¦ Open in the bank ¦ Abrir en el banco
+Caixas com Pokémon ¦ Boxes with Pokémon ¦ Cajas con Pokémon
+Ver todas de uma vez ¦ See all at once ¦ Ver todas a la vez
+{0} segura um item que não existe no jogo original. Tire o item antes de tornar legal. ¦ {0} is holding an item that the original game doesn't have. Remove the item before making it legal. ¦ {0} lleva un objeto que no existe en el juego original. Quita el objeto antes de hacerlo legal.

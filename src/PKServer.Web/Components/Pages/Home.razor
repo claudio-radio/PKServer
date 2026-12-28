@@ -42,7 +42,7 @@
 @if (_result.Saves.Where(s => s.Description is null).ToList() is { Count: > 0 } others)
 {
     <details class="more">
-        <summary>Outros arquivos, que não são saves de Pokémon: @others.Count</summary>
+        <summary>Outros arquivos, que o app não abre: @others.Count</summary>
         <ul class="plain">
             @foreach (var other in others)
             {

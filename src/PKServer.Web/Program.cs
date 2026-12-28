@@ -110,7 +110,7 @@ if (mode.On)
         var (from, to) = (Field("de"), Field("para"));
         var items = form["v"].OfType<string>().ToList();
         return Attempt(() => mover.Move(new(from, Field("h"), items, to, Field("hp"), Place.Parse(Field("em")), Field("trocar") == "1", Field("aceita") == "1", Field("copiar") == "1", Field("forma") == "1")),
-            done => to == Mover.BankId ? BankPage(Place.Parse(Field("em"))?.Box, done) : $"{Page(to)}?feito={done.Id}", Page(from));
+            done => Field("lado") == "1" ? $"{Page(from)}?caixa={Number(form["caixa"]) ?? 1}&banco={(Place.Parse(Field("em"))?.Box ?? 0) + 1}&feito={done.Id}#caixas" : to == Mover.BankId ? BankPage(Place.Parse(Field("em"))?.Box, done) : $"{Page(to)}?feito={done.Id}", Page(from));
     });
     app.MapPost("/adaptar", IResult (IFormCollection form, Mover mover) =>
     {

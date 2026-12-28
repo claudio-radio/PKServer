@@ -25,12 +25,14 @@ public sealed class Legalizer(Mover mover, SaveCatalog catalog)
         {
             before = View(session, place) ?? throw new RefusedException("Essa vaga está vazia.");
             if (new LegalityService().Analyze(session, place.Box, place.Slot).Valid) throw new RefusedException($"{before.Species} já é legal.");
+            // O motor só conhece os itens do jogo original: sobre um item novo, a versão "legal" seria um palpite.
+            if (before.Item is { } item && (item.StartsWith("nº ") || item.Contains('?'))) throw new RefusedException($"{before.Species} segura um item que não existe no jogo original. Tire o item antes de tornar legal.");
             var outcome = _service.LegalizeSlot(session, place.Box, place.Slot);
             if (!outcome.Success) throw new RefusedException($"Não achei uma versão legal de {before.Species} neste jogo. ({outcome.Message})");
             if (!new LegalityService().Analyze(session, place.Box, place.Slot).Valid) throw new RefusedException($"O resultado para {before.Species} ainda não passou na análise. Nada foi gravado.");
             note = outcome.Message;
             return ($"{before.Species} tornado legal", [place]);
-        });
+        }, onlyMons: true);
         var after = catalog.WithEngine(engine =>
         {
             using var session = engine.OpenSession(prepared.Change.After);

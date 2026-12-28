@@ -24,6 +24,8 @@
 }
 
 @code {
+    protected override bool OnlyMons => true;
+
     [SupplyParameterFromQuery] private string? V { get; set; }
 
     protected override bool NeedsWrite => true;

@@ -9,7 +9,7 @@
 
 @if (_entry?.Description is { } game && _view is { } view)
 {
-    <Done Id="@Feito" />
+    @if (!_canMove || Todas || Varios) { <Done Id="@Feito" /> }
     <h1>@Mover.GameOf(_entry)</h1>
     <p class="muted">@Mover.AboutOf(_entry)@view.Total Pokémon</p>
     @if (_entry.Problem is { } risk)
@@ -49,9 +49,12 @@
             {
                 <a href="/save/@Id/treinador">Treinador</a>
             }
-            @if (_canEdit)
+            @if (_canBoxes)
             {
                 <a href="/save/@Id/organizar">Organizar</a>
+            }
+            @if (_canEdit)
+            {
                 <a href="/save/@Id/eventos">Eventos</a>
                 @if (_gifts)
                 {
@@ -75,11 +78,47 @@
         </p></details>
         <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
         <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" /></section>
+        @if (_canMove && !Todas)
+        {
+            <div id="caixas" class="stage">
+                <Done Id="@Feito" />
+                <section class="box w@((_now.Number - 1) % 6)">
+                    @Turn(Mover.GameOf(_entry), view.Boxes, _now.Number, n => At(n, _shelf.Number))
+                    <MonGrid Mons="_now.Mons" Slots="BoxView.Slots" Place="jogo" Action="Links(_now.Number - 1)" Empty="@(slot => NewAt(new Place(_now.Number - 1, slot - 1)))" />
+                    @if (_now.Mons.Count > 0) { <p class="under"><a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
+                </section>
+                <section class="box w@((_shelf.Number - 1) % 6)">
+                    @Turn("Banco", _bank, _shelf.Number, n => At(_now.Number, n))
+                    <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco">
+                        <Action Context="mon">
+                            <div class="links">
+                                <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Id">Levar para este jogo</a>
+                                <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)">Editar</a>
+                                <a class="action quiet" href="/banco?caixa=@_shelf.Number">Abrir no banco</a>
+                            </div>
+                        </Action>
+                    </MonGrid>
+                </section>
+            </div>
+            <form id="guardar" method="post" action="/mover">
+                <AntiforgeryToken />
+                <input type="hidden" name="de" value="@Id" /><input type="hidden" name="h" value="@_hash" /><input type="hidden" name="para" value="@Mover.BankId" />
+                <input type="hidden" name="em" value="@_free" /><input type="hidden" name="copiar" value="1" /><input type="hidden" name="lado" value="1" /><input type="hidden" name="caixa" value="@_now.Number" />
+            </form>
+            <h2>Caixas com Pokémon</h2>
+            <nav aria-label="Ir para a caixa">
+                @foreach (var box in _filled) { <a href="@At(box.Number, _shelf.Number)" aria-current="@(box.Number == _now.Number ? "page" : null)">@box.Name <small>@box.Mons.Count</small></a> }
+                <a href="/save/@Id?todas=true">Ver todas de uma vez</a>
+            </nav>
+        }
+        else
+        {
         <h2>Caixas</h2>
-        <BoxList Boxes="_filled" Page="@($"/save/{Id}")" Action="Links" Head="_canMove ? Head : null" Empty="_canMove ? NewAt : null" />
+        <BoxList Boxes="_filled" Page="@($"/save/{Id}?todas=true")" Action="Links" Head="_canMove ? Head : null" Empty="_canMove ? NewAt : null" />
         @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
         {
             <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
+        }
         }
     }
 }
@@ -93,11 +132,32 @@ else
     [SupplyParameterFromQuery] private bool Varios { get; set; }
     [SupplyParameterFromQuery] private string? Feito { get; set; }
 
+    [SupplyParameterFromQuery] private bool Todas { get; set; }
+
+    /// <summary>As caixas abertas, a partir de 1: a do jogo e a do banco, logo abaixo.</summary>
+    [SupplyParameterFromQuery] private int? Caixa { get; set; }
+    [SupplyParameterFromQuery] private int? Banco { get; set; }
+
+    private BoxView _now = new(1, "", []), _shelf = new(1, "", []);
+    private IReadOnlyList<BoxView> _bank = [];
+    private IReadOnlyDictionary<Place, BankEntry> _stored = new Dictionary<Place, BankEntry>();
+    private Place? _free;
+
+    private string At(int game, int bank) => $"/save/{Id}?caixa={game}&banco={bank}#caixas";
+
+    private string IdOf(MonView mon) => _stored[new Place(_shelf.Number - 1, mon.Slot - 1)].Id;
+
+    private static RenderFragment Turn(string title, IReadOnlyList<BoxView> boxes, int now, Func<int, string> link) => @<div class="boxhead">
+        <a href="@link(now == 1 ? boxes.Count : now - 1)" aria-label="Caixa anterior">‹</a>
+        <span><small>@title</small><strong>@boxes[now - 1].Name <small>@boxes[now - 1].Mons.Count/@BoxView.Slots</small></strong></span>
+        <a href="@link(now == boxes.Count ? 1 : now + 1)" aria-label="Próxima caixa">›</a>
+    </div>;
+
     private SaveEntry? _entry;
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
-    private bool _canMove, _canEdit, _original, _gifts;
+    private bool _canMove, _canEdit, _canBoxes, _original, _gifts;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
 
     private string NewAt(Place place) => $"/criar?de={Id}&em={place}";
@@ -109,9 +169,13 @@ else
 
     private RenderFragment<MonView> Links(int box) => mon =>
         @<div class="links">
+            @if (_canMove && !Todas && _free is not null)
+            {
+                <button class="action" form="guardar" name="v" value="@(new Place(box, mon.Slot - 1))">Copiar para o banco</button>
+            }
             @if (_canMove)
             {
-                <a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover ou copiar</a>
+                <a class="action @(Todas ? null : "quiet")" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Mover ou copiar</a>
             }
             @if (_canMove)
             {
@@ -139,7 +203,15 @@ else
             _hash = Ledger.HashOf(bytes);
             _view = Catalog.Read(_entry, bytes, SaveView.From);
             _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
-            if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null);
+            if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit, _canBoxes) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null, mover.WhyNotEditable(_entry, onlyMons: true) is null);
+            _canMove &= _view.Boxes.Count > 0;
+            if (_canMove && !Todas && !Varios && Services.GetService<Bank>() is { } bank)
+            {
+                (_bank, _stored, _) = bank.Layout();
+                _now = _view.Boxes.FirstOrDefault(b => b.Number == Caixa) ?? _filled.FirstOrDefault() ?? _view.Boxes[0];
+                _shelf = _bank[Math.Clamp(Banco ?? 1, 1, _bank.Count) - 1];
+                _free = bank.FreeFrom(new Place(_shelf.Number - 1, 0), 1) is [var first] ? first : null;
+            }
             _original = Catalog.Read(_entry, bytes, s => s is PKForge.Engine.SaveEngineSession);
             // O catálogo de distribuições do PKHeX começa na geração 4.
             _gifts = Catalog.Read(_entry, bytes, s => s.Generation >= 4);

@@ -52,6 +52,8 @@
 }
 
 @code {
+    protected override bool OnlyMons => true;
+
     private IReadOnlyList<BoxWallpaperOption> _walls = [];
 
     protected override bool NeedsWrite => true;

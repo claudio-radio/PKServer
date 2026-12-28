@@ -90,10 +90,11 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     }
 
     /// <summary>Por que os Pokémon e a mochila deste save não podem ser editados; null se podem.</summary>
-    public string? WhyNotEditable(SaveEntry entry)
+    /// <param name="onlyMons">A ferramenta só mexe em Pokémon e caixas, que os jogos modificados não mudaram de lugar.</param>
+    public string? WhyNotEditable(SaveEntry entry, bool onlyMons = false)
     {
         if (WhyReadOnly(entry) is { } why) return why;
-        if (IsPatched(entry)) return "Este jogo é uma versão modificada: a mochila e os dados da história mudaram de lugar, e esta ferramenta poderia estragar o save. Mover e editar Pokémon continua valendo.";
+        if (!onlyMons && IsPatched(entry)) return "Este jogo é uma versão modificada: a mochila e os dados da história mudaram de lugar, e esta ferramenta poderia estragar o save. Mover e editar Pokémon continua valendo.";
         try { return catalog.Read(entry, session => IsOriginal(session) ? null : "Esta ferramenta não funciona em romhacks."); }
         catch (Exception) { return "Não consegui abrir este save agora."; }
     }
@@ -278,17 +279,17 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     /// Uma mudança dentro de um save só. Nenhuma vaga fora das que <paramref name="change"/> devolve pode mudar;
     /// com <paramref name="rearranges"/>, as devolvidas só podem ter trocado de lugar.
     /// </summary>
-    public Operation Change(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false) =>
-        Commit(Prepare(id, hash, change, rearranges, hacks));
+    public Operation Change(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false) =>
+        Commit(Prepare(id, hash, change, rearranges, hacks, onlyMons));
 
     /// <summary>Grava uma mudança preparada, se o save ainda for o mesmo.</summary>
     public Operation Commit(Prepared prepared) => ledger.Apply(prepared.Title, [prepared.Change]);
 
     /// <summary>O mesmo que <see cref="Change"/>, sem gravar: para mostrar o resultado antes.</summary>
-    public Prepared Prepare(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false)
+    public Prepared Prepare(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false)
     {
         var save = Load(id, hash);
-        if (!hacks && WhyNotEditable(save.Entry) is { } why) throw new RefusedException(why);
+        if (!hacks && WhyNotEditable(save.Entry, onlyMons) is { } why) throw new RefusedException(why);
         var (what, touched) = ("", (IReadOnlyList<Place>)[]);
         var after = Edit(save, session =>
         {

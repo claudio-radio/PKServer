@@ -104,6 +104,12 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
             || file.Extension.StartsWith(".state", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>Jogos com fakemon, bloqueados a pedido. Os inventados podem usar os números dos Pokémon oficiais, e aí o save não os denuncia.</summary>
+    private static readonly string[] Fakemon = ["ghostgrey", "ghostgray", "monomyth"];
+
+    public static bool HasFakemon(string fileName) =>
+        string.Concat(fileName.Where(char.IsLetterOrDigit)).ToLowerInvariant() is var name && Fakemon.Any(name.Contains);
+
     private SaveEntry Describe(FileInfo file)
     {
         var relative = Path.GetRelativePath(_root, file.FullName);
@@ -116,7 +122,9 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
         var transient = false;
         try
         {
-            if (file.Length > MaxBytes)
+            if (HasFakemon(file.Name))
+                problem = "Jogo com Pokémon inventados (fakemon): bloqueado, porque eles não existem nos outros jogos e apareceriam trocados.";
+            else if (file.Length > MaxBytes)
                 problem = "Arquivo grande demais para um save de GBA ou DS. Pode ser um save state.";
             else
             {

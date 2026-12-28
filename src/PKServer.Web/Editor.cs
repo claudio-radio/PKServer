@@ -27,7 +27,7 @@ public sealed class Editor(Mover mover)
         var touched = Slots(session, boxes);
         session.SortBoxes(criteria, boxes);
         return ($"{(box is null ? "Caixas ordenadas" : $"{session.GetBoxName(box.Value)} ordenada")} por {label.ToLowerInvariant()}", touched);
-    }, rearranges: true);
+    }, rearranges: true, onlyMons: true);
 
     public Operation SwapBoxes(string id, string hash, int first, int second) => mover.Change(id, hash, session =>
     {
@@ -36,7 +36,7 @@ public sealed class Editor(Mover mover)
         var touched = Slots(session, [first, second]);
         session.SwapBoxes(first, second);
         return (what, touched);
-    }, rearranges: true);
+    }, rearranges: true, onlyMons: true);
 
     public Operation RenameBox(string id, string hash, int box, string name) => mover.Change(id, hash, session =>
     {
@@ -49,7 +49,7 @@ public sealed class Editor(Mover mover)
         // O jogo não tem todas as letras: o que ele não guarda não pode sumir em silêncio.
         if (session.GetBoxName(box) != name) throw new RefusedException("O jogo não tem alguma das letras desse nome.");
         return ($"{old} agora se chama {name}", []);
-    });
+    }, onlyMons: true);
 
     /// <summary>As evoluções que o jogo faria agora, mais as por troca, que faltam a quem joga sozinho.</summary>
     public static IReadOnlyList<EvolutionOption> Evolutions(ISaveEngineSession session, Place place) =>
@@ -131,7 +131,7 @@ public sealed class Editor(Mover mover)
         if (!Boxes(session).Contains(box) || !BoxLayoutService.SupportsWallpapers(session) || BoxLayoutService.GetWallpapers(session).All(w => w.Index != wallpaper)) throw new RefusedException("Esse papel de parede não existe neste jogo.");
         BoxLayoutService.SetWallpaper(session, box, wallpaper);
         return ($"Papel de parede de {session.GetBoxName(box)} trocado", []);
-    });
+    }, onlyMons: true);
 
     public Operation SetEventValue(string id, string hash, EventEntryKind kind, int index, long value) => mover.Change(id, hash, session =>
     {

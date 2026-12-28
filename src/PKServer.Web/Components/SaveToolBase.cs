@@ -26,6 +26,9 @@ public abstract class SaveToolBase : ComponentBase
     /// <summary>Se a ferramenta também serve para romhacks.</summary>
     protected virtual bool AllowsHacks => false;
 
+    /// <summary>Se a ferramenta só mexe em Pokémon e caixas: aí vale também nos jogos modificados.</summary>
+    protected virtual bool OnlyMons => false;
+
     /// <summary>Lê o que a página mostra; devolve um problema em palavras, ou null.</summary>
     protected abstract string? Load(ISaveEngineSession session);
 
@@ -37,7 +40,7 @@ public abstract class SaveToolBase : ComponentBase
             Problem = Entry?.Problem ?? "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
             return;
         }
-        var why = Services.GetService<Mover>() is { } mover ? (AllowsHacks ? mover.WhyReadOnly(Entry) : mover.WhyNotEditable(Entry)) : "A gravação está desligada neste app.";
+        var why = Services.GetService<Mover>() is { } mover ? (AllowsHacks ? mover.WhyReadOnly(Entry) : mover.WhyNotEditable(Entry, OnlyMons)) : "A gravação está desligada neste app.";
         CanWrite = why is null;
         if (NeedsWrite && why is not null)
         {

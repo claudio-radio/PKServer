@@ -227,6 +227,14 @@ internal static class EditorChecks
         });
         Works("editor: desfazer tudo volta ao começo", () => { Clean(); return lab.State() == origin; });
 
+        Works("fakemon: jogo bloqueado", () =>
+        {
+            const string ghost = "h/Pokemon - Ghost Grey (v1.2) [2026-12-28_01-00-00].srm";
+            Add(ghost, File.ReadAllBytes(Path.Combine(lab.Saves, Red)));
+            try { return lab.Catalog.Find(lab.Id(ghost)) is { Description: null } entry && lab.Mover.WhyReadOnly(entry) is not null && SaveCatalog.HasFakemon("Monomyth 1.0.sav") && !SaveCatalog.HasFakemon("seaglass v3.0.srm"); }
+            finally { File.Delete(Path.Combine(lab.Saves, ghost)); }
+        });
+
         Works("FRLG+: Pokémon sim, mochila não", () =>
         {
             const string plus = "h/Pokémon FireRed & LeafGreen+ (FRLG+) (v1.5.1) [2026-12-19_15-11-20].srm";
@@ -249,7 +257,12 @@ internal static class EditorChecks
                 var blocked = Stops(() => editor.SetMoney(lab.Id(plus), lab.Hash(plus), 5, null)) && Stops(() => editor.SetItems(lab.Id(plus), lab.Hash(plus), "Items", new Dictionary<int, int> { [13] = 1 }))
                     && Stops(() => editor.EnableTicket(lab.Id(plus), lab.Hash(plus), "AuroraTicket"));
                 editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Level: 33), true);
-                return blocked && At(plus, new(0, 0)).Level == 33 && Mover.GameOf(lab.Catalog.Find(lab.Id(plus))!) == "Pokémon FireRed & LeafGreen+";
+                // Tornar legal e arrumar caixas não passam pela mochila.
+                editor.Edit(lab.Id(plus), lab.Hash(plus), new Place(0, 0), new(Species: 6, Level: 5), true);
+                var repair = new Legalizer(lab.Mover, lab.Catalog).Preview(lab.Id(plus), lab.Hash(plus), new Place(0, 0));
+                blocked &= repair.After.Species == repair.Before.Species;
+                editor.RenameBox(lab.Id(plus), lab.Hash(plus), 3, "TIME");
+                return blocked && At(plus, new(0, 0)).Level == 5 && Mover.GameOf(lab.Catalog.Find(lab.Id(plus))!) == "Pokémon FireRed & LeafGreen+";
             }
             finally { File.Delete(Path.Combine(lab.Saves, plus)); }
         });
