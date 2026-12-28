@@ -49,10 +49,11 @@ public sealed partial class Mover
         ? Commit(change) : throw new RefusedException("Essa prévia expirou. Abra de novo e confira o resultado.");
 
     /// <summary>Ajusta os Pokémon das caixas que não passam na análise. Quem não dá para ajustar sem perder algo fica como está.</summary>
-    public Operation FixAll(string id, string hash) => Change(id, hash, session =>
+    /// <param name="box">A partir de 0; null para todas as caixas.</param>
+    public Operation FixAll(string id, string hash, int? box = null) => Change(id, hash, session =>
     {
         var clock = Stopwatch.StartNew();
-        var wrong = new LegalityService().Sweep(session).Where(r => !r.Valid && r.Box >= 0).Select(r => new Place(r.Box, r.Slot)).ToList();
+        var wrong = new LegalityService().Sweep(session).Where(r => !r.Valid && r.Box >= 0 && (box is null || r.Box == box)).Select(r => new Place(r.Box, r.Slot)).ToList();
         // Um ovo tem regras próprias, e uma carta mora em outra parte do save.
         var touched = wrong.Where(p => session.Snapshot.Slots.First(s => s.Box == p.Box && s.Slot == p.Slot) is { IsEgg: false } && !HoldsMail(session.ExportSlot(p.Box, p.Slot)) && !SaveView.Misread(session, p.Box, p.Slot)).ToList();
         var count = touched.Count(p => Fix(session, p, clock) == Fit.Fixed);

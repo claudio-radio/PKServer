@@ -274,7 +274,7 @@ if (mode.On)
     app.MapPost("/save/{id}/legalizar", IResult (string id, IFormCollection form, Legalizer legalizer) =>
         Attempt(() => legalizer.Commit(form["resultado"].ToString()), done => $"{Page(id)}?feito={done.Id}", Page(id) + "/legalidade"));
     app.MapPost("/save/{id}/legalizar-todos", IResult (string id, IFormCollection form, Mover mover) =>
-        Attempt(() => mover.FixAll(id, form["h"].ToString()), done => $"{Page(id)}/legalidade?feito={done.Id}", Page(id) + "/legalidade"));
+        Attempt(() => mover.FixAll(id, form["h"].ToString(), Number(form["caixa"]) - 1), done => $"{Page(id)}/legalidade?feito={done.Id}{(Number(form["caixa"]) is { } box ? $"&caixa={box}" : "")}", Page(id) + "/legalidade"));
     app.MapPost("/banco/legalizar-todos", IResult (Mover mover) =>
         Attempt(mover.FixBank, done => $"/banco/legalidade?feito={done.Id}", "/banco/legalidade"));
     app.MapPost("/legalidade", IResult (IFormCollection form, Legalizer legalizer, Bank bank) =>

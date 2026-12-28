@@ -6,7 +6,12 @@
 <ToolHead Title="Legalidade" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
 @if (_checked is { } total)
 {
-    <p>@(total - _illegal.Count) de @total passaram na análise do PKHeX. Os motivos aparecem em inglês, como ele escreve.</p>
+    @if (Caixa is { } box)
+    {
+        <p><strong translate="no">@_box</strong> <a href="/save/@Id?caixa=@box#caixas">Voltar à caixa</a> <a href="/save/@Id/legalidade">Checar o jogo inteiro</a></p>
+    }
+    @if (total == 0) { <p class="muted">Não há Pokémon aqui.</p> return; }
+    <p>@(total - _illegal.Count) de @total passaram na análise do PKHeX.</p>
     @if (_illegal.Count > 0)
     {
         <p class="muted">Ilegal aqui quer dizer que o jogo original não geraria o Pokémon assim. Ele continua funcionando no jogo.</p>
@@ -15,9 +20,9 @@
     {
         <form method="post" action="/save/@Id/legalizar-todos" class="panel">
             <AntiforgeryToken />
-            <input type="hidden" name="h" value="@Hash" />
+            <input type="hidden" name="h" value="@Hash" />@if (Caixa is { } only) { <input type="hidden" name="caixa" value="@only" /> }
             <p><strong>Ajustar os que dão</strong></p>
-            <p class="muted">Só nas caixas. O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto.</p>
+            <p class="muted">Só nas caixas, nunca na equipe. O app só troca o que não muda espécie, nível, natureza, IVs, EVs, shiny, item nem apelido. Com muitos, leva até um minuto.</p>
             <button class="action quiet">Ajustar todos</button>
         </form>
     }
@@ -27,7 +32,8 @@
             <li><div>
                 <strong>@name</strong>
                 <small>@place</small>
-                @foreach (var line in lines)
+                @foreach (var hint in CheckPage.Hints(lines)) { <span class="warn">@hint</span> }
+                @foreach (var line in CheckPage.Hints(lines).Count > 0 ? [] : lines)
                 {
                     <span class="warn">@line</span>
                 }
@@ -43,13 +49,18 @@
 @code {
     protected override bool OnlyMons => true;
 
+    /// <summary>Só uma caixa, a partir de 1.</summary>
+    [SupplyParameterFromQuery] private int? Caixa { get; set; }
+
+    private string _box = "";
     private int? _checked;
     private List<(string Name, string Place, IReadOnlyList<string> Lines, Place At)> _illegal = [];
 
     protected override string? Load(ISaveEngineSession session)
     {
-        if (session is not SaveEngineSession) return "A análise só vale para os jogos originais, não para romhacks.";
-        var all = new LegalityService().Sweep(session);
+        if (session is not SaveEngineSession) return "A análise do PKHeX só conhece os jogos originais, então não há como checar os Pokémon de uma romhack. Para saber se um é legal, cheque no banco ou no jogo original de onde ele veio.";
+        var all = new LegalityService().Sweep(session).Where(r => Caixa is null || r.Box == Caixa - 1).ToList();
+        if (Caixa is { } number) _box = session.Snapshot.Slots.Any(s => s.Box == number - 1) ? session.GetBoxName(number - 1) : "";
         _illegal = [.. all.Where(r => !r.Valid).Select(r => (session.ReadEntity(r.Box, r.Slot).SpeciesName,
             r.Box < 0 ? $"Equipe, vaga {r.Slot + 1}" : $"{session.GetBoxName(r.Box)}, vaga {r.Slot + 1}", r.Report, new Place(r.Box, r.Slot)))];
         _checked = all.Count;

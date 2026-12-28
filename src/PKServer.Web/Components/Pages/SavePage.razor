@@ -81,7 +81,7 @@
                     @Turn(Mover.GameOf(_entry), view.Boxes, _now.Number, n => At(n, _shelf.Number))
                     <MonGrid Mons="_now.Mons" Slots="BoxView.Slots" Place="jogo" Action="Links(_now.Number - 1)" Empty="@(slot => NewAt(new Place(_now.Number - 1, slot - 1)))"
                              Origin="@Id" Hash="@_hash" Screen="@Screen" ItemOf="mon => new Place(_now.Number - 1, mon.Slot - 1).ToString()" At="slot => new Place(_now.Number - 1, slot - 1).ToString()" />
-                    @if (_now.Mons.Count > 0) { <p class="under"><a href="/save/@Id?varios=true">Marcar vários</a> <a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
+                    @if (_now.Mons.Count > 0) { <p class="under"><a href="/save/@Id/legalidade?caixa=@_now.Number">Legalidade</a> <a href="/save/@Id?varios=true">Marcar vários</a> <a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
                     @if (_filled.Count > 0)
                     {
                         <details class="more"><summary>Ordenar</summary>
