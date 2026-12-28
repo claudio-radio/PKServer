@@ -96,7 +96,7 @@ Você escolhe nível, golpes, habilidade e se volta a uma forma anterior. **Reco
 
 ## Mystery Gift
 
-- **GBA:** 241 distribuições da época (Mystery Mew, WISHMKR, Aura Mew, Pokémon Center de Nova York, ovos de evento). São exemplares novos, montados com as regras do PKHeX e conferidos por ele.
+- **GBA:** mais de 200 distribuições da época (Mystery Mew, WISHMKR, Aura Mew, Pokémon Center de Nova York, ovos de evento). São exemplares novos, montados com as regras do PKHeX e conferidos por ele.
 - **DS:** os cartões oficiais do banco do PKHeX. Os filtros acham os da Toys R Us e da GameStop.
 
 ## Game Boy (Crystal, Gold e Silver)
