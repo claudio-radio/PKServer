@@ -63,11 +63,11 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     public static bool IsPatched(SaveEntry entry)
     {
         var name = string.Concat(entry.FileName.Where(c => char.IsLetterOrDigit(c) || c == '+'));
-        return name.Contains('+') || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("EmeraldFlow", StringComparison.OrdinalIgnoreCase) || IsAwaiting(entry.FileName);
+        return name.Contains('+') || name.Contains("FRLGPlus", StringComparison.OrdinalIgnoreCase) || name.Contains("EmeraldFlow", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Platinum Emerald: usa a pokeemerald-expansion, mas ninguém comparou ainda o que o app lê com o que o jogo mostra.</summary>
-    public static bool IsAwaiting(string fileName) => string.Concat(fileName.Where(char.IsLetterOrDigit)).Contains("PlatinumEmerald", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Platinum Emerald: o app decifrou o formato com um save real, e o jogo ainda não leu muitos saves gravados por ele.</summary>
+    public static bool IsNew(SaveEntry entry) => entry.Description?.GameName == "Platinum Emerald";
 
     /// <summary>Uma romhack que abre pelo formato comum da pokeemerald-expansion, mas cujas tabelas ninguém conferiu com o jogo.</summary>
     public static bool IsUnverified(SaveEntry entry) => entry.Description is { } d && d.GameName.Contains("expansion", StringComparison.OrdinalIgnoreCase)
@@ -93,7 +93,6 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     {
         if (entry.Description is null) return "Este arquivo não é um save que o app consiga ler.";
         if (entry.Problem is not null) return "O formato deste save não é reconhecido com certeza. Gravar nele poderia estragá-lo.";
-        if (IsAwaiting(entry.FileName)) return "Platinum Emerald: por enquanto, só para ver. Falta comparar com o jogo se o app lê certo espécie, golpes, item e caixas.";
         try
         {
             return catalog.Read(entry, session => session.Snapshot.Generation switch { >= 3 and <= 5 => null, 1 or 2 => ClassicOnly, _ => "O app só grava em jogos de GBA e DS." });

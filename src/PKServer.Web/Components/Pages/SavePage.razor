@@ -16,6 +16,10 @@
     {
         <p class="notice">Este jogo ainda não foi conferido. Compare alguns Pokémon com o jogo (espécie, golpes, habilidade e item) antes de levar qualquer um daqui para outro.</p>
     }
+    @if (Mover.IsNew(_entry))
+    {
+        <p class="notice">Suporte novo: leve poucos Pokémon, confira no jogo e só depois traga o resto. Itens e mochila ainda não funcionam neste jogo. Antes de trocar o save no RomM, guarde uma cópia do atual.</p>
+    }
     @if (_entry.Problem is { } risk)
     {
         <p class="notice">@risk</p>

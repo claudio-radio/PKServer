@@ -21,6 +21,7 @@ internal enum ExpansionGame
     Lazarus,
     Lucid,
     EmeraldEnhanced,
+    PlatinumEmerald,
 }
 
 /// <summary>How a variant's 80/100-byte records are laid out.</summary>
@@ -52,6 +53,9 @@ internal enum ExpansionTableSet
 
     /// <summary>The shared ids plus Black Pearl Emerald's own item table.</summary>
     BlackPearlLegacy,
+
+    /// <summary>The shared ids up to generation 4, with no item and no hidden ability.</summary>
+    PlatinumEmerald,
 }
 
 /// <summary>The per-variant offsets and block sizes an expansion save is read through.</summary>
@@ -101,9 +105,13 @@ internal sealed record ExpansionProfile
     {
         ExpansionTableSet.SharedSince18 => ExpansionData.SharedSince18,
         ExpansionTableSet.BlackPearlLegacy => ExpansionData.BlackPearlLegacy,
+        ExpansionTableSet.PlatinumEmerald => ExpansionData.PlatinumEmerald,
         ExpansionTableSet.EmeraldEnhanced => ExpansionData.EmeraldEnhanced,
         _ => ExpansionData.Instance,
     };
+
+    /// <summary>The boxes are packed and the sectors numbered as in <see cref="PackedBoxes"/>.</summary>
+    public bool Packed { get; init; }
 
     /// <summary>Why the engine reads this variant but must not write it, or null when it
     /// is editable. Such a save opens read-only (see <see cref="WriteSafety"/>).</summary>
@@ -289,6 +297,25 @@ internal sealed record ExpansionProfile
         EncryptionKeyOffset = 0x34,
         Tables = ExpansionTableSet.EmeraldEnhanced,
     };
+
+    /// <summary>
+    /// davidpwalter's Platinum Emerald (pokeemerald-expansion 1.17, four regions, the 493 Pokémon of
+    /// generations 1 to 4, no public source): the expansion's party, money and key offsets in an envelope of
+    /// its own (<see cref="PackedBoxes"/>). Its bag is packed too and not understood.
+    /// </summary>
+    public static readonly ExpansionProfile PlatinumEmerald = StandardExpansion with
+    {
+        Game = ExpansionGame.PlatinumEmerald,
+        GameName = "Platinum Emerald",
+        SnapshotTag = "PLATINUMEMERALD",
+        SaveBlock2Size = 3968,
+        SaveBlock1Size = 4 * 3968,
+        StorageSize = PackedBoxes.StorageSize,
+        BoxCount = PackedBoxes.Boxes,
+        BoxNamesOffset = PackedBoxes.NamesOffset,
+        Tables = ExpansionTableSet.PlatinumEmerald,
+        Packed = true,
+    };
 }
 
 /// <summary>
@@ -326,6 +353,8 @@ internal static class ExpansionFormat
         if (data.Length < FileSize)
             return null;
         var bytes = data[..FileSize];
+        if (PackedBoxes.LooksLike(bytes))
+            return ExpansionProfile.PlatinumEmerald;
         var sections = SectionOffsets(bytes);
         if (sections.Any(offset => offset < 0))
             return null;
@@ -612,6 +641,11 @@ internal static class ExpansionFormat
     /// <summary>Writes one live sector's data prefix and recomputes only its own checksum.</summary>
     public static void CommitSection(byte[] data, int[] sections, ExpansionProfile profile, int sectionId)
     {
+        if (profile.Packed)
+        {
+            PackedBoxes.Stamp(data, sections, sectionId);
+            return;
+        }
         var length = Window(profile, sectionId);
         if (length <= 0)
             return;

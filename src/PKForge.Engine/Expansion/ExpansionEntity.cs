@@ -24,6 +24,7 @@ internal sealed class ExpansionEntity : IHackRecord
         new("PK3TR", ExpansionProfile.TeamRocketEdition),
         new("PK3BP", ExpansionProfile.BlackPearlLegacy),
         new("PK3FE", ExpansionProfile.FireEmerald),
+        new("PK3PTE", ExpansionProfile.PlatinumEmerald),
     ];
 
     private readonly ExpansionProfile _profile;

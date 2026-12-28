@@ -304,7 +304,7 @@ public sealed partial class Mover
         return (allowed, [.. moves.Except(allowed)]);
     }
 
-    private static GameVersion[] Versions(ISaveEngineSession session) => !IsOriginal(session) ? Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };
+    private static GameVersion[] Versions(ISaveEngineSession session) => !IsOriginal(session) ? session.MaxSpeciesId <= 493 ? Gen4 : Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };
 
     /// <summary>O nome da espécie em qualquer língua: um Ekans japonês se chama アーボ sem ter apelido.</summary>
     private static bool IsOwnName(EntityDetail mon) => Collection.SameName(mon.Nickname, mon.SpeciesName) || Enumerable.Range(1, 10).Where(l => l != 6)

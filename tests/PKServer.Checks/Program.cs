@@ -10,6 +10,8 @@ if (args is ["--crystal", var crystal])
     File.WriteAllBytes(crystal, Synthetic.Crystal());
     return 0;
 }
+if (args is ["--platinum", var real])
+    return PlatinumChecks.Real(real);
 if (args is ["--demo", var demo])
 {
     Synthetic.Fill(demo);
@@ -80,6 +82,7 @@ WriteChecks.Run(Check);
 ExtraChecks.Run(Check);
 BankChecks.Run(Check);
 EditorChecks.Run(Check);
+PlatinumChecks.Run(Check);
 CuratorChecks.Run(Check);
 
 foreach (var (code, box, moves) in new[] { ("en", "Box 7", "Psychic, Tackle"), ("es", "Caja 7", "Psíquico, Placaje") })

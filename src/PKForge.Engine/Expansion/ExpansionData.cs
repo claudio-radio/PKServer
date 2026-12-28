@@ -67,6 +67,16 @@ internal sealed class ExpansionData
     /// </summary>
     public static ExpansionData BlackPearlLegacy => BlackPearlLegacyLazy.Value;
 
+    private static readonly Lazy<ExpansionData> PlatinumEmeraldLazy = new(
+        () => new(Instance, 493, 467, 827, 123, null) { LastSharedSpecies = 493, NoItems = true },
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
+    /// <summary>Platinum Emerald: the national ids of generations 1 to 4, which every release shares. Its bag was
+    /// never read, so no item id is proven, and abilities past generation 4 are not offered.</summary>
+    public static ExpansionData PlatinumEmerald => PlatinumEmeraldLazy.Value;
+
+    private bool NoItems { get; init; }
+
     private readonly Dictionary<int, SpeciesEntry> _species;
     private readonly Dictionary<int, int> _rawByNational;
     private readonly Dictionary<int, string> _moveNames;
@@ -202,7 +212,7 @@ internal sealed class ExpansionData
         var entry = Find(species);
         if (entry is null || entry.Abilities.Length < 3)
             return (0, 0, 0);
-        return (entry.Abilities[0], entry.Abilities[1], entry.Abilities[2]);
+        return NoItems ? (entry.Abilities[0], entry.Abilities[1] <= MaxAbility ? entry.Abilities[1] : 0, 0) : (entry.Abilities[0], entry.Abilities[1], entry.Abilities[2]);
     }
 
     public int GenderRatio(int species)
@@ -257,15 +267,16 @@ internal sealed class ExpansionData
     /// <summary>The PKHeX id of an item by name: 0 for none, -1 for one PKHeX does not have.</summary>
     public int ItemToNational(int item) => item <= 0 ? 0 : _itemBridge.Value.ToNational(item) is > 0 and var national ? national : -1;
 
-    public bool IsKnownItem(int item) => item == 0 || (item > 0 && item <= MaxItem);
+    public bool IsKnownItem(int item) => item == 0 || (!NoItems && item > 0 && item <= MaxItem);
 
     public string AbilityName(int ability) =>
         _abilityNames.TryGetValue(ability, out var name) ? name : $"Ability {ability}";
 
     public IReadOnlyList<string> ItemNames()
     {
-        var names = new string[MaxItem + 1];
-        for (var id = 0; id <= MaxItem; id++)
+        var last = NoItems ? 0 : MaxItem;
+        var names = new string[last + 1];
+        for (var id = 0; id <= last; id++)
             names[id] = id == 0 ? "None" : ItemName(id);
         return names;
     }

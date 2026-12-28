@@ -31,7 +31,8 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
     internal static ExpansionEngineSession Blank(ExpansionProfile profile, string? displayName)
     {
         var image = new byte[ExpansionFormat.FileSize];
-        for (var id = 0; id < ExpansionFormat.SectionCount; id++)
+        if (profile.Packed) PackedBoxes.Blank(image);
+        else for (var id = 0; id < ExpansionFormat.SectionCount; id++)
         {
             var footer = image.AsSpan(id * ExpansionFormat.SectorSize + 0xFF4);
             BinaryPrimitives.WriteUInt16LittleEndian(footer, (ushort)id);
@@ -49,11 +50,11 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         _profile = profile ?? ExpansionFormat.LooksLike(_data)
             ?? throw new InvalidDataException("These bytes are not a pokeemerald-expansion save the engine can prove.");
         _tables = _profile.TableData;
-        _sections = ExpansionFormat.SectionOffsets(_data);
+        _sections = _profile.Packed ? PackedBoxes.Sections(_data) ?? throw new InvalidDataException("This save has no complete slot.") : ExpansionFormat.SectionOffsets(_data);
         _saveBlock1 = ExpansionFormat.ReadBlock(
             _data, _sections, _profile, ExpansionFormat.SaveBlock1FirstSection,
             ExpansionFormat.SaveBlock1Sections, _profile.SaveBlock1Size);
-        _storage = ExpansionFormat.ReadBlock(
+        _storage = _profile.Packed ? PackedBoxes.Read(_data, _sections) : ExpansionFormat.ReadBlock(
             _data, _sections, _profile, ExpansionFormat.StorageFirstSection,
             ExpansionFormat.StorageSections, _profile.StorageSize);
         _displayName = displayName;
@@ -128,12 +129,15 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
     {
         var length = ExpansionFormat.Window(_profile, ExpansionFormat.SaveBlock1FirstSection);
         _saveBlock1.AsSpan(0, length).CopyTo(_data.AsSpan(_sections[ExpansionFormat.SaveBlock1FirstSection], length));
-        ExpansionFormat.WriteChecksum(_data, _sections[ExpansionFormat.SaveBlock1FirstSection], length);
+        CommitSection(ExpansionFormat.SaveBlock1FirstSection);
     }
 
-    private void CommitStorageRange(int offset, int length) =>
-        ExpansionFormat.WriteBlockRange(_data, _sections, _profile, ExpansionFormat.StorageFirstSection,
+    private void CommitStorageRange(int offset, int length)
+    {
+        if (_profile.Packed) PackedBoxes.Write(_data, _sections, _storage, offset, length);
+        else ExpansionFormat.WriteBlockRange(_data, _sections, _profile, ExpansionFormat.StorageFirstSection,
             ExpansionFormat.StorageSections, offset, _storage.AsSpan(offset, length));
+    }
 
     private void CommitSection(int sectionId) =>
         ExpansionFormat.CommitSection(_data, _sections, _profile, sectionId);
@@ -556,7 +560,9 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         if (mon is null || mon.IsEmpty)
             return new SlotSummary(box, slot, null, null, false, true);
         var (national, form, traits) = ExpansionEntity.LookOf(mon, _tables);
-        return new SlotSummary(box, slot, national, mon.Nickname, mon.IsShiny, true, form, mon.IsEgg, _tables.ItemToNational(mon.HeldItem), traits);
+        // A party Pokémon with ribbons stays out of the boxes the app writes: where the game keeps them there is not proven.
+        var movable = !_profile.Packed || box >= 0 || !PackedBoxes.HasRibbons(mon.RawRecord());
+        return new SlotSummary(box, slot, national, mon.Nickname, mon.IsShiny, movable, form, mon.IsEgg, _tables.ItemToNational(mon.HeldItem), traits);
     }
 
     public ReadOnlyMemory<byte> Serialize()
@@ -702,7 +708,8 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         if (TryMon(box, slot) is not { IsEmpty: false, LooksValid: true } mon)
             throw new InvalidOperationException("That slot is empty.");
         var format = ExpansionEntity.Of(_profile).Format;
-        return new SlotExport(mon.RawRecord()[.._profile.BoxMonSize], $"{_tables.SpeciesName(mon.Species)}.{format.ToLowerInvariant()}", format);
+        var record = mon.RawRecord()[.._profile.BoxMonSize];
+        return new SlotExport(_profile.Packed ? PackedBoxes.Normalize(record) : record, $"{_tables.SpeciesName(mon.Species)}.{format.ToLowerInvariant()}", format);
     }
 
     public bool ImportSlot(int box, int slot, byte[] fileBytes, string? format = null)
