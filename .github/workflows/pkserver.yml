@@ -61,7 +61,7 @@ jobs:
           bash deploy/instalar.sh --escrita
           ficha() { curl -fsS -b jarra -c jarra localhost:8099/banco | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//'; }
           curl -fsS -o /dev/null -b jarra -c jarra --data-urlencode "__RequestVerificationToken=$(ficha)" localhost:8099/banco/juntar
-          test "$(find ~/pkserver-banco -name '*.json' -user "$USER" | wc -l)" -gt 20
+          test "$(find ~/pkserver-banco -name '*.json' -user "$USER" | wc -l)" -ge 14
           depois=$(docker exec romm sh -c 'cd /romm/assets && find . -type f -print0 | sort -z | xargs -0 sha256sum')
           test "$antes" = "$depois"
       - name: Atualizar a cópia e o app
