@@ -47,6 +47,15 @@ internal static class PlatinumChecks
             var sample = session.Snapshot.Slots.First(s => s.Species is not null);
             var mon = session.ExportSlot(sample.Box, sample.Slot);
             check("um Pokémon sai e volta igual", mon.Format == format && PackedBoxes.Normalize(mon.Data).SequenceEqual(mon.Data));
+            // Fitas: o app lê e grava como se não houvesse nenhuma, e o resto do Pokémon fica igual.
+            var ribboned = mon.Data.ToArray();
+            PKHeX.Core.PokeCrypto.Decrypt3(ribboned);
+            for (var bit = 0; bit < 27; bit++) ribboned[0x4C + bit / 8] |= (byte)(1 << bit % 8);
+            ushort sum = 0;
+            for (var at = 0x20; at < 80; at += 2) sum += BitConverter.ToUInt16(ribboned, at);
+            BitConverter.TryWriteBytes(ribboned.AsSpan(0x1C), sum);
+            PKHeX.Core.PokeCrypto.Encrypt3(ribboned);
+            check("com fitas, entra sem elas", PackedBoxes.Normalize(ribboned).SequenceEqual(mon.Data));
             var added = 0;
             foreach (var free in session.Snapshot.Slots.Where(s => s.Box >= 0 && s.Species is null).ToList())
             {

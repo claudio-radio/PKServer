@@ -560,9 +560,7 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         if (mon is null || mon.IsEmpty)
             return new SlotSummary(box, slot, null, null, false, true);
         var (national, form, traits) = ExpansionEntity.LookOf(mon, _tables);
-        // A party Pokémon with ribbons stays out of the boxes the app writes: where the game keeps them there is not proven.
-        var movable = !_profile.Packed || box >= 0 || !PackedBoxes.HasRibbons(mon.RawRecord());
-        return new SlotSummary(box, slot, national, mon.Nickname, mon.IsShiny, movable, form, mon.IsEgg, _tables.ItemToNational(mon.HeldItem), traits);
+        return new SlotSummary(box, slot, national, mon.Nickname, mon.IsShiny, true, form, mon.IsEgg, _tables.ItemToNational(mon.HeldItem), traits);
     }
 
     public ReadOnlyMemory<byte> Serialize()

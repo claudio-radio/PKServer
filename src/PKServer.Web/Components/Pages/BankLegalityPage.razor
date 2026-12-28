@@ -1,0 +1,73 @@
+@page "/banco/legalidade"
+@inject IServiceProvider Services
+
+<PageTitle>Legalidade do banco · PKServer</PageTitle>
+<p><a href="/banco">← Voltar ao banco</a></p>
+<Done Id="@Feito" />
+<h1>Legalidade do banco</h1>
+@if (_bank is null)
+{
+    <p class="notice">A gravação está desligada neste app, então o banco também está.</p>
+    return;
+}
+@if (_total == 0 && _skipped == 0)
+{
+    <p class="muted">O banco está vazio. Abra um save e use Copiar caixa, ou toque em um Pokémon.</p>
+    return;
+}
+@if (_total > 0 && _illegal.Count == 0)
+{
+    <p class="notice good">Todos os @_total passaram na análise do PKHeX.</p>
+}
+else if (_total > 0)
+{
+    <p>Passaram @(_total - _illegal.Count) de @_total. Os outros funcionam no jogo, mas um jogo original não os geraria assim.</p>
+}
+@if (_skipped > 0)
+{
+    <p class="muted">Fora da conta, por serem de romhacks: @_skipped. A análise só conhece os jogos originais.</p>
+}
+@if (_illegal.Count > 0)
+{
+    <form method="post" action="/banco/legalizar-todos" class="panel">
+        <AntiforgeryToken />
+        <p><strong>Ajustar os que dão</strong></p>
+        <p class="muted">Mantém espécie, nível, natureza, IVs, EVs, shiny, item, apelido e treinador. Golpes, habilidade, bola e lugar de encontro podem mudar. Leva até um minuto. Se sobrar algum, toque de novo. O Histórico desfaz.</p>
+        <button class="action quiet">Ajustar todos</button>
+    </form>
+    @foreach (var box in _illegal.GroupBy(i => i.Box))
+    {
+        <h2 translate="no">@box.Key</h2>
+        <ul class="saves">
+            @foreach (var one in box)
+            {
+                <li><div>
+                    <strong>@if (one.Mon?.Icon is { } icon) { <img class="mini" src="@icon" alt="" /> } <span>@(one.Mon?.Species ?? "?")</span></strong>
+                    <small>Nv. @one.Mon?.Level, vaga @(one.Verdict.Entry.Slot + 1)</small>
+                    @if (one.Hints.Count > 0) { foreach (var hint in one.Hints) { <span class="warn">@hint</span> } }
+                    else { foreach (var line in one.Verdict.Lines.Take(3)) { <span class="warn" translate="no">@line</span> } }
+                    <a class="action quiet" href="/legalidade?de=@Mover.BankId&v=@one.Verdict.Entry.Id&tela=legalidade">Ver sugestões</a>
+                </div></li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery] private string? Feito { get; set; }
+
+    private Bank? _bank;
+    private int _total, _skipped;
+    private List<(string Box, BankVerdict Verdict, MonView? Mon, IReadOnlyList<string> Hints)> _illegal = [];
+
+    protected override void OnInitialized()
+    {
+        _bank = Services.GetService<Bank>();
+        if (_bank is null) return;
+        var all = Services.GetRequiredService<Mover>().CheckBank();
+        var boxes = _bank.Layout().Boxes;
+        (_total, _skipped) = (all.Count(v => v.Checked), all.Count(v => !v.Checked));
+        _illegal = [.. all.Where(v => v is { Checked: true, Valid: false }).OrderBy(v => v.Entry.Box).ThenBy(v => v.Entry.Slot)
+            .Select(v => (boxes[v.Entry.Box].Name, v, _bank.View(v.Entry), CheckPage.Hints(v.Lines)))];
+    }
+}

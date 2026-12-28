@@ -90,6 +90,7 @@
         <a href="/banco/pokemon.zip">Baixar todos</a>
         <a href="/busca?onde=banco&favoritos=true">Favoritos</a>
         <a href="/repetidos">Repetidos</a>
+        @if (_total > 0) { <a href="/banco/legalidade">Checar legalidade de todos</a> }
     </p>
     @if (_total == 0)
     {

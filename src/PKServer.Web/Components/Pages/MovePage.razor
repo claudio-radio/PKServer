@@ -211,7 +211,7 @@ else
         $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}{(Caixa == "1" ? "&caixa=1" : "")}{(string.IsNullOrEmpty(Tela) ? "" : $"&tela={Uri.EscapeDataString(Tela)}")}";
 
     /// <summary>A página do jogo com as duas caixas que estavam abertas; null se o texto não for uma tela.</summary>
-    internal static string? ScreenLink(string? at) => at?.Split('.') is [var save, var gameBox, var bankBox] && save.All(char.IsAsciiHexDigitLower)
+    internal static string? ScreenLink(string? at) => at == "legalidade" ? "/banco/legalidade" : at?.Split('.') is [var save, var gameBox, var bankBox] && save.All(char.IsAsciiHexDigitLower)
         && int.TryParse(gameBox, out var g) && int.TryParse(bankBox, out var b) ? $"/save/{save}?caixa={g}&banco={b}#caixas" : null;
 
     private string Adapt => $"{Link(Para!, _start)}{(Forma == "1" ? "&forma=1" : "")}".Replace("/mover?", "/adaptar?");

@@ -81,6 +81,10 @@ else if (_canWrite)
         ("EV", "Os EVs não batem com o nível ou passam do limite."),
     ];
 
+    /// <summary>O que não bate, em palavras comuns.</summary>
+    internal static List<string> Hints(IReadOnlyList<string> lines) =>
+        [.. Reasons.Where(r => lines.Any(l => l.StartsWith("Invalid", StringComparison.Ordinal) && l.Contains(r.Says, StringComparison.OrdinalIgnoreCase))).Select(r => r.Means).Distinct()];
+
     private string _back = "/";
     private string? _problem, _refused;
     private bool _canWrite;
@@ -127,7 +131,7 @@ else if (_canWrite)
         if (!Mover.IsOriginal(session)) throw new RefusedException("Este Pokémon está no formato de uma romhack, e a análise só conhece os jogos originais. Leve uma cópia para um jogo original e cheque lá.");
         _mon = SaveView.Mon(session, session.Snapshot.Slots.FirstOrDefault(s => s.Box == place.Box && s.Slot == place.Slot && s.Species is not null) ?? throw new RefusedException("Essa vaga está vazia."));
         _report = new LegalityService().Analyze(session, place.Box, place.Slot);
-        _hints = [.. Reasons.Where(r => _report.Lines.Any(l => l.StartsWith("Invalid", StringComparison.Ordinal) && l.Contains(r.Says, StringComparison.OrdinalIgnoreCase))).Select(r => r.Means).Distinct()];
+        _hints = Hints(_report.Lines);
         return true;
     }
 }

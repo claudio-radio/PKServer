@@ -156,8 +156,21 @@ internal static class BankChecks
                 lab.Mover.StartWithBank(lab.Mover.RehearseStart(new(lab.Id(Platinum), lab.Hash(Platinum), StartMode.Five, [], OnePerLine: true)).Token);
                 int Wrong() => lab.Catalog.Read(lab.Catalog.Find(lab.Id(Platinum))!, s => new PKForge.Engine.LegalityService().Sweep(s).Count(r => !r.Valid));
                 var (bad, whole) = (Wrong(), lab.In(Platinum));
+                // Os mesmos, ainda sem ajuste, para o banco.
+                var raw = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Platinum))!, x => x.Snapshot.Slots.Where(m => m is { Box: >= 0, Species: not null, IsEgg: false }).Select(m => $"{m.Box}.{m.Slot}").ToArray());
+                lab.Mover.Move(lab.Request(Platinum, raw, Mover.BankId, "") with { Copy = true });
                 lab.Mover.FixAll(lab.Id(Platinum), lab.Hash(Platinum));
                 check("legalidade: ajustar todos", Wrong() < bad && lab.In(Platinum).SequenceEqual(whole));
+                {
+                    string Faces() => string.Join("|", lab.Bank.All().OrderBy(e => e.Id).Select(e => lab.Bank.View(e)).Select(m => $"{m!.Species} {m.Level} {m.Nature} {m.Trainer} {m.Shiny} {m.Nickname} {string.Join(',', m.IVs)}"));
+                    int Off() => lab.Mover.CheckBank().Count(v => v is { Checked: true, Valid: false });
+                    var (wrong, faces, spots) = (Off(), Faces(), string.Join("|", lab.Bank.All().Select(e => $"{e.Id}{e.Place}").Order()));
+                    var once = lab.Mover.FixBank();
+                    Console.WriteLine($"      banco: {lab.Mover.CheckBank().Count} no total, ilegais {wrong} → {Off()}");
+                    check("banco: ajustar todos", Off() < wrong && Faces() == faces && string.Join("|", lab.Bank.All().Select(e => $"{e.Id}{e.Place}").Order()) == spots);
+                    lab.Ledger.Undo(once.Id, false);
+                    check("banco: desfazer o ajuste", Off() == wrong && Faces() == faces);
+                }
                 // Golpes de ovo: do GBA valem no Platinum; os que só existem no DS pedem um nascido lá.
                 {
                     lab.Mover.Create(new(lab.Id(Red), lab.Hash(Red), new Place(13, 0), false, "", 1, 5));

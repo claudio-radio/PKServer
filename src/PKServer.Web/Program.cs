@@ -271,6 +271,8 @@ if (mode.On)
         Attempt(() => legalizer.Commit(form["resultado"].ToString()), done => $"{Page(id)}?feito={done.Id}", Page(id) + "/legalidade"));
     app.MapPost("/save/{id}/legalizar-todos", IResult (string id, IFormCollection form, Mover mover) =>
         Attempt(() => mover.FixAll(id, form["h"].ToString()), done => $"{Page(id)}/legalidade?feito={done.Id}", Page(id) + "/legalidade"));
+    app.MapPost("/banco/legalizar-todos", IResult (Mover mover) =>
+        Attempt(mover.FixBank, done => $"/banco/legalidade?feito={done.Id}", "/banco/legalidade"));
     app.MapPost("/legalidade", IResult (IFormCollection form, Legalizer legalizer, Bank bank) =>
     {
         var (from, mon) = (form["de"].ToString(), form["v"].ToString());
@@ -338,7 +340,7 @@ void Tool(string action, string page, Func<Editor, string, string, IFormCollecti
     });
 
 // A tela de onde o Pokémon foi arrastado, como "id do save.caixa.caixa do banco".
-static string? Screen(string at, Operation done) => at.Split('.') is [var id, var game, var bank] && id.All(char.IsAsciiHexDigitLower) && Number(game) is { } g && Number(bank) is { } b
+static string? Screen(string at, Operation done) => at == "legalidade" ? $"/banco/legalidade?feito={done.Id}" : at.Split('.') is [var id, var game, var bank] && id.All(char.IsAsciiHexDigitLower) && Number(game) is { } g && Number(bank) is { } b
     ? $"/save/{id}?caixa={g}&banco={b}&feito={done.Id}#caixas" : null;
 
 static string BankPage(int? box, Operation done) => $"/banco?caixa={(box ?? 0) + 1}&feito={done.Id}";

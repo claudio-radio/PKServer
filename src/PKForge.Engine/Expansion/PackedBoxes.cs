@@ -28,7 +28,8 @@ internal static class PackedBoxes
     /// The bits of a decrypted record (header, then substructs 0 to 3) in order, and whether the box keeps them.
     /// Left out: the checksum, the unused bits, Tera type, Hyper Training and Dynamax. Three of the bits between
     /// the contest ribbons and the ability are taken to be the marine, land and sky ribbons: every record seen has
-    /// all its ribbons at zero, so which three they are is not proven (see <see cref="HasRibbons"/>).
+    /// all its ribbons at zero, so which three they are is not proven. A record is therefore read and written
+    /// without any ribbon (<see cref="IsRibbon"/>); one that is not touched keeps its bytes.
     /// </summary>
     private static readonly (int Width, bool Kept)[] Fields =
     [
@@ -40,6 +41,8 @@ internal static class PackedBoxes
     ];
 
     private static readonly int[] Kept = [.. KeptBits()];
+
+    private static bool IsRibbon(int bit) => bit is >= 0x4C * 8 and < 0x4C * 8 + 27;
 
     private static IEnumerable<int> KeptBits()
     {
@@ -148,10 +151,6 @@ internal static class PackedBoxes
     /// <summary>The record after a stay in a box.</summary>
     public static byte[] Normalize(ReadOnlySpan<byte> record) => Unpack(Pack(record));
 
-    /// <summary>True for a record with any ribbon. A party Pokémon's are where the expansion keeps them; where a box puts them is not proven.</summary>
-    public static bool HasRibbons(ReadOnlySpan<byte> record) =>
-        (BinaryPrimitives.ReadUInt32LittleEndian(Plain(record).AsSpan(0x4C)) & 0x07FF_FFFF) != 0;
-
     private static byte[] Plain(ReadOnlySpan<byte> record)
     {
         var plain = record[..Stored].ToArray();
@@ -166,7 +165,7 @@ internal static class PackedBoxes
         var plain = Plain(record);
         if (ChecksumOf(plain) != BinaryPrimitives.ReadUInt16LittleEndian(plain.AsSpan(0x1C))) throw new InvalidOperationException("The Pokémon's checksum doesn't match.");
         for (var i = 0; i < Kept.Length; i++)
-            if ((plain[Kept[i] >> 3] >> (Kept[i] & 7) & 1) != 0) packed[i >> 3] |= (byte)(1 << (i & 7));
+            if (!IsRibbon(Kept[i]) && (plain[Kept[i] >> 3] >> (Kept[i] & 7) & 1) != 0) packed[i >> 3] |= (byte)(1 << (i & 7));
         return packed;
     }
 
@@ -174,7 +173,7 @@ internal static class PackedBoxes
     {
         var plain = new byte[Stored];
         for (var i = 0; i < Kept.Length; i++)
-            if ((packed[i >> 3] >> (i & 7) & 1) != 0) plain[Kept[i] >> 3] |= (byte)(1 << (Kept[i] & 7));
+            if (!IsRibbon(Kept[i]) && (packed[i >> 3] >> (i & 7) & 1) != 0) plain[Kept[i] >> 3] |= (byte)(1 << (Kept[i] & 7));
         BinaryPrimitives.WriteUInt16LittleEndian(plain.AsSpan(0x1C), ChecksumOf(plain));
         PokeCrypto.Encrypt3(plain);
         return plain;
