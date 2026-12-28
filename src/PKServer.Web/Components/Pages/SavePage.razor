@@ -20,7 +20,7 @@
     {
         <p class="notice">@risk</p>
     }
-    @if (Mode.On && _readOnly is { } why && _entry.Problem is null)
+    @if (Mode.On && !_onlyCopies && _readOnly is { } why && _entry.Problem is null)
     {
         <p class="notice">@why</p>
     }
@@ -36,7 +36,9 @@
         </form>
     }
 
-    @if (_canMove && Varios)
+    @if (_onlyCopies) { <p class="muted">Dos jogos de Game Boy, o app só copia Pokémon para fora: para o banco ou, adaptados, para outro jogo.</p> }
+
+    @if ((_canMove || _onlyCopies) && Varios)
     {
         <form method="get" action="/mover">
             <input type="hidden" name="de" value="@Id" />
@@ -46,12 +48,14 @@
             <MonGrid Mons="view.Party" Slots="6" Place="equipe" Pick="@(mon => new Place(Place.Party, mon.Slot - 1).ToString())" /></section>
             <h2>Caixas</h2>
             <BoxList Boxes="_filled" Page="@($"/save/{Id}?varios=true")" Pick="place => place.ToString()" />
-            <div class="bar trio"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button><button class="action quiet" formaction="/lote" name="acao" value="apagar">Apagar</button></div>
+            @if (_onlyCopies) { <div class="bar"><button class="action">Copiar</button></div> }
+            else { <div class="bar trio"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button><button class="action quiet" formaction="/lote" name="acao" value="apagar">Apagar</button></div> }
         </form>
     }
     else
     {
         <p class="tools">
+            @if (_onlyCopies) { <a href="/save/@Id?varios=true">Marcar vários</a> }
             @if (_canMove)
             {
                 <a href="/save/@Id?varios=true">Marcar vários</a>
@@ -102,7 +106,7 @@
         else
         {
         <h2>Caixas</h2>
-        <BoxList Boxes="_filled" Page="@($"/save/{Id}?todas=true")" Action="Links" Head="_canMove ? Head : null" Empty="_canMove ? NewAt : null" />
+        <BoxList Boxes="_filled" Page="@($"/save/{Id}?todas=true")" Action="Links" Head="_canMove || _onlyCopies ? Head : null" Empty="_canMove ? NewAt : null" />
         @if (view.Boxes.Where(b => b.Mons.Count == 0).ToList() is { Count: > 0 } empty)
         {
             <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
@@ -177,7 +181,7 @@ else
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
-    private bool _canMove, _canEdit, _canBoxes, _original;
+    private bool _canMove, _canEdit, _canBoxes, _original, _onlyCopies;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
 
     private string NewAt(Place place) => $"/criar?de={Id}&em={place}";
@@ -192,6 +196,10 @@ else
             @if (_canMove && !Todas && _free is not null)
             {
                 <button class="action" form="guardar" name="v" value="@(new Place(box, mon.Slot - 1))">Copiar para o banco</button>
+            }
+            @if (_onlyCopies)
+            {
+                <a class="action" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1))">Copiar para o banco ou outro jogo</a>
             }
             @if (_canMove)
             {
@@ -228,6 +236,7 @@ else
             _view = Catalog.Read(_entry, bytes, SaveView.From);
             _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
             if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit, _canBoxes) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null, mover.WhyNotEditable(_entry, onlyMons: true) is null);
+            _onlyCopies = Services.GetService<Mover>()?.OnlyCopies(_entry) == true;
             _canMove &= _view.Boxes.Count > 0;
             if (_canMove && !Todas && !Varios && Services.GetService<Bank>() is { } bank)
             {

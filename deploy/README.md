@@ -41,7 +41,7 @@ Os nomes de Pokémon, golpes e itens ficam em inglês, exceto em espanhol. As ex
 
 - **Editar**, no detalhe de qualquer Pokémon: espécie, forma, apelido, nível, natureza, habilidade, item, golpes, PP, IVs, EVs, shiny, sexo, amizade, bola, Pokérus e treinador. Nos jogos originais e no Boundless Black 2, também origem; nos originais, concursos e fitas.
 - Vale nos jogos originais, no banco e nas romhacks que o PKForge conhece. O app relê o Pokémon depois e recusa se o jogo não guardou o que você pediu.
-- **Marcar vários** muda até 30 de uma vez: curar, IVs, EVs, PP, amizade, shiny, nível, natureza, tornar legal ou apagar.
+- **Marcar vários** lembra os marcados ao trocar de caixa, até 120: curar, IVs, EVs, PP, amizade, shiny, nível, natureza, tornar legal, favoritar ou apagar.
 - **Criar Pokémon** em uma vaga vazia, por espécie e nível ou colando um time do Showdown.
 - Por jogo: treinador e insígnias, Pokédex, presentes oficiais de evento (DS), sinais da história, papel de parede, banco de itens, análise da equipe em batalha e recursos dos jogos de DS.
 
@@ -56,7 +56,8 @@ Os nomes de Pokémon, golpes e itens ficam em inglês, exceto em espanhol. As ex
 - **Lado a lado** mostra uma caixa do jogo e uma do banco: toque no Pokémon e depois na vaga.
 - **Etiquetas** e anotação por Pokémon, e **ordenar** uma caixa ou o banco inteiro.
 - **Backup do banco** baixa um zip com tudo; restaurar junta, sem repetir nem trocar o que já está lá.
-- **Repetidos** lista o mesmo Pokémon em mais de um lugar.
+- **Repetidos** lista o mesmo Pokémon em mais de um lugar. Os da mesma linha evolutiva com o mesmo apelido aparecem lado a lado, para você escolher qual fica.
+- A **sigla** no canto diz de que jogo ele veio (E, FR, SG…; `*` quando o app não conhece), e o **coração** marca os favoritos.
 
 ## Gerações 1 a 9 nas romhacks
 
@@ -71,7 +72,8 @@ Quando o Pokémon não cabe no outro jogo, o app diz o que falta (golpes, habili
 Você escolhe nível, golpes, habilidade e se volta a uma forma anterior. **Recomeçar no nível 5** ou **no nível 1** prepara o Pokémon para o começo da história.
 
 - Vai sempre uma cópia: o original não muda.
-- IVs, natureza e shiny ficam. Ao baixar o nível, os EVs zeram.
+- IVs, natureza e shiny ficam, e dá para escolher outros. Os EVs zeram, a não ser que você marque para manter.
+- **Nascido de ovo** (jogos originais de GBA e DS e Boundless Black 2): ele choca no destino, com o seu treinador, no nível 5 (GBA) ou 1 (DS). Nos originais dá para escolher o lugar. A lista de golpes traz os de ovo em destaque.
 - Os golpes que ele aprende por nível vêm dos jogos oficiais. Em uma romhack que mudou essa lista, a sugestão é aproximada.
 - O resultado serve para jogar, não para passar em verificadores de legalidade.
 
@@ -89,7 +91,22 @@ Você escolhe nível, golpes, habilidade e se volta a uma forma anterior. **Reco
 - Entre duas romhacks do mesmo motor, o Pokémon passa inteiro, mas cada uma pode numerar espécies, golpes e itens novos do seu jeito.
 - De uma romhack para um jogo original, o Pokémon é convertido. Golpes que a geração 3 não tem viram golpes que ele aprende por nível, e o app mostra tudo antes.
 - De um jogo original para as romhacks da família do Seaglass, ele entra pela adaptação.
-- Mochila, legalidade, eventos e recursos valem só para os jogos originais.
+- Legalidade, eventos, recursos e itens-chave valem só para os jogos originais. Nas romhacks, o app muda o treinador, o dinheiro e a mochila só onde conhece o formato, e avisa.
+- FireRed & LeafGreen+: mochila e dinheiro travados. O autor avisa que mexer neles por fora corrompe o save.
+
+## Mystery Gift
+
+- **GBA:** 241 distribuições da época (Mystery Mew, WISHMKR, Aura Mew, Pokémon Center de Nova York, ovos de evento). São exemplares novos, montados com as regras do PKHeX e conferidos por ele.
+- **DS:** os cartões oficiais do banco do PKHeX. Os filtros acham os da Toys R Us e da GameStop.
+
+## Game Boy (Crystal, Gold e Silver)
+
+- O app abre o save e copia Pokémon para o banco ou, adaptados, para outro jogo. Ele não grava nesses saves.
+- O Game Boy não tinha natureza nem habilidade: o app escolhe, e você pode trocar antes.
+
+## Arrastar no computador
+
+- Na página de um jogo, arraste um Pokémon até outra vaga do jogo, da equipe ou do banco. O app mostra a prévia e pergunta se é para mover ou copiar.
 
 ## Atalho no Homepage
 

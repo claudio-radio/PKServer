@@ -89,10 +89,15 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (entry.Problem is not null) return "O formato deste save não é reconhecido com certeza. Gravar nele poderia estragá-lo.";
         try
         {
-            return catalog.Read(entry, session => session.Snapshot.Generation is >= 3 and <= 5 ? null : "O app só grava em jogos de GBA e DS.");
+            return catalog.Read(entry, session => session.Snapshot.Generation switch { >= 3 and <= 5 => null, 1 or 2 => ClassicOnly, _ => "O app só grava em jogos de GBA e DS." });
         }
         catch (Exception) { return "Não consegui abrir este save agora."; }
     }
+
+    private const string ClassicOnly = "Dos jogos de Game Boy, o app só copia Pokémon para fora. Ele ainda não grava neles.";
+
+    /// <summary>Um save de Game Boy: os Pokémon saem como cópia, e nada é gravado nele.</summary>
+    public bool OnlyCopies(SaveEntry entry) => WhyReadOnly(entry) == ClassicOnly;
 
     /// <summary>Por que os Pokémon e a mochila deste save não podem ser editados; null se podem.</summary>
     /// <param name="onlyMons">A ferramenta só mexe em Pokémon e caixas, que os jogos modificados não mudaram de lugar.</param>
@@ -150,7 +155,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (request.Copy && request.Swap) throw new RefusedException("Escolha uma vaga livre para a cópia.");
         if (request.Source == BankId) return Withdraw(request);
 
-        var source = Load(request.Source, request.SourceHash);
+        var source = Load(request.Source, request.SourceHash, copying: request.Copy && request.Target != request.Source);
         var places = request.Items.Select(i => Place.Parse(i) ?? throw new RefusedException("Vaga de origem inválida.")).ToList();
         if (request.Target == BankId) return Deposit(source, places, request);
         if (request.Swap) return Swap(source, places, request);
@@ -489,10 +494,10 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
 
     private static FileChange Change(Loaded save, byte[] after) => new(Area.Saves, save.Path, save.Label, save.Bytes, after);
 
-    private Loaded Load(string id, string hash)
+    private Loaded Load(string id, string hash, bool copying = false)
     {
         var entry = catalog.Find(id) ?? throw new RefusedException("Este save não foi encontrado.");
-        if (WhyReadOnly(entry) is { } why) throw new RefusedException(why);
+        if (WhyReadOnly(entry) is { } why && !(copying && OnlyCopies(entry))) throw new RefusedException(why);
         var bytes = catalog.Bytes(entry);
         var loaded = new Loaded(entry, bytes, Ledger.HashOf(bytes)!);
         return loaded.Hash == hash ? loaded
@@ -656,7 +661,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         else
         {
             var places = request.Items.Select(Place.Parse).OfType<Place>().ToList();
-            travelers = Read(Load(request.Source, request.SourceHash), session => Take(session, places));
+            travelers = Read(Load(request.Source, request.SourceHash, copying: true), session => Take(session, places, leaving: false));
         }
         return [.. travelers.Select(t => Read(target, scratch =>
         {

@@ -22,7 +22,7 @@ public sealed partial class Mover
         var names = bank.Names().ToList();
         List<FileChange> changes = [];
         var (now, count, skipped) = (DateTime.UtcNow, 0, 0);
-        foreach (var save in saves.Where(s => WhyReadOnly(s) is null))
+        foreach (var save in saves.Where(s => WhyReadOnly(s) is null || OnlyCopies(s)))
         {
             var label = LabelOf(save);
             var fresh = catalog.Read(save, session => session.Snapshot.Slots.Where(s => s is { Species: not null, IsEgg: false }).Select(s =>

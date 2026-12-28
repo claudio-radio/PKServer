@@ -9,8 +9,9 @@ public sealed record MonView(int Slot, int Type, string Species, string? Nicknam
     string? Item, string Nature, string Ability, string Trainer, IReadOnlyList<string> Moves,
     IReadOnlyList<int> IVs, IReadOnlyList<int> EVs, int SpeciesId, IReadOnlyList<int> Types, string? Icon = null, int Form = 0, string Key = "", string? Art = null);
 
-public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons)
+public sealed record BoxView(int Number, string Name, IReadOnlyList<MonView> Mons, int Size = BoxView.Slots)
 {
+    /// <summary>Do GBA em diante e no banco. As caixas do Game Boy têm 20.</summary>
     public const int Slots = 30;
 }
 
@@ -25,10 +26,10 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
         return new(
             [.. filled.Where(s => s.Box == -1).OrderBy(s => s.Slot).Select(s => Mon(session, s))],
             [.. session.Snapshot.Slots.Where(s => s.Box >= 0).Select(s => s.Box).Distinct().Order().Select(box =>
-                new BoxView(box + 1, session.GetBoxName(box), [.. filled.Where(s => s.Box == box).OrderBy(s => s.Slot).Select(s => Mon(session, s))]))]);
+                new BoxView(box + 1, session.GetBoxName(box), [.. filled.Where(s => s.Box == box).OrderBy(s => s.Slot).Select(s => Mon(session, s))], session.Snapshot.Slots.Count(s => s.Box == box)))]);
     }
 
-    /// <summary><see cref="MonView.Key"/> é o mesmo em toda cópia de um Pokémon: número interno, treinador e linha evolutiva.</summary>
+    /// <summary><see cref="MonView.Key"/> é o mesmo em toda cópia de um Pokémon: número interno, treinador e linha evolutiva. No Game Boy, que não tinha esse número, valem os IVs.</summary>
     public static MonView Mon(ISaveEngineSession session, SlotSummary slot)
     {
         var text = GameInfo.GetStrings("en");
@@ -37,10 +38,11 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
         int[] moves = [d.Move1, d.Move2, d.Move3, d.Move4];
         return new(slot.Slot + 1, d.Types?.FirstOrDefault() ?? 0, d.SpeciesName, slot.Nickname, d.Level, slot.IsShiny, slot.IsEgg, slot.IsLegal && !Misread(session, slot.Box, slot.Slot),
             d.HeldItem == 0 ? null : Name(items, d.HeldItem),
-            Name(text.natures, d.Nature), d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
+            // Natureza e habilidade nasceram no GBA.
+            session.Generation < 3 ? "" : Name(text.natures, d.Nature), session.Generation < 3 ? "" : d.AbilityName ?? Name(text.abilitylist, d.Ability), d.OriginalTrainer,
             [.. moves.Select((id, i) => d.MoveNames?.ElementAtOrDefault(i) ?? (id == 0 ? "" : Name(text.movelist, id))).Where(n => n != "")],
             d.IVs, d.EVs, d.Species, d.Types ?? [], Icons.Box(slot.IsEgg ? default : slot.Look), d.Form,
-            $"{session.GetRngInfo(slot.Box, slot.Slot).Pid:X8}/{d.OriginalTrainer}/{Family.First(d.Species)}", Icons.Of(slot.IsEgg ? default : slot.Look));
+            $"{(session.Generation < 3 ? string.Join('.', d.IVs) : $"{session.GetRngInfo(slot.Box, slot.Slot).Pid:X8}")}/{d.OriginalTrainer}/{Family.First(d.Species)}", Icons.Of(slot.IsEgg ? default : slot.Look));
     }
 
     /// <summary>Nos jogos originais de GBA, um Pokémon em 65.536 é lido errado pelo PKHeX. Mexer nele o estragaria.</summary>

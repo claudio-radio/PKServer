@@ -104,7 +104,7 @@ public sealed partial class Mover
                     return Describe(session, new(0, 0), entry.Data, entry.Format, entry.Slot);
                 });
             })]
-            : Read(Load(request.Source, request.SourceHash), session => request.Items.Select(i =>
+            : Read(Load(request.Source, request.SourceHash, copying: true), session => request.Items.Select(i =>
             {
                 var place = Place.Parse(i) ?? throw new RefusedException("Vaga de origem inválida.");
                 var taken = Take(session, [place], leaving: false)[0];
@@ -118,6 +118,11 @@ public sealed partial class Mover
         var slot = session.Snapshot.Slots.First(s => s.Box == place.Box && s.Slot == place.Slot);
         var detail = session.ReadEntity(place.Box, place.Slot);
         var view = SaveView.Mon(session, slot);
+        if (session.Generation < 3)
+        {
+            // O Game Boy usa outra escala de IVs e outro tipo de esforço, e não tinha natureza: ela sai dos IVs, para ser sempre a mesma.
+            detail = detail with { IVs = [.. detail.IVs.Select(v => v * 2 + 1)], EVs = [0, 0, 0, 0, 0, 0], Nature = (detail.IVs.Sum() + detail.Level) % 25 };
+        }
         return new(new(data, format, detail.SpeciesName, detail.Species, from), detail, view, view.Item);
     }
 
@@ -151,7 +156,8 @@ public sealed partial class Mover
         var lost = had.Select((m, i) => m != 0 && target.StoresMove(m) ? null : detail.MoveNames?.ElementAtOrDefault(i) ?? (m == 0 ? null : moveNames[m])).OfType<string>().Where(m => m.Length > 0).ToList();
         if (lost.Count > 0) problems.Add($"Golpes que este jogo não tem: {string.Join(", ", lost)}.");
         if (abilities.Count > 0 && abilities.All(a => a.a != detail.Ability || detail.AbilityName is not null))
-            problems.Add($"Neste jogo, {Collection.SpeciesName(chosen)} não pode ter a habilidade {original.View.Ability}.");
+            if (original.View.Ability.Length == 0) problems.Add("O Game Boy não tinha natureza nem habilidade. O app escolheu, e você pode trocar abaixo.");
+            else problems.Add($"Neste jogo, {Collection.SpeciesName(chosen)} não pode ter a habilidade {original.View.Ability}.");
         var item = original.ItemName is { } held && ItemId(target, held) > 0 ? held : null;
         if (original.ItemName is not null && item is null) problems.Add($"O item {original.ItemName} não existe neste jogo e fica para trás.");
         if (detail.Form != 0) problems.Add("Ele tem uma forma especial, que pode não passar.");

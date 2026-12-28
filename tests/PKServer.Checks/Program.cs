@@ -4,7 +4,12 @@ using PKForge.Engine;
 using PKHeX.Core;
 using PKServer.Web;
 
-// Uso: sem argumentos, roda as verificações. "--demo PASTA" só grava os saves sintéticos.
+// Uso: sem argumentos, roda as verificações. "--demo PASTA" só grava os saves sintéticos, e "--crystal ARQUIVO", um Crystal.
+if (args is ["--crystal", var crystal])
+{
+    File.WriteAllBytes(crystal, Synthetic.Crystal());
+    return 0;
+}
 if (args is ["--demo", var demo])
 {
     Synthetic.Fill(demo);
@@ -114,6 +119,24 @@ internal static class Synthetic
         File.WriteAllBytes(Path.Combine(saves, "state disfarcado.sav"), [.. "RASTATE\x01"u8, .. damaged, .. damaged, .. damaged]);
         File.WriteAllBytes(Path.Combine(saves, "enorme.sav"), new byte[SaveCatalog.MaxBytes + 1]);
         File.WriteAllBytes(Path.Combine(states, "FireRed.state"), new byte[400_000]);
+    }
+
+    /// <summary>Um Crystal internacional, com um Typhlosion shiny na primeira vaga. O emulador ainda soma o relógio no fim.</summary>
+    public static byte[] Crystal()
+    {
+        var save = new SAV2(new byte[0x8000], LanguageID.English, GameVersion.C) { OT = "ANA", TID16 = 1234, Money = 3000 };
+        PK2 Mon(Species species, byte level, bool shiny, params Move[] moves)
+        {
+            var mon = new PK2 { Species = (ushort)species, CurrentLevel = level, OriginalTrainerName = "ANA", TID16 = 1234, Nickname = SpeciesName.GetSpeciesNameGeneration((ushort)species, 2, 2), OriginalTrainerFriendship = 70 };
+            mon.SetIVs(shiny ? [10, 10, 10, 10, 10, 10] : [9, 8, 7, 6, 5, 5]);
+            mon.SetMoves([.. moves.Select(m => (ushort)m).Concat(new ushort[4]).Take(4)]);
+            mon.ResetPartyStats();
+            return mon;
+        }
+        save.SetPartySlotAtIndex(Mon(Species.Meganium, 40, false, Move.RazorLeaf, Move.Synthesis), 0);
+        save.SetBoxSlotAtIndex(Mon(Species.Typhlosion, 44, true, Move.FlameWheel, Move.Swift, Move.Cut), 0, 0);
+        save.SetBoxSlotAtIndex(Mon(Species.Snorlax, 50, false, Move.BodySlam, Move.Rest), 3, 0);
+        return [.. save.Write().ToArray(), .. new byte[16]];
     }
 
     public static byte[] FireRed(bool mail = false)

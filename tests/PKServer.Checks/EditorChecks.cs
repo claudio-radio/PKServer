@@ -278,6 +278,40 @@ internal static class EditorChecks
                 finally { File.Delete(Path.Combine(lab.Saves, path)); }
             });
 
+        Works("Crystal: copiar para o banco e para outros jogos", () =>
+        {
+            const string crystal = "g/Pokemon Crystal.srm";
+            Add(crystal, Synthetic.Crystal());
+            try
+            {
+                var entry = lab.Catalog.Find(lab.Id(crystal))!;
+                if (entry.Description is null || entry.Problem is not null) { Console.WriteLine($"DIAG crystal {entry.Description?.GameName} {entry.Problem}"); return false; }
+                var bytes = File.ReadAllBytes(Path.Combine(lab.Saves, crystal));
+                var view = Read(crystal, SaveView.From);
+                Console.WriteLine($"      {entry.Description.GameName}: {view.Boxes.Count} caixas de {view.Boxes[0].Size}, {string.Join(", ", view.Party.Concat(view.Boxes.SelectMany(b => b.Mons)).Select(m => $"{m.Species} {m.Level}{(m.Shiny ? "*" : "")} {m.Slot} {string.Join("/", m.Moves)} {string.Join(",", m.IVs)}"))}");
+                bool No(Action act) { try { act(); return false; } catch (RefusedException) { return true; } }
+                var locked = lab.Mover.OnlyCopies(entry) && No(() => lab.Mover.Move(lab.Request(crystal, ["0.0"], Mover.BankId, "21.0"))) && No(() => lab.Mover.Delete(lab.Id(crystal), lab.Hash(crystal), ["0.0"])) && No(() => editor.Edit(lab.Id(crystal), lab.Hash(crystal), new(0, 0), new(Level: 9), true));
+                lab.Mover.Move(lab.Request(crystal, ["0.0"], Mover.BankId, "21.0") with { Copy = true });
+                var kept = lab.Bank.Layout().At[new(21, 0)];
+                var seen = lab.Bank.View(kept)!;
+                var ok = locked && seen is { Species: "Typhlosion", Shiny: true };
+                foreach (var target in new[] { Red, Emerald, Glass, Soul, Platinum, Black2, Boundless })
+                    foreach (var (source, item) in new[] { (crystal, "0.0"), (Mover.BankId, kept.Id) })
+                    {
+                        AdaptRequest ask = new(source == Mover.BankId ? source : lab.Id(source), source == Mover.BankId ? "" : lab.Hash(source), [item], lab.Id(target), lab.Hash(target), new Place(11, 3));
+                        lab.Mover.Adapt(ask);
+                        var now = At(target, new(11, 3));
+                        if (now is not { Species: 157, Level: 44, IsShiny: true }) { Console.WriteLine($"DIAG {target} {now.Species} {now.Level} {now.IsShiny}"); ok = false; }
+                        lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+                    }
+                var had = lab.Bank.All().Count;
+                lab.Mover.Collect([entry]);
+                ok &= lab.Bank.All().Count == had + 2;
+                return ok && File.ReadAllBytes(Path.Combine(lab.Saves, crystal)).SequenceEqual(bytes);
+            }
+            finally { File.Delete(Path.Combine(lab.Saves, crystal)); }
+        });
+
         Works("fakemon: jogo bloqueado", () =>
         {
             const string ghost = "h/Pokemon - Ghost Grey (v1.2) [2026-12-28_01-00-00].srm";

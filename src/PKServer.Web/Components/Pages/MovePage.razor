@@ -145,6 +145,10 @@ else
         {
             <button class="action">Trocar</button>
         }
+        else if (_onlyCopies)
+        {
+            <button class="action" name="copiar" value="1">Copiar</button>
+        }
         else if (Caixa == "1")
         {
             <div class="pair"><button class="action" name="copiar" value="1">Copiar</button><button class="action quiet">Mover</button></div>
@@ -186,7 +190,7 @@ else
     private string _names = "", _from = "", _to = "Banco", _back = "/";
     private Place? _start;
     private string? _swapWith;
-    private bool _shared;
+    private bool _shared, _onlyCopies;
     private IReadOnlyList<Crossing> _crossings = [];
     private SaveView? _view;
     private IReadOnlyList<(SaveEntry Entry, string? Blocked)> _targets = [];
@@ -228,6 +232,7 @@ else
         else
         {
             if (De is null || Catalog.Find(De) is not { Description: not null } source) return "O save de origem não foi encontrado.";
+            _onlyCopies = mover.OnlyCopies(source);
             var bytes = Catalog.Bytes(source);
             if (Ledger.HashOf(bytes) != H) return "O save mudou desde que você abriu a página. Volte e escolha de novo.";
             var places = V.Select(Place.Parse).ToList();
@@ -243,7 +248,7 @@ else
         {
             // O próprio save primeiro; dos outros, só a versão mais nova de cada partida.
             _targets = [.. Catalog.List().Groups.Select(g => g.Older.Append(g.Latest).FirstOrDefault(s => s.Id == De) ?? g.Latest)
-                .Where(s => s.Description is not null).OrderBy(s => s.Id != De).Select(s => (s, mover.WhyReadOnly(s)))];
+                .Where(s => s.Description is not null && !(s.Id == De && _onlyCopies)).OrderBy(s => s.Id != De).Select(s => (s, mover.WhyReadOnly(s)))];
         }
         else if (Para == Mover.BankId)
         {

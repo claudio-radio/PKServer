@@ -11,8 +11,8 @@
 @foreach (var box in Boxes)
 {
     <section class="box w@((box.Number - 1) % 6)" id="caixa@(box.Number)">
-    <h3>@box.Name <small>@box.Mons.Count/@BoxView.Slots</small> @Head?.Invoke(box)</h3>
-    <MonGrid Mons="box.Mons" Slots="BoxView.Slots" Place="@($"c{box.Number}")" Action="Action is null ? null : Action(box.Number - 1)"
+    <h3>@box.Name <small>@box.Mons.Count/@box.Size</small> @Head?.Invoke(box)</h3>
+    <MonGrid Mons="box.Mons" Slots="box.Size" Place="@($"c{box.Number}")" Action="Action is null ? null : Action(box.Number - 1)"
              Pick="Pick is null ? null : mon => Pick(new Place(box.Number - 1, mon.Slot - 1))"
              Free="Free is null ? null : slot => Free(new Place(box.Number - 1, slot - 1))"
              Empty="Empty is null ? null : slot => Empty(new Place(box.Number - 1, slot - 1))"
