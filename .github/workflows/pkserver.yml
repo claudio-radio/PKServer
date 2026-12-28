@@ -20,8 +20,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.403
-      - run: dotnet test tests/PKForge.Domain.Tests/PKForge.Domain.Tests.csproj -c Release
-      - run: dotnet test tests/PKForge.Engine.Tests/PKForge.Engine.Tests.csproj -c Release
+      - name: Testes do PKForge (Domain)
+        run: |
+          dotnet test tests/PKForge.Domain.Tests/PKForge.Domain.Tests.csproj -c Release > teste.log 2>&1 && tail -n 3 teste.log || {
+            echo "::error::$(grep -E '\[FAIL\]|Error Message|Assert|Expected|Actual|error|Failed' teste.log | head -n 25 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      - name: Testes do PKForge (Engine)
+        run: |
+          dotnet test tests/PKForge.Engine.Tests/PKForge.Engine.Tests.csproj -c Release > teste.log 2>&1 && tail -n 3 teste.log || {
+            echo "::error::$(grep -E '\[FAIL\]|Error Message|Assert|Expected|Actual|error|Failed' teste.log | head -n 25 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
 
   instalar:
     runs-on: ubuntu-latest
