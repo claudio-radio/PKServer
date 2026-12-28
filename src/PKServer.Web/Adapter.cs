@@ -6,7 +6,12 @@ namespace PKServer.Web;
 
 /// <summary>Como o Pokémon deve ficar no jogo de destino.</summary>
 /// <param name="Ability">Null quando o motor não deixa escolher nesse jogo.</param>
-public sealed record AdaptWish(int Species, int Level, IReadOnlyList<int> Moves, int? Ability, bool KeepItem, bool KeepEvs);
+/// <param name="IVs">Null para manter os dele, como na natureza e no shiny.</param>
+/// <param name="EVs">Vale quando não é para manter; null para zerar.</param>
+/// <param name="Egg">Nasce de um ovo no jogo de destino, com o treinador de lá.</param>
+/// <param name="HatchedAt">Onde o ovo chocou; null para o lugar que o jogo costuma gravar.</param>
+public sealed record AdaptWish(int Species, int Level, IReadOnlyList<int> Moves, int? Ability, bool KeepItem, bool KeepEvs,
+    IReadOnlyList<int>? IVs = null, IReadOnlyList<int>? EVs = null, int? Nature = null, bool? Shiny = null, bool Egg = false, int? HatchedAt = null);
 
 public sealed record AdaptMove(int Id, string Name, int? Level);
 
@@ -14,12 +19,16 @@ public sealed record AdaptMove(int Id, string Name, int? Level);
 /// <param name="Problems">Avisos já em português.</param>
 /// <param name="Line">Ele e as formas anteriores que o destino tem.</param>
 /// <param name="Learned">O que ele aprende por nível até o nível escolhido.</param>
+/// <param name="EggMoves">O que a linha dele pode herdar ao nascer.</param>
+/// <param name="CanHatch">O motor sabe fazer um ovo da linha dele neste jogo.</param>
+/// <param name="Places">Onde um ovo pode chocar neste jogo.</param>
 public sealed record AdaptPlan(MonView Mon, IReadOnlyList<string> Problems, AdaptWish Wish, IReadOnlyList<(int Id, string Name)> Line,
-    IReadOnlyList<AdaptMove> Learned, IReadOnlyList<AdaptMove> Others, IReadOnlyList<(int Id, string Name)> Abilities, string? Item);
+    IReadOnlyList<AdaptMove> Learned, IReadOnlyList<AdaptMove> Others, IReadOnlyList<(int Id, string Name)> Abilities, string? Item,
+    IReadOnlyList<AdaptMove> EggMoves, bool CanHatch, IReadOnlyList<NamedChoice> Places, EntityDetail Detail);
 
 /// <param name="First">Volta para a primeira forma da linha, para recomeçar a história com ele.</param>
 /// <param name="Wish">Null para decidir sozinho, que é como vários vão de uma vez.</param>
-public sealed record AdaptRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place Start, AdaptWish? Wish = null, int? Level = null, bool First = false, bool Shape = false);
+public sealed record AdaptRequest(string Source, string SourceHash, IReadOnlyList<string> Items, string Target, string TargetHash, Place Start, AdaptWish? Wish = null, int? Level = null, bool First = false, bool Shape = false, bool Egg = false, bool KeepEvs = false);
 
 /// <summary>
 /// Leva um Pokémon a um jogo que não o aceita como ele é, com golpes, habilidade e nível que o jogo tem.
@@ -107,16 +116,16 @@ public sealed partial class Mover
         if (detail.Species <= 0) throw new RefusedException($"O app não sabe qual Pokémon é {name} fora da romhack dele.");
         var line = Family.Line(detail.Species).Where(s => Exists(target, s)).Select(s => (s, Collection.SpeciesName(s))).ToList();
         if (line.Count == 0) throw new RefusedException($"{name} não existe no jogo de destino, nem as formas anteriores dele.");
-        var chosen = species ?? (request.First ? line[^1].s : line.Any(l => l.s == detail.Species) ? detail.Species : line[0].s);
+        var chosen = species ?? (request.First || request.Egg ? line[^1].s : line.Any(l => l.s == detail.Species) ? detail.Species : line[0].s);
         if (line.All(l => l.s != chosen)) throw new RefusedException("Essa espécie não faz parte da linha dele neste jogo.");
-        var at = request.Level ?? detail.Level;
+        var at = request.Level ?? (request.Egg ? EggService.HatchLevel(target) : detail.Level);
         if (at is < 1 or > 100) throw new RefusedException("O nível vai de 1 a 100.");
 
         var moveNames = GameInfo.GetStrings("en").movelist;
         var learned = Learned(target, chosen, at);
         int[] had = [detail.Move1, detail.Move2, detail.Move3, detail.Move4];
         // Mais fraco ou em outra forma, ele recomeça com os golpes do nível; senão, fica com os que o jogo tem.
-        var restarts = request.First || at < detail.Level || chosen != detail.Species;
+        var restarts = request.First || request.Egg || at < detail.Level || chosen != detail.Species;
         var kept = restarts ? [] : had.Where(m => m != 0 && target.StoresMove(m)).ToList();
         var moves = kept.Concat(learned.Select(l => l.Id).Reverse()).Distinct().Take(4).ToList();
         if (moves.Count == 0) moves.Add(Tackle);
@@ -136,14 +145,23 @@ public sealed partial class Mover
         if (original.ItemName is not null && item is null) problems.Add($"O item {original.ItemName} não existe neste jogo e fica para trás.");
         if (detail.Form != 0) problems.Add("Ele tem uma forma especial, que pode não passar.");
 
-        return new(original.View, problems, new(chosen, at, moves, ability, item is not null, !request.First && at >= detail.Level), line, learned,
-            [.. Enumerable.Range(1, moveNames.Length - 1).Where(m => target.StoresMove(m) && moveNames[m].Length > 0 && learned.All(l => l.Id != m))
-                .Select(m => new AdaptMove(m, moveNames[m], null)).OrderBy(m => m.Name, StringComparer.Ordinal)], abilities, item);
+        var inherited = Inherited(target, chosen).Where(m => learned.All(l => l.Id != m)).Select(m => new AdaptMove(m, moveNames[m], null)).OrderBy(m => m.Name, StringComparer.Ordinal).ToList();
+        var hatches = CanHatch(target, chosen);
+        if (request.Egg && !hatches) throw new RefusedException($"Neste jogo o app não sabe fazer {name} nascer de um ovo.");
+        return new(original.View, problems, new(chosen, at, moves, ability, item is not null, request.KeepEvs, Egg: request.Egg), line, learned,
+            [.. Enumerable.Range(1, moveNames.Length - 1).Where(m => target.StoresMove(m) && moveNames[m].Length > 0 && learned.All(l => l.Id != m) && inherited.All(l => l.Id != m))
+                .Select(m => new AdaptMove(m, moveNames[m], null)).OrderBy(m => m.Name, StringComparer.Ordinal)], abilities, item, inherited, hatches, hatches ? EggService.GetHatchLocations(target) : [], detail);
     }
 
     private static void Build(ISaveEngineSession session, Place place, Original original, AdaptWish wish)
     {
-        var (detail, traveler) = (original.Detail, original.Traveler);
+        var (own, traveler) = (original.Detail, original.Traveler);
+        var detail = own with { Nature = wish.Nature ?? own.Nature, IVs = wish.IVs ?? own.IVs, IsShiny = wish.Shiny ?? own.IsShiny };
+        var caps = session.GetTrainingCaps();
+        if (wish.Nature is < 0 or > 24) throw new RefusedException("Essa natureza não existe.");
+        if (wish.IVs is { } ivs && (ivs.Count != 6 || ivs.Any(v => v < 0 || v > caps.IvMax))) throw new RefusedException($"Cada IV vai de 0 a {caps.IvMax}.");
+        if (wish.EVs is { } asked && (asked.Count != 6 || asked.Any(v => v < 0 || v > caps.EvMax) || asked.Sum() > Editor.MaxEvTotal))
+            throw new RefusedException($"Cada EV vai de 0 a {caps.EvMax}, e a soma vai até {Editor.MaxEvTotal}.");
         if (wish.Level is < 1 or > 100) throw new RefusedException("O nível vai de 1 a 100.");
         if (!Family.Line(detail.Species).Contains(wish.Species) || !Exists(session, wish.Species)) throw new RefusedException("Essa espécie não faz parte da linha dele neste jogo.");
         var moves = wish.Moves.Where(m => m > 0).ToList();
@@ -152,14 +170,14 @@ public sealed partial class Mover
         if (wish.Ability is { } wanted && !session.GetAbilityChoices(wish.Species, 0).Contains(wanted)) throw new RefusedException("Ele não pode ter essa habilidade neste jogo.");
         while (moves.Count < 4) moves.Add(0);
         var item = wish.KeepItem && original.ItemName is { } held ? ItemId(session, held) : 0;
-        IReadOnlyList<int> evs = wish.KeepEvs ? detail.EVs : [0, 0, 0, 0, 0, 0];
+        IReadOnlyList<int> evs = wish.KeepEvs ? detail.EVs : wish.EVs ?? [0, 0, 0, 0, 0, 0];
         var edit = new EntityEdit(Level: wish.Level, Ability: wish.Ability, HeldItem: item, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: evs);
         // O nome da espécie não é apelido, e em outra forma ele muda junto.
         var nickname = Collection.SameName(detail.Nickname, detail.SpeciesName) || detail.Nickname.Length == 0 ? null : detail.Nickname;
 
         if (Imports(session, place, traveler))
         {
-            session.ApplyEdit(place.Box, place.Slot, edit with { Species = wish.Species != detail.Species ? wish.Species : null });
+            session.ApplyEdit(place.Box, place.Slot, edit with { Species = wish.Species != detail.Species ? wish.Species : null, Nature = wish.Nature, IVs = wish.IVs });
             // As romhacks guardam o nome da espécie como apelido, e ele não muda sozinho.
             if (nickname is null && session.ReadEntity(place.Box, place.Slot).Nickname is var kept && !Collection.SameName(kept, Collection.SpeciesName(wish.Species)))
                 session.ApplyEdit(place.Box, place.Slot, new(Nickname: Collection.SpeciesName(wish.Species)));
@@ -181,13 +199,59 @@ public sealed partial class Mover
         // Shiny sai do número interno e do ID do treinador: a conversão pode acertar a conta por acaso.
         if (session.ReadEntity(place.Box, place.Slot).IsShiny != detail.IsShiny) session.ApplyEdit(place.Box, place.Slot, new(IsShiny: detail.IsShiny));
 
+        if (wish.Egg) Hatch(session, place, original, wish, edit, nickname);
+
         // O motor pula em silêncio alguns campos que o jogo não guarda: conferir é a única prova.
         var now = session.ReadEntity(place.Box, place.Slot);
         int[] got = [now.Move1, now.Move2, now.Move3, now.Move4];
         if (now.Species != wish.Species || now.Level != wish.Level || !got.Where(m => m > 0).Order().SequenceEqual(moves.Where(m => m > 0).Order())
-            || now.IsShiny != detail.IsShiny || (wish.Ability is { } ability && now.Ability != ability))
+            || now.IsShiny != detail.IsShiny || (wish.Nature is { } nature && now.Nature != nature) || (wish.IVs is not null && !now.IVs.SequenceEqual(wish.IVs)) || (wish.Ability is { } ability && now.Ability != ability))
             throw new RefusedException($"O jogo não guardou {traveler.Name} como pedido. Nada foi gravado.");
     }
+
+    /// <summary>Troca o Pokémon da vaga por um que nasceu de um ovo no jogo, com a mesma natureza, os mesmos IVs e o mesmo shiny.</summary>
+    private static void Hatch(ISaveEngineSession session, Place place, Original original, AdaptWish wish, EntityEdit edit, string? nickname)
+    {
+        var name = original.Traveler.Name;
+        var before = session.ReadEntity(place.Box, place.Slot);
+        if (!CanHatch(session, wish.Species)) throw new RefusedException($"Neste jogo o app não sabe fazer {name} nascer de um ovo.");
+        var egg = EggService.MakeEgg(session, place.Box, place.Slot);
+        if (!egg.Success || !EggService.Hatch(session, place.Box, place.Slot).Success) throw new RefusedException($"Neste jogo o app não sabe fazer {name} nascer de um ovo.");
+        if (wish.HatchedAt is { } at)
+        {
+            if (EggService.GetHatchLocations(session).All(l => l.Id != at)) throw new RefusedException("Um ovo não choca nesse lugar neste jogo.");
+            session.ApplyMetEdit(place.Box, place.Slot, new(MetLocation: at));
+        }
+        var born = session.ReadEntity(place.Box, place.Slot);
+        session.ApplyEdit(place.Box, place.Slot, edit with
+        {
+            Species = wish.Species != born.Species ? wish.Species : null, Nickname = nickname,
+            Nature = born.Nature != before.Nature ? before.Nature : null, IVs = born.IVs.SequenceEqual(before.IVs) ? null : before.IVs,
+        });
+        if (session.ReadEntity(place.Box, place.Slot).IsShiny != before.IsShiny) session.ApplyEdit(place.Box, place.Slot, new(IsShiny: before.IsShiny));
+        var now = session.ReadEntity(place.Box, place.Slot);
+        if (now.Nature != before.Nature || !now.IVs.SequenceEqual(before.IVs)) throw new RefusedException($"O jogo não guardou {name} como pedido. Nada foi gravado.");
+    }
+
+    private static bool CanHatch(ISaveEngineSession session, int species) => EggService.IsSupported(session) && Breeding.CanHatchAsEgg((ushort)Family.First(species));
+
+    /// <summary>Os golpes que a linha dele herda, no jogo mais parecido que conhece a espécie.</summary>
+    private static IReadOnlyList<int> Inherited(ISaveEngineSession session, int species)
+    {
+        var first = (ushort)Family.First(species);
+        foreach (var version in Versions(session))
+        {
+            try
+            {
+                List<int> moves = [.. GameData.GetLearnSource(version).GetEggMoves(first, 0).ToArray().Select(m => (int)m).Where(m => m > 0 && session.StoresMove(m)).Distinct()];
+                if (moves.Count > 0) return moves;
+            }
+            catch (Exception) { } // Essa versão não conhece a espécie.
+        }
+        return [];
+    }
+
+    private static GameVersion[] Versions(ISaveEngineSession session) => !IsOriginal(session) ? Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };
 
     private static bool Imports(ISaveEngineSession session, Place place, Traveler traveler) => traveler.Data.Length > 0 && (session is SaveEngineSession original
         ? original.ImportSlotWithReport(place.Box, place.Slot, traveler.Data.ToArray(), out _, traveler.Format) is not null
@@ -250,8 +314,7 @@ public sealed partial class Mover
     internal static List<AdaptMove> Learned(ISaveEngineSession session, int species, int level)
     {
         var names = GameInfo.GetStrings("en").movelist;
-        var versions = !IsOriginal(session) ? Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };
-        foreach (var version in versions)
+        foreach (var version in Versions(session))
         {
             Learnset set;
             try { set = GameData.GetLearnSource(version).GetLearnset((ushort)species, 0); }

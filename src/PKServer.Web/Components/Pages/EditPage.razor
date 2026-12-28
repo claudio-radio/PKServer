@@ -226,7 +226,7 @@
     private static int[] Moves(EntityDetail mon) => [mon.Move1, mon.Move2, mon.Move3, mon.Move4];
 
     // Qual atributo sobe e qual desce, na ordem do jogo.
-    private static string NatureLabel(int nature)
+    internal static string NatureLabel(int nature)
     {
         string[] order = ["Atk", "Def", "Spe", "SpA", "SpD"];
         var name = GameInfo.GetStrings("en").natures[nature];
@@ -237,7 +237,7 @@
 
     private RenderFragment Quick(string action, string label) => @<form method="post" action="/pokemon/@action">@Common()<input type="hidden" name="ilegal" value="true" /><button class="action quiet">@label</button></form>;
 
-    private static RenderFragment Six(string name, IReadOnlyList<int> values, int max) => @<div class="six">
+    internal static RenderFragment Six(string name, IReadOnlyList<int> values, int max) => @<div class="six">
         @for (var i = 0; i < 6; i++) { <label><span>@StatNames[i]</span><input type="number" name="@name" min="0" max="@max" value="@values[i]" required /></label> }
     </div>;
 

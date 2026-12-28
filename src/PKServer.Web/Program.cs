@@ -121,8 +121,12 @@ if (mode.On)
             var place = Place.Parse(Field("em")) ?? throw new RefusedException("Vaga de destino inválida.");
             // Um campo que falta ou não é número vira 0, que a conferência recusa.
             var wish = Field("especie") is { Length: > 0 } species ? new AdaptWish(Number(species) ?? 0, Number(Field("nivel")) ?? 0, [.. form["golpe"].Select(m => Number(m) ?? 0)],
-                Field("habilidade") is { Length: > 0 } ability ? Number(ability) ?? 0 : null, Field("item") == "true", Field("evs") == "true") : null;
-            return mover.Adapt(new(from, Field("h"), [.. form["v"].OfType<string>()], to, Field("hp"), place, wish, Number(Field("nivel")), Field("inicio") == "1", Field("forma") == "1"));
+                Field("habilidade") is { Length: > 0 } ability ? Number(ability) ?? 0 : null, Field("item") == "true", Field("evs") == "true",
+                form.ContainsKey("iv") && Field("ivs") != "true" ? Field("ivMax") == "true" ? [31, 31, 31, 31, 31, 31] : [.. form["iv"].Select(v => Number(v) ?? -1)] : null,
+                form.ContainsKey("ev") ? Field("evMax") == "true" ? [85, 85, 85, 85, 85, 85] : [.. form["ev"].Select(v => Number(v) ?? -1)] : null,
+                form.ContainsKey("natureza") && Field("mesma") != "true" ? Number(Field("natureza")) ?? -1 : null,
+                form.ContainsKey("iv") ? Field("shiny") == "true" : null, Field("ovo") == "1", Number(Field("local"))) : null;
+            return mover.Adapt(new(from, Field("h"), [.. form["v"].OfType<string>()], to, Field("hp"), place, wish, Number(Field("nivel")), Field("inicio") == "1", Field("forma") == "1", Field("ovo") == "1", Field("evs") == "true"));
         }, done => $"{Page(to)}?feito={done.Id}", Page(from));
     });
     app.MapPost("/banco/caixa", IResult (IFormCollection form, Mover mover) =>

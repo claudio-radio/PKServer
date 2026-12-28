@@ -12,10 +12,15 @@
 }
 <p>Para: @_to. O original fica onde está; entra no jogo uma cópia adaptada.</p>
 <nav aria-label="Nível">
-    <a href="@Link()" aria-current="@(Nivel is null ? "page" : null)">Nível de agora</a>
+    <a href="@Link()" aria-current="@(Nivel is null && !Ovo ? "page" : null)">Do jeito que está</a>
     <a href="@Link(5, true)" aria-current="@(Nivel == 5 && Inicio ? "page" : null)">Recomeçar no nível 5</a>
     <a href="@Link(1, true)" aria-current="@(Nivel == 1 && Inicio ? "page" : null)">Recomeçar no nível 1</a>
+    @if (_plans.All(p => p.CanHatch)) { <a href="@Link(egg: true)" aria-current="@(Ovo ? "page" : null)">Nascido de ovo</a> }
 </nav>
+@if (Ovo)
+{
+    <p class="muted">Ele nasce de um ovo neste jogo, na primeira forma, com o seu treinador e o número de ID do save. É o caminho mais limpo para recomeçar.</p>
+}
 @if (Inicio)
 {
     <p class="muted">Recomeçar volta para a primeira forma, com os golpes do nível e sem EVs. IVs, natureza e shiny ficam.</p>
@@ -37,6 +42,7 @@
             </select>
         </label>
         <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@plan.Wish.Level" required /></label>
+        @if (Ovo) { <input type="hidden" name="ovo" value="true" /> }
         <button class="action quiet">Recalcular golpes e habilidades</button>
     </form>
     <form method="post" action="/adaptar" class="panel">
@@ -44,12 +50,22 @@
         <input type="hidden" name="especie" value="@plan.Wish.Species" />
         <input type="hidden" name="nivel" value="@plan.Wish.Level" />
         <p><strong>@plan.Line.First(l => l.Id == plan.Wish.Species).Name, nível @plan.Wish.Level</strong></p>
+        @if (Ovo && plan.Places.Count > 0)
+        {
+            <label class="field"><span>Onde o ovo chocou</span>
+                <select name="local">
+                    <option value="">o app escolhe</option>
+                    @foreach (var place in plan.Places) { <option value="@place.Id">@place.Name</option> }
+                </select>
+            </label>
+        }
         @for (var i = 0; i < 4; i++)
         {
             var chosen = plan.Wish.Moves[i];
             <label class="field"><span>Golpe @(i + 1)</span>
                 <select name="golpe">
                     <option value="0">nenhum</option>
+                    @if (Ovo) { @Group("Golpes de ovo", plan.EggMoves, chosen) }
                     @if (plan.Learned.Count > 0)
                     {
                         <optgroup label="Aprende por nível">
@@ -59,6 +75,7 @@
                             }
                         </optgroup>
                     }
+                    @if (!Ovo) { @Group("Golpes de ovo", plan.EggMoves, chosen) }
                     <optgroup label="Outros que o jogo tem">
                         @foreach (var move in plan.Others)
                         {
@@ -83,7 +100,27 @@
         {
             <label class="check"><input type="checkbox" name="item" value="true" checked /> Levar o item: @item</label>
         }
-        <label class="check"><input type="checkbox" name="evs" value="true" checked="@plan.Wish.KeepEvs" /> Manter os EVs</label>
+        <label class="check"><input type="checkbox" name="shiny" value="true" checked="@plan.Detail.IsShiny" /> Shiny</label>
+        <fieldset class="keep">
+            <label class="check"><input type="checkbox" name="mesma" value="true" checked /> Manter a natureza</label>
+            <div class="own"><select name="natureza" aria-label="Natureza">
+                @for (var n = 0; n < 25; n++) { <option value="@n" selected="@(n == plan.Detail.Nature)">@EditPage.NatureLabel(n)</option> }
+            </select></div>
+        </fieldset>
+        <fieldset class="keep">
+            <label class="check"><input type="checkbox" name="ivs" value="true" checked /> Manter os IVs</label>
+            <div class="own keep">
+                <label class="check"><input type="checkbox" name="ivMax" value="true" /> Todos no máximo (31)</label>
+                <div class="own">@EditPage.Six("iv", plan.Detail.IVs, 31)</div>
+            </div>
+        </fieldset>
+        <fieldset class="keep">
+            <label class="check"><input type="checkbox" name="evs" value="true" /> Manter os EVs</label>
+            <div class="own keep">
+                <label class="check"><input type="checkbox" name="evMax" value="true" /> Repartir o máximo (85 em cada)</label>
+                <div class="own">@EditPage.Six("ev", [0, 0, 0, 0, 0, 0], 252)</div>
+            </div>
+        </fieldset>
         <button class="action">Pôr a cópia no jogo</button>
     </form>
 }
@@ -95,7 +132,7 @@ else
             <li>
                 @if (each.Mon.Icon is { } small) { <img class="mini" src="@small" alt="" /> }
                 <strong>@each.Mon.Species → @each.Line.First(l => l.Id == each.Wish.Species).Name, nível @each.Wish.Level</strong><br />
-                <small>@string.Join(", ", each.Wish.Moves.Where(m => m > 0).Select(m => each.Learned.Concat(each.Others).FirstOrDefault(x => x.Id == m)?.Name))
+                <small>@string.Join(", ", each.Wish.Moves.Where(m => m > 0).Select(m => each.Learned.Concat(each.EggMoves).Concat(each.Others).FirstOrDefault(x => x.Id == m)?.Name))
                 @if (each.Abilities.FirstOrDefault(a => a.Id == each.Wish.Ability).Name is { } ability) { <text> · @ability</text> }</small>
                 @foreach (var line in each.Problems)
                 {
@@ -108,10 +145,11 @@ else
         @Common()
         <input type="hidden" name="nivel" value="@Nivel" />
         <input type="hidden" name="inicio" value="@(Inicio ? "1" : "")" />
+        <label class="check"><input type="checkbox" name="evs" value="true" /> Manter os EVs</label>
         <button class="action">Pôr as @_plans.Count cópias no jogo</button>
     </form>
 }
-<p class="muted">Nas romhacks, a lista "aprende por nível" vem dos jogos oficiais e pode não bater com a da romhack. O app só oferece golpes e habilidades que o destino conhece.</p>
+<p class="muted">Nas romhacks, as listas "aprende por nível" e de golpes de ovo vêm dos jogos oficiais e podem não bater com as da romhack. O app só oferece golpes e habilidades que o destino conhece.</p>
 
 @code {
     [SupplyParameterFromQuery] private string? De { get; set; }
@@ -123,6 +161,7 @@ else
     [SupplyParameterFromQuery] private int? Especie { get; set; }
     [SupplyParameterFromQuery] private bool Inicio { get; set; }
     [SupplyParameterFromQuery] private string? Forma { get; set; }
+    [SupplyParameterFromQuery] private bool Ovo { get; set; }
 
     private string? _problem;
     private string _to = "", _targetHash = "";
@@ -132,7 +171,16 @@ else
 
     private string Back => $"/mover?{Base}";
 
-    private string Link(int? level = null, bool restart = false) => $"/adaptar?{Base}{(level is null ? "" : $"&nivel={level}")}{(restart ? "&inicio=true" : "")}";
+    private string Link(int? level = null, bool restart = false, bool egg = false) => $"/adaptar?{Base}{(level is null ? "" : $"&nivel={level}")}{(restart ? "&inicio=true" : "")}{(egg ? "&ovo=true" : "")}";
+
+    private static RenderFragment Group(string label, IReadOnlyList<AdaptMove> moves, int chosen) => @<text>
+        @if (moves.Count > 0)
+        {
+            <optgroup label="@label">
+                @foreach (var move in moves) { <option value="@move.Id" selected="@(move.Id == chosen)">@move.Name</option> }
+            </optgroup>
+        }
+    </text>;
 
     private RenderFragment Problems(AdaptPlan plan) => @<text>
         @if (plan.Problems.Count > 0)
@@ -158,7 +206,7 @@ else
             <input type="hidden" name="v" value="@item" />
         }
         <input type="hidden" name="para" value="@Para" /><input type="hidden" name="hp" value="@_targetHash" /><input type="hidden" name="em" value="@Em" />
-        <input type="hidden" name="forma" value="@Forma" />
+        <input type="hidden" name="forma" value="@Forma" /><input type="hidden" name="ovo" value="@(Ovo ? "1" : "")" />
     </text>;
 
     protected override void OnInitialized()
@@ -169,7 +217,7 @@ else
             if (V.Length == 0 || Place.Parse(Em) is not { } place) throw new RefusedException("Volte e escolha o Pokémon e a vaga de novo.");
             if (Para is null || Catalog.Find(Para) is not { Description: not null } target) throw new RefusedException("O save de destino não foi encontrado.");
             (_to, _targetHash) = (Mover.LabelOf(target), Ledger.HashOf(Catalog.Bytes(target))!);
-            _plans = mover.PlanAdapt(new(De ?? "", H ?? "", V, Para, _targetHash, place, Level: Nivel, First: Inicio), V.Length == 1 ? Especie : null);
+            _plans = mover.PlanAdapt(new(De ?? "", H ?? "", V, Para, _targetHash, place, Level: Nivel, First: Inicio, Egg: Ovo), V.Length == 1 ? Especie : null);
         }
         catch (RefusedException refused) { _problem = refused.Message; }
         catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }

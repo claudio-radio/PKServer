@@ -95,6 +95,36 @@ internal static class BankChecks
             Adapt(Glass, "-1.1", Emerald, "8.0", plan.Wish);
             check("adaptar: Seaglass → Emerald, original fica", See(Emerald, "8.0") is { Species: "Gardevoir", Level: 40 } && lab.In(Glass).SequenceEqual(before));
 
+            // Nascido de ovo: tem de ser legal, com golpe de ovo, natureza, IVs e shiny escolhidos.
+            AdaptPlan Egg(string from, string item, string to) => lab.Mover.PlanAdapt(new(lab.Id(from), lab.Hash(from), [item], lab.Id(to), lab.Hash(to), default, Egg: true)).Single();
+            foreach (var (name, to, level) in new[] { ("Emerald", Emerald, 5), ("Platinum", Platinum, 1), ("Black 2", Black2, 1), ("Boundless Black 2", Boundless, 1) })
+            {
+                try
+                {
+                    var laid = Egg(Red, "-1.0", to);
+                    var gift = laid.EggMoves.First(m => m.Name is "Belly Drum" or "Dragon Dance" or "Bite").Id;
+                    var hatched = laid.Places.Count > 0 ? laid.Places[laid.Places.Count / 2] : null;
+                    Adapt(Red, "-1.0", to, "9.5", laid.Wish with { Moves = [.. laid.Wish.Moves.Where(m => m > 0).Take(2), gift], IVs = [31, 31, 31, 31, 31, 31], Nature = 3, Shiny = true, HatchedAt = hatched?.Id });
+                    var born = See(to, "9.5");
+                    var (legal, why, met) = lab.Catalog.Read(lab.Catalog.Find(lab.Id(to))!, s =>
+                    {
+                        if (s is not SaveEngineSession) return (true, "", (string?)null);
+                        var report = new LegalityService().Analyze(s, 9, 5);
+                        // O save de teste tem zeros depois do nome do treinador; o jogo de verdade grava 0xFF.
+                        return (report.Valid || report.Lines.All(l => l.Contains("terminator")), string.Join("; ", report.Lines), s.GetMetInfo(9, 5).MetLocationName);
+                    });
+                    check($"adaptar: nascido de ovo no {name} ({hatched?.Name}, {laid.Places.Count} lugares) {why}", born.Species == "Charmander" && born.Level == level && born.Shiny && born.IVs.Sum() == 186 && born.Moves.Count == 3 && legal && met == hatched?.Name);
+                }
+                catch (RefusedException refused) { check($"adaptar: nascido de ovo no {name}: {refused.Message}", false); }
+            }
+            check("adaptar: romhack sem ovo recusa", Refuses(() => Egg(Red, "-1.0", Glass)) && Plan(Red, "-1.0", Glass).EggMoves.Count > 0);
+            foreach (var (name, to) in new[] { ("Seaglass", Glass), ("Heart and Soul", Soul), ("Platinum", Platinum), ("Emerald", Emerald) })
+            {
+                Adapt(Red, "-1.0", to, "9.6", Plan(Red, "-1.0", to, level: 5, species: 4).Wish with { IVs = [1, 2, 3, 4, 5, 6], EVs = [10, 20, 30, 40, 50, 60], Nature = 10, Shiny = true });
+                var now = See(to, "9.6");
+                check($"adaptar: IVs, EVs, natureza e shiny à mão no {name}", now.Shiny && now.IVs.SequenceEqual([1, 2, 3, 4, 5, 6]) && now.EVs.SequenceEqual([10, 20, 30, 40, 50, 60]) && now.Nature == "Timid");
+            }
+
             var young = Plan(Red, "-1.0", Glass, level: 5, species: 4);
             check("adaptar: volta para a primeira forma", young.Wish is { Species: 4, Level: 5, KeepEvs: false } && young.Line.Select(l => l.Name).SequenceEqual(["Charizard", "Charmeleon", "Charmander"]));
             check("adaptar: recomeçar zera os EVs", !lab.Mover.PlanAdapt(new(lab.Id(Red), lab.Hash(Red), ["0.0"], lab.Id(Glass), lab.Hash(Glass), default, Level: 60, First: true)).Single().Wish.KeepEvs);

@@ -203,6 +203,9 @@ fieldset { min-width: 0; margin: 0; padding: .8rem; border: 1px solid var(--line
 .six span { display: block; color: var(--soft); font-size: .82rem; }
 .move { display: grid; grid-template-columns: minmax(0, 1fr) 6.4rem; gap: .5rem; }
 .move select:only-child { grid-column: 1 / -1; }
+.keep > .check { margin: 0; }
+.keep > .own { margin-top: .7rem; }
+.keep:has(> .check input:checked) > .own { display: none; }
 .stack { display: grid; gap: .7rem; }
 .summary { padding: 1rem; margin-bottom: 1rem; border-radius: 1.1rem; background: var(--panel); }
 .crossing { margin: 1rem 0; }

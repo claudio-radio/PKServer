@@ -202,7 +202,6 @@ Levar o item: {0} ¦ Take the item: {0} ¦ Llevar el objeto: {0}
 Manter os EVs ¦ Keep the EVs ¦ Mantener los EV
 Pôr a cópia no jogo ¦ Put the copy in the game ¦ Poner la copia en el juego
 Pôr as {0} cópias no jogo ¦ Put the {0} copies in the game ¦ Poner las {0} copias en el juego
-Nas romhacks, a lista "aprende por nível" vem dos jogos oficiais e pode não bater com a da romhack. O app só oferece golpes e habilidades que o destino conhece. ¦ On ROM hacks, the "learns by level" list comes from the official games and may differ from the hack's. The app only offers moves and abilities the target knows. ¦ En los romhacks, la lista "aprende por nivel" viene de los juegos oficiales y puede no coincidir con la del romhack. La app solo ofrece movimientos y habilidades que el destino conoce.
 {0} não existe neste jogo. A forma mais próxima que existe é {1}. ¦ {0} isn't in this game. The closest stage that exists is {1}. ¦ {0} no existe en este juego. La forma más cercana que existe es {1}.
 Golpes que este jogo não tem: {0}. ¦ Moves this game doesn't have: {0}. ¦ Movimientos que este juego no tiene: {0}.
 Neste jogo, {0} não pode ter a habilidade {1}. ¦ In this game, {0} can't have the ability {1}. ¦ En este juego, {0} no puede tener la habilidad {1}.
@@ -790,3 +789,16 @@ DS, até a geração 5 ¦ DS, up to generation 5 ¦ DS, hasta la generación 5
 Romhacks, até a geração 9 ¦ ROM hacks, up to generation 9 ¦ Romhacks, hasta la generación 9
 Não existe nos jogos originais de GBA e DS. O app não sabe onde ele aparece em cada romhack. ¦ It doesn't exist in the original GBA and DS games. The app doesn't know where it appears in each ROM hack. ¦ No existe en los juegos originales de GBA y DS. La app no sabe dónde aparece en cada romhack.
 Não aparece em: {0} ¦ Not found in: {0} ¦ No aparece en: {0}
+Do jeito que está ¦ As it is ¦ Tal como está
+Nascido de ovo ¦ Hatched from an egg ¦ Nacido de un huevo
+Ele nasce de um ovo neste jogo, na primeira forma, com o seu treinador e o número de ID do save. É o caminho mais limpo para recomeçar. ¦ It hatches from an egg in this game, in its first form, with your trainer and the save's ID number. It is the cleanest way to start over. ¦ Nace de un huevo en este juego, en su primera forma, con tu entrenador y el número de ID del save. Es la manera más limpia de volver a empezar.
+Onde o ovo chocou ¦ Where the egg hatched ¦ Dónde eclosionó el huevo
+o app escolhe ¦ the app chooses ¦ lo elige la app
+Golpes de ovo ¦ Egg moves ¦ Movimientos huevo
+Manter a natureza ¦ Keep the nature ¦ Mantener la naturaleza
+Manter os IVs ¦ Keep the IVs ¦ Mantener los IVs
+Todos no máximo (31) ¦ All at the maximum (31) ¦ Todos al máximo (31)
+Repartir o máximo (85 em cada) ¦ Split the maximum (85 each) ¦ Repartir el máximo (85 en cada uno)
+Nas romhacks, as listas "aprende por nível" e de golpes de ovo vêm dos jogos oficiais e podem não bater com as da romhack. O app só oferece golpes e habilidades que o destino conhece. ¦ For ROM hacks, the "learns by level" and egg move lists come from the official games and may not match the hack. The app only offers moves and abilities the target knows. ¦ En las romhacks, las listas "aprende por nivel" y de movimientos huevo vienen de los juegos oficiales y pueden no coincidir con las de la romhack. La app solo ofrece movimientos y habilidades que el destino conoce.
+Neste jogo o app não sabe fazer {0} nascer de um ovo. ¦ The app cannot hatch {0} from an egg in this game. ¦ En este juego la app no puede hacer nacer {0} de un huevo.
+Um ovo não choca nesse lugar neste jogo. ¦ An egg does not hatch there in this game. ¦ Un huevo no eclosiona en ese lugar en este juego.

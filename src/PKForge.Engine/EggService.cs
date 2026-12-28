@@ -100,6 +100,23 @@ public static class EggService
             : $"{name} hatched{where}, but PKHeX finds it illegal: check its met data.");
     }
 
+    /// <summary>The level an egg of this game hatches at: 5 in Gen 3, 1 later.</summary>
+    public static int HatchLevel(ISaveEngineSession session) => session is BoundlessBlack2EngineSession ? 1 : EggStateLegality.GetEggLevel((byte)session.Generation);
+
+    /// <summary>The places an egg can hatch at in this save's own game. Empty when the game's format is not PKHeX's.</summary>
+    public static IReadOnlyList<NamedChoice> GetHatchLocations(ISaveEngineSession session)
+    {
+        if (Save(session) is not { } save) return [];
+        var version = save.Version.IsValidSavedVersion() ? save.Version : save.Context.GetSingleGameVersion();
+        return [.. GameInfo.GetLocationList(version, save.Context, false).Where(c => save.Generation switch
+        {
+            3 => EggHatchLocation3.IsValidMet3((ushort)c.Value, version),
+            4 => EggHatchLocation4.IsValidMet4((ushort)c.Value, version),
+            5 => EggHatchLocation5.IsValidMet5((ushort)c.Value, version),
+            _ => false,
+        }).DistinctBy(c => c.Value).Select(c => new NamedChoice(c.Value, c.Text)).OrderBy(c => c.Name, StringComparer.Ordinal)];
+    }
+
     // ── Egg moves ────────────────────────────────────────────────────────────
 
     /// <summary>
