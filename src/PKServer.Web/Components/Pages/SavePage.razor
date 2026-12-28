@@ -25,6 +25,17 @@
         <p class="notice">@why</p>
     }
 
+    @if (_gone is { } gone)
+    {
+        <form method="post" action="/pokemon/apagar" class="panel">
+            <AntiforgeryToken />
+            <input type="hidden" name="de" value="@Id" /><input type="hidden" name="h" value="@_hash" /><input type="hidden" name="v" value="@Apagar" />
+            <input type="hidden" name="caixa" value="@_now.Number" /><input type="hidden" name="banco" value="@_shelf.Number" />
+            <p>Apagar @gone.Species, nível @gone.Level, deste jogo? Dá para desfazer no Histórico.</p>
+            <div class="pair"><button class="action danger">Apagar</button><a class="action quiet" href="@At(_now.Number, _shelf.Number)">Cancelar</a></div>
+        </form>
+    }
+
     @if (_canMove && Varios)
     {
         <form method="get" action="/mover">
@@ -35,7 +46,7 @@
             <MonGrid Mons="view.Party" Slots="6" Place="equipe" Pick="@(mon => new Place(Place.Party, mon.Slot - 1).ToString())" /></section>
             <h2>Caixas</h2>
             <BoxList Boxes="_filled" Page="@($"/save/{Id}?varios=true")" Pick="place => place.ToString()" />
-            <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button></div>
+            <div class="bar trio"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button><button class="action quiet" formaction="/lote" name="acao" value="apagar">Apagar</button></div>
         </form>
     }
     else
@@ -91,9 +102,10 @@
                     <MonGrid Mons="_now.Mons" Slots="BoxView.Slots" Place="jogo" Action="Links(_now.Number - 1)" Empty="@(slot => NewAt(new Place(_now.Number - 1, slot - 1)))" />
                     @if (_now.Mons.Count > 0) { <p class="under"><a class="copy" href="@WholeBox(_now)">Copiar caixa</a></p> }
                 </section>
+                <div class="between" aria-hidden="true"><svg viewBox="0 0 52 24"><path d="M14 21V4M7 11l7-7 7 7M38 3v17M31 13l7 7 7-7" /></svg></div>
                 <section class="box w@((_shelf.Number - 1) % 6)">
                     @Turn("Banco", _bank, _shelf.Number, n => At(_now.Number, n))
-                    <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco">
+                    <MonGrid Mons="_shelf.Mons" Slots="BoxView.Slots" Place="banco" Badge="mon => GameTag.Of(StoredAt(mon).From)" Starred="mon => StoredAt(mon).Favorite" Nicknames="true">
                         <Action Context="mon">
                             <div class="links">
                                 <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Id">Levar para este jogo</a>
@@ -142,6 +154,9 @@ else
     [SupplyParameterFromQuery] private int? Caixa { get; set; }
     [SupplyParameterFromQuery] private int? Banco { get; set; }
 
+    [SupplyParameterFromQuery] private string? Apagar { get; set; }
+    private MonView? _gone;
+
     private BoxView _now = new(1, "", []), _shelf = new(1, "", []);
     private IReadOnlyList<BoxView> _bank = [];
     private IReadOnlyDictionary<Place, BankEntry> _stored = new Dictionary<Place, BankEntry>();
@@ -149,7 +164,9 @@ else
 
     private string At(int game, int bank) => $"/save/{Id}?caixa={game}&banco={bank}#caixas";
 
-    private string IdOf(MonView mon) => _stored[new Place(_shelf.Number - 1, mon.Slot - 1)].Id;
+    private BankEntry StoredAt(MonView mon) => _stored[new Place(_shelf.Number - 1, mon.Slot - 1)];
+
+    private string IdOf(MonView mon) => StoredAt(mon).Id;
 
     private static RenderFragment Turn(string title, IReadOnlyList<BoxView> boxes, int now, Func<int, string> link) => @<div class="boxhead">
         <a href="@link(now == 1 ? boxes.Count : now - 1)" aria-label="Caixa anterior">‹</a>
@@ -185,6 +202,10 @@ else
             {
                 <a class="action quiet" href="/editar?de=@Id&v=@(new Place(box, mon.Slot - 1))">Editar</a>
             }
+            @if (_canMove)
+            {
+                <a class="action quiet" href="/save/@Id?caixa=@Math.Max(1, box + 1)&banco=@_shelf.Number&apagar=@(new Place(box, mon.Slot - 1))">Apagar</a>
+            }
             <a class="action quiet" href="/save/@Id/pokemon?v=@(new Place(box, mon.Slot - 1))">Arquivo</a>
             @if (_original)
             {
@@ -214,6 +235,8 @@ else
                 (_bank, _stored, _) = bank.Layout();
                 _now = _view.Boxes.FirstOrDefault(b => b.Number == Caixa) ?? _filled.FirstOrDefault() ?? _view.Boxes[0];
                 _shelf = _bank[Math.Clamp(Banco ?? 1, 1, _bank.Count) - 1];
+                if (Place.Parse(Apagar) is { } doomed)
+                    _gone = (doomed.Box == Place.Party ? _view.Party : _view.Boxes.ElementAtOrDefault(doomed.Box)?.Mons)?.FirstOrDefault(m => m.Slot == doomed.Slot + 1);
                 _free = bank.FreeFrom(new Place(_shelf.Number - 1, 0), 1) is [var first] ? first : null;
             }
             _original = Catalog.Read(_entry, bytes, s => s is PKForge.Engine.SaveEngineSession);

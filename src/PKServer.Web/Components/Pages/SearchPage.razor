@@ -41,6 +41,7 @@
         </select>
     </label>
     <label class="check"><input type="checkbox" name="shiny" value="true" checked="@Shiny" /> Só shiny</label>
+    <label class="check"><input type="checkbox" name="favoritos" value="true" checked="@Favoritos" /> Só favoritos do banco</label>
     <button class="action">Buscar</button>
 </form>
 <p>@_found.Count de @_total Pokémon nos seus saves e no banco</p>
@@ -48,7 +49,7 @@
     @foreach (var (mon, game, box, link, banked, _) in _found.Take(Limit))
     {
         <li><a href="@link">
-            <span>@if (mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" loading="lazy" /> } <strong>@(mon.Egg ? $"Ovo ({mon.Species})" : mon.Species)</strong>@(mon.Shiny ? " ★" : "") <small translate="no">@mon.Nickname</small></span>
+            <span>@if (mon.Icon is { } icon) { <img class="mini" src="@icon" alt="" loading="lazy" /> } <strong>@(mon.Egg ? $"Ovo ({mon.Species})" : mon.Species)</strong>@(mon.Shiny ? " ★" : "")@(banked?.Favorite == true ? " ♥" : "") <small translate="no">@mon.Nickname</small></span>
             <span>Nv. @mon.Level</span>
             <small>@game@(box == game ? "" : $" · {box}, vaga {mon.Slot}")</small>
             <small>IVs @mon.IVs.Sum()/186</small>
@@ -71,6 +72,7 @@
     [SupplyParameterFromQuery(Name = "nivel")] private string? NivelTexto { get; set; }
     [SupplyParameterFromQuery] private string? Ordem { get; set; }
     [SupplyParameterFromQuery] private bool Shiny { get; set; }
+    [SupplyParameterFromQuery] private bool Favoritos { get; set; }
 
     [SupplyParameterFromQuery(Name = "geracao")] private string? GeracaoTexto { get; set; }
     [SupplyParameterFromQuery] private string? Golpe { get; set; }
@@ -98,7 +100,7 @@
         _tags = [.. all.SelectMany(o => o.Banked?.Tags ?? []).Distinct().Order(StringComparer.Ordinal)];
         var name = Nome?.Trim() ?? "";
         var found = all.Where(o => name.Length == 0 || o.Mon.Species.Contains(name, StringComparison.OrdinalIgnoreCase) || o.Mon.Nickname?.Contains(name, StringComparison.OrdinalIgnoreCase) == true)
-            .Where(o => Tipo is not { } type || o.Mon.Types.Contains(type)).Where(o => Nivel is not { } level || o.Mon.Level >= level).Where(o => !Shiny || o.Mon.Shiny)
+            .Where(o => Tipo is not { } type || o.Mon.Types.Contains(type)).Where(o => Nivel is not { } level || o.Mon.Level >= level).Where(o => !Shiny || o.Mon.Shiny).Where(o => !Favoritos || o.Banked?.Favorite == true)
             .Where(o => !int.TryParse(GeracaoTexto, out var g) || Coverage.GenerationOf(o.Mon.SpeciesId) == g)
             .Where(o => string.IsNullOrWhiteSpace(Golpe) || o.Mon.Moves.Any(m => Has(m, Golpe))).Where(o => Has(o.Mon.Ability, Habilidade)).Where(o => Has(o.Mon.Item, Item))
             .Where(o => Onde switch { "banco" => o.Banked is not null, "romhacks" => o.Hack, "jogos" => !o.Hack && o.Banked is null, _ => true })

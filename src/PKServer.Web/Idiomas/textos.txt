@@ -760,3 +760,33 @@ Ver todas de uma vez ¦ See all at once ¦ Ver todas a la vez
 {0} segura um item que não existe no jogo original. Tire o item antes de tornar legal. ¦ {0} is holding an item that the original game doesn't have. Remove the item before making it legal. ¦ {0} lleva un objeto que no existe en el juego original. Quita el objeto antes de hacerlo legal.
 Este jogo guarda os Pokémon em um formato próprio, que o app ainda não lê. ¦ This game stores its Pokémon in its own format, which the app can't read yet. ¦ Este juego guarda los Pokémon en un formato propio que la app aún no lee.
 Este jogo ainda não foi conferido. Compare alguns Pokémon com o jogo (espécie, golpes, habilidade e item) antes de levar qualquer um daqui para outro. ¦ This game hasn't been checked yet. Compare a few Pokémon with the game (species, moves, ability and item) before taking any of them to another one. ¦ Este juego aún no se ha comprobado. Compara algunos Pokémon con el juego (especie, movimientos, habilidad y objeto) antes de llevar alguno a otro.
+# Bloco 1, 28/12
+Os nomes já são os padrões. ¦ The names are already the default ones. ¦ Los nombres ya son los predeterminados.
+Nomes das caixas do banco de volta ao padrão ¦ Bank box names back to default ¦ Nombres de las cajas del banco restablecidos
+{0}: favorito ¦ {0}: favorite ¦ {0}: favorito
+{0}: fora dos favoritos ¦ {0}: no longer a favorite ¦ {0}: fuera de favoritos
+Escolha qual deles fica. ¦ Choose which one stays. ¦ Elige cuál se queda.
+Marque os Pokémon. Ao trocar de caixa pelas setas, os marcados continuam. ¦ Pick the Pokémon. When you change boxes with the arrows, the ones you picked stay picked. ¦ Marca los Pokémon. Al cambiar de caja con las flechas, los marcados se mantienen.
+Marcados em outras caixas: {0} ¦ Picked in other boxes: {0} ¦ Marcados en otras cajas: {0}
+Favoritar ¦ Favorite ¦ Marcar favorito
+Desfavoritar ¦ Unfavorite ¦ Quitar favorito
+Favoritos ¦ Favorites ¦ Favoritos
+Favorito ¦ Favorite ¦ Favorito
+Parecem repetidos no banco: {0}. ¦ Look like duplicates in the bank: {0}. ¦ Parecen repetidos en el banco: {0}.
+Escolher quais ficam ¦ Choose which ones stay ¦ Elegir cuáles se quedan
+Voltar ao nome padrão ¦ Back to the default name ¦ Volver al nombre predeterminado
+Caixa 1, Caixa 2, Caixa 3… Os Pokémon não saem do lugar. ¦ Box 1, Box 2, Box 3… The Pokémon stay where they are. ¦ Caja 1, Caja 2, Caja 3… Los Pokémon no se mueven.
+Todas as caixas ¦ All boxes ¦ Todas las cajas
+Apagar todos os escolhidos? Dá para desfazer no Histórico. ¦ Delete all the chosen ones? You can undo it in History. ¦ ¿Borrar todos los elegidos? Se puede deshacer en el Historial.
+Apagar {0}, nível {1}, deste jogo? Dá para desfazer no Histórico. ¦ Delete {0}, level {1}, from this game? You can undo it in History. ¦ ¿Borrar {0}, nivel {1}, de este juego? Se puede deshacer en el Historial.
+No banco ¦ In the bank ¦ En el banco
+O mesmo Pokémon, ou a mesma linha evolutiva com o mesmo apelido. Escolha qual fica: os outros do grupo são apagados do banco, e o Histórico desfaz. ¦ The same Pokémon, or the same evolution line with the same nickname. Choose which one stays: the others in the group are deleted from the bank, and History can undo it. ¦ El mismo Pokémon, o la misma línea evolutiva con el mismo apodo. Elige cuál se queda: los demás del grupo se borran del banco, y el Historial lo deshace.
+Ficar só com o escolhido ¦ Keep only the chosen one ¦ Quedarse solo con el elegido
+Em qualquer lugar ¦ Anywhere ¦ En cualquier lugar
+Só favoritos do banco ¦ Bank favorites only ¦ Solo favoritos del banco
+Tamanho ¦ Size ¦ Tamaño
+GBA, até a geração 3 ¦ GBA, up to generation 3 ¦ GBA, hasta la generación 3
+DS, até a geração 5 ¦ DS, up to generation 5 ¦ DS, hasta la generación 5
+Romhacks, até a geração 9 ¦ ROM hacks, up to generation 9 ¦ Romhacks, hasta la generación 9
+Não existe nos jogos originais de GBA e DS. O app não sabe onde ele aparece em cada romhack. ¦ It doesn't exist in the original GBA and DS games. The app doesn't know where it appears in each ROM hack. ¦ No existe en los juegos originales de GBA y DS. La app no sabe dónde aparece en cada romhack.
+Não aparece em: {0} ¦ Not found in: {0} ¦ No aparece en: {0}

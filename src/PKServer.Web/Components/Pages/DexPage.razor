@@ -4,18 +4,13 @@
 <PageTitle>Pokédex · PKServer</PageTitle>
 <h1>Pokédex</h1>
 <p>Você tem <strong>@Count(DexState.Owned)</strong> das @Size espécies, somando saves e banco.</p>
-<p>@if (Gens == 9)
-{
-    <a href="/pokedex">Ver só as 386 dos jogos de GBA</a>
-}
-else
-{
-    <a href="/pokedex?gens=9">Ver as 9 gerações, para romhacks</a>
-}</p>
+<nav aria-label="Tamanho">
+    @foreach (var (gens, label) in Sizes) { <a href="/pokedex?gens=@gens" aria-current="@(Upto == gens ? "page" : null)">@label</a> }
+</nav>
 <p>@if (Cor == "shiny") { <a href="@Link(Ver ?? "", false, Geracao)">Contar todos</a> } else { <a href="@Link(Ver ?? "", true, Geracao)">Contar só os shiny</a> }</p>
 <nav aria-label="Geração">
     <a href="@Link(Ver ?? "", Cor == "shiny", null)" aria-current="@(Geracao is null ? "page" : null)">Todas</a>
-    @for (var g = 1; g <= (Gens == 9 ? 9 : 3); g++)
+    @for (var g = 1; g <= Upto; g++)
     {
         <a href="@Link(Ver ?? "", Cor == "shiny", g)" aria-current="@(Geracao == g ? "page" : null)">G@(g) <small>@Tally(g)</small></a>
     }
@@ -50,12 +45,16 @@ else
 
     [SupplyParameterFromQuery] private int? Gens { get; set; }
 
-    private int Size => Gens == 9 ? Collection.FullDexSize : Collection.DexSize;
+    private static readonly (int Gens, string Label)[] Sizes = [(3, "GBA, até a geração 3"), (5, "DS, até a geração 5"), (9, "Romhacks, até a geração 9")];
+
+    private int Upto => Gens is 5 or 9 ? Gens.Value : 3;
+
+    private int Size => Upto switch { 9 => Collection.FullDexSize, 5 => Collection.DsDexSize, _ => Collection.DexSize };
 
     [SupplyParameterFromQuery] private string? Cor { get; set; }
     [SupplyParameterFromQuery] private int? Geracao { get; set; }
 
-    private string Link(string filter, bool shiny, int? generation) => $"/pokedex?gens={(Gens == 9 ? 9 : 3)}&ver={filter}{(shiny ? "&cor=shiny" : "")}{(generation is null ? "" : $"&geracao={generation}")}";
+    private string Link(string filter, bool shiny, int? generation) => $"/pokedex?gens={Upto}&ver={filter}{(shiny ? "&cor=shiny" : "")}{(generation is null ? "" : $"&geracao={generation}")}";
 
     private string Tally(int generation) => $"{_states.Take(Size + 1).Where((s, i) => i > 0 && s == DexState.Owned && Coverage.GenerationOf(i) == generation).Count()}";
 

@@ -11,6 +11,26 @@
     return;
 }
 <p>@V.Length Pokémon escolhidos</p>
+@if (Acao == "apagar")
+{
+    <form method="post" action="/pokemon/apagar" class="panel">
+        <AntiforgeryToken />
+        <input type="hidden" name="de" value="@De" /><input type="hidden" name="h" value="@H" />
+        @foreach (var item in V) { <input type="hidden" name="v" value="@item" /> }
+        <p>Apagar todos os escolhidos? Dá para desfazer no Histórico.</p>
+        <div class="pair"><button class="action danger">Apagar</button><a class="action quiet" href="@(De == Mover.BankId ? "/banco" : $"/save/{De}")">Cancelar</a></div>
+    </form>
+    return;
+}
+@if (Acao == "favorito" && De == Mover.BankId)
+{
+    <form method="post" action="/banco/favorito" class="panel">
+        <AntiforgeryToken />
+        @foreach (var item in V) { <input type="hidden" name="v" value="@item" /> }
+        <div class="pair"><button class="action" name="valor" value="1">Favoritar</button><button class="action quiet" name="valor" value="0">Desfavoritar</button></div>
+    </form>
+    return;
+}
 <label class="muted">Se um deles recusar a mudança, nenhum muda.</label>
 <form method="post" class="panel">
     <AntiforgeryToken />
@@ -33,6 +53,7 @@
 @code {
     [SupplyParameterFromQuery] private string? De { get; set; }
     [SupplyParameterFromQuery] private string? H { get; set; }
+    [SupplyParameterFromQuery] private string? Acao { get; set; }
     [SupplyParameterFromQuery] private string[] V { get; set; } = [];
 
     private static readonly (string Action, string Label)[] Actions =

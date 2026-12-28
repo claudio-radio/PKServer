@@ -100,6 +100,31 @@ internal static class CuratorChecks
             });
         Works("cobertura: busca", () => Read(Glass, s => Coverage.Find(s, "moonblast")).Any(f => f is { Kind: "Golpe", Has: true }) && Read(Red, s => Coverage.Find(s, "moonblast")).Any(f => f is { Kind: "Golpe", Has: false }));
 
+        Works("sigla do jogo de origem", () => new[] { ("Emerald Flow v1.0.0 beta (CF)", "E"), ("Emerald (ANA)", "E"), ("FireRed / LeafGreen (Ruby)", "FL"), ("Pokémon FireRed & LeafGreen+ (Flipwav)", "FL"), ("seaglass v3.0 (Emerald)", "SG"),
+            ("Black 2 (X)", "B2"), ("Pokemon Unbound", "UB"), ("Coisa Nova (Emerald)", "*"), ("Soul Gold", "SGD") }.All(x => GameTag.Of(x.Item1) == x.Item2) && GameTag.Of(null) is null);
+        Works("banco: favoritos, nomes padrão e repetidos", () =>
+        {
+            var state = lab.State();
+            List<Operation> did = [];
+            var collection = new Collection(lab.Catalog, new ExtraChecks.Provider(lab.Bank));
+            did.Add(lab.Mover.Create(new(lab.Id(Red), lab.Hash(Red), new(60, 0), true, "", 25, 30)));
+            var one = lab.Bank.Layout().At[new(60, 0)].Id;
+            did.Add(lab.Mover.Create(new(lab.Id(Red), lab.Hash(Red), new(60, 1), true, "", 26, 40)));
+            var two = lab.Bank.Layout().At[new(60, 1)].Id;
+            var editor = new Editor(lab.Mover);
+            foreach (var id in new[] { one, two }) did.Add(editor.Edit(Mover.BankId, Ledger.HashOf(lab.Bank.Find(id)!.Data)!, [id], new(new(Nickname: "Zapinho")), true));
+            var paired = collection.LookAlikes().Any(g => g.Count == 2 && g.All(o => o.Banked!.Id == one || o.Banked.Id == two));
+            did.Add(lab.Mover.SetFavorite([one, two], true));
+            var loved = collection.All().Count(o => o.Banked?.Favorite == true) == 2;
+            did.Add(lab.Mover.KeepOne(two, [one, two]));
+            var kept = lab.Bank.Find(one) is null && lab.Bank.Find(two) is { Favorite: true };
+            did.Add(lab.Mover.RenameBankBox(60, "FireRed 1"));
+            did.Add(lab.Mover.ResetBankNames(60));
+            var named = lab.Bank.Names()[60] == "Caixa 61";
+            foreach (var operation in Enumerable.Reverse(did)) lab.Ledger.Undo(operation.Id, false);
+            return paired && loved && kept && named && lab.State() == state;
+        });
+
         // O que saiu em gerações novas precisa atravessar de uma romhack para outra.
         foreach (var (name, from, to) in new[] { ("Seaglass → Heart and Soul", Glass, Soul), ("Heart and Soul → Boundless", Soul, Boundless), ("Boundless → Seaglass", Boundless, Glass) })
             Works($"geração 9 atravessa: {name}", () =>

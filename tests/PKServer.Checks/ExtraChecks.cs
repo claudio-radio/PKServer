@@ -28,7 +28,7 @@ internal static class ExtraChecks
                 && at.StartsWith("/icones/caixa/") && cutter.Get(int.Parse(Path.GetFileNameWithoutExtension(at))) is { Length: > 150 } png && png[19] == 40 && png[23] == 30));
             check("ícone de caixa: formas têm o próprio", Icons.Box(new(19, 1, false)) != Icons.Box(new(19, 0, false)) && cutter.Get(-1) is null && cutter.Get(999999) is null);
             var where = collection.WhereToFind(25);
-            check("pokédex: onde conseguir Pikachu", where.Count == 5 && where.Any(g => g.Obtainable));
+            check("pokédex: onde conseguir Pikachu", where.Count(g => g.Generation == 3) == 5 && where.Count > 5 && where.Any(g => g.Obtainable));
 
             var swap = lab.Mover.Move(lab.Request(Red, ["0.0"], Red, "0.29") with { Swap = true });
             check("troca: mesma partida", lab.In(Red).Contains("c1.30:Bulbasaur") && lab.In(Red).Contains("c1.1:Mewtwo"));
@@ -255,7 +255,7 @@ internal static class ExtraChecks
         catch (RefusedException) { return true; }
     }
 
-    private sealed class Provider(Bank bank) : IServiceProvider
+    internal sealed class Provider(Bank bank) : IServiceProvider
     {
         public object? GetService(Type type) => type == typeof(Bank) ? bank : null;
     }

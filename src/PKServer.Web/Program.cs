@@ -127,6 +127,18 @@ if (mode.On)
     });
     app.MapPost("/banco/caixa", IResult (IFormCollection form, Mover mover) =>
         Attempt(() => mover.RenameBankBox(Number(form["caixa"]) ?? -1, form["nome"].ToString()), done => BankPage(Number(form["caixa"]), done), "/banco"));
+    app.MapPost("/banco/nomes", IResult (IFormCollection form, Mover mover) =>
+        Attempt(() => mover.ResetBankNames(Number(form["caixa"])), done => BankPage(Number(form["caixa"]), done), "/banco"));
+    app.MapPost("/banco/favorito", IResult (IFormCollection form, Mover mover, Bank bank) =>
+    {
+        // Do detalhe vem um só, no nome do botão; da escolha de vários, a lista.
+        var one = form["por"].FirstOrDefault() ?? form["tirar"].FirstOrDefault();
+        List<string> ids = one is null ? [.. form["v"].OfType<string>()] : [one];
+        var on = one is null ? form["valor"] == "1" : form.ContainsKey("por");
+        return Attempt(() => mover.SetFavorite(ids, on), done => BankPage(bank.All().FirstOrDefault(e => e.Id == ids[0])?.Box, done), "/banco");
+    });
+    app.MapPost("/banco/ficar", IResult (IFormCollection form, Mover mover) =>
+        Attempt(() => mover.KeepOne(form["fica"].ToString(), [.. form["grupo"].OfType<string>()]), done => $"/repetidos?feito={done.Id}", "/repetidos"));
     app.MapPost("/banco/juntar", IResult (IFormCollection form, Mover mover, SaveCatalog catalog, Bank bank) =>
     {
         var latest = catalog.List().Groups.Select(g => g.Latest).ToList();
@@ -209,7 +221,7 @@ if (mode.On)
             "nivel" => Set(new(new(Level: Number(Field("nivel")) ?? -1)), "Nível"),
             "natureza" => Set(new(new(Nature: Number(Field("natureza")) ?? -1)), "Natureza"),
             _ => throw new RefusedException("Essa ação não existe."),
-        }, done => from == Mover.BankId ? BankPage(box, done) : acao is "editar" or "evoluir" ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}" : $"{Page(from)}?feito={done.Id}",
+        }, done => from == Mover.BankId ? BankPage(box, done) : acao is "editar" or "evoluir" ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}&feito={done.Id}" : Number(form["caixa"]) is { } seen ? $"{Page(from)}?caixa={seen}&banco={Number(form["banco"]) ?? 1}&feito={done.Id}#caixas" : $"{Page(from)}?feito={done.Id}",
             acao is "editar" or "evoluir" && ids.Count > 0 ? $"/editar?de={Uri.EscapeDataString(from)}&v={Uri.EscapeDataString(ids[0])}" : Page(from));
     });
     app.MapPost("/criar", IResult (IFormCollection form, Mover mover) =>

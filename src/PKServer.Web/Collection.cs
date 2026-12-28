@@ -17,6 +17,9 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     /// <summary>A Pokédex Nacional da geração 3.</summary>
     public const int DexSize = 386;
 
+    /// <summary>A da geração 5, a última do DS.</summary>
+    public const int DsDexSize = 649;
+
     /// <summary>Até a geração 9, que várias romhacks têm.</summary>
     public const int FullDexSize = 1025;
 
@@ -44,7 +47,7 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
         var states = new DexState[FullDexSize + 1];
         foreach (var save in Current())
         {
-            for (var species = 1; species <= DexSize; species++)
+            for (var species = 1; species <= DsDexSize; species++)
             {
                 var state = save.Caught[species] ? DexState.Caught : save.Seen[species] ? DexState.Seen : DexState.None;
                 if (state > states[species]) states[species] = state;
@@ -65,9 +68,35 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
     /// <summary>Os que aparecem mais de uma vez, contando saves e banco.</summary>
     public IReadOnlyList<IReadOnlyList<Owned>> Repeated() => [.. All().Where(o => !o.Mon.Egg && o.Mon.Readable).GroupBy(o => o.Mon.Key).Where(g => g.Count() > 1).OrderBy(g => g.First().Mon.SpeciesId).Select(g => g.ToList())];
 
-    /// <summary>Onde conseguir a espécie nos cinco jogos de GBA.</summary>
+    /// <summary>Grupos do banco que parecem o mesmo Pokémon: o mesmo número interno, ou a mesma linha evolutiva com o mesmo apelido.</summary>
+    public IReadOnlyList<IReadOnlyList<Owned>> LookAlikes()
+    {
+        var mons = InBank().Where(o => o.Mon is { Egg: false, Readable: true }).ToList();
+        var groups = new List<List<Owned>>();
+        var home = new Dictionary<string, List<Owned>>();
+        foreach (var owned in mons)
+        {
+            var nick = owned.Mon.Nickname is { Length: > 0 } n && !SameName(n, owned.Mon.Species) ? $"{Family.First(owned.Mon.SpeciesId)}/{n.ToUpperInvariant()}" : null;
+            var keys = new[] { owned.Mon.Key, nick }.OfType<string>().ToList();
+            var found = keys.Select(k => home.GetValueOrDefault(k)).OfType<List<Owned>>().Distinct().ToList();
+            var into = found.FirstOrDefault() ?? [];
+            if (found.Count == 0) groups.Add(into);
+            // Um terceiro pode ligar dois grupos que pareciam separados.
+            foreach (var other in found.Skip(1))
+            {
+                into.AddRange(other);
+                groups.Remove(other);
+                foreach (var key in home.Where(h => h.Value == other).Select(h => h.Key).ToList()) home[key] = into;
+            }
+            into.Add(owned);
+            foreach (var key in keys) home[key] = into;
+        }
+        return [.. groups.Where(g => g.Count > 1).OrderBy(g => g[0].Mon.SpeciesId).Select(g => (IReadOnlyList<Owned>)[.. g.OrderByDescending(o => o.Mon.Level)])];
+    }
+
+    /// <summary>Onde conseguir a espécie nos jogos de GBA e DS.</summary>
     public IReadOnlyList<GameEncounterListing> WhereToFind(int species) => _encounters.GetOrAdd(species, s =>
-        catalog.WithEngine(_ => (IReadOnlyList<GameEncounterListing>)[.. _lookup.Describe(s, 0).Where(g => g.Generation == 3)]));
+        catalog.WithEngine(_ => (IReadOnlyList<GameEncounterListing>)[.. _lookup.Describe(s, 0).Where(g => g.Generation is >= 3 and <= 5)]));
 
     private IEnumerable<Contents> Current() => catalog.List().Groups.Select(g => g.Latest).Where(s => s.Description is not null).Select(Read).OfType<Contents>().ToList();
 
@@ -80,11 +109,11 @@ public sealed class Collection(SaveCatalog catalog, IServiceProvider services)
             {
                 var view = SaveView.From(session);
                 var (game, hack) = (Mover.LabelOf(entry), session.GetType() != typeof(SaveEngineSession));
-                var (seen, caught) = (new bool[DexSize + 1], new bool[DexSize + 1]);
+                var (seen, caught) = (new bool[DsDexSize + 1], new bool[DsDexSize + 1]);
                 // A Pokédex das romhacks não segue a numeração nacional.
                 if (session.GetType() == typeof(SaveEngineSession))
                 {
-                    for (var species = 1; species <= Math.Min(DexSize, session.MaxSpeciesId); species++)
+                    for (var species = 1; species <= Math.Min(DsDexSize, session.MaxSpeciesId); species++)
                         (seen[species], caught[species]) = session.GetDexEntry(species) is var d ? (d.Seen, d.Caught) : default;
                 }
                 return new Contents(entry,

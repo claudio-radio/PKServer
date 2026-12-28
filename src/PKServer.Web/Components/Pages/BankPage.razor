@@ -1,5 +1,6 @@
 @page "/banco"
 @inject IServiceProvider Services
+@inject Collection Collection
 
 <PageTitle>Banco · PKServer</PageTitle>
 <h1>Banco</h1>
@@ -24,23 +25,33 @@
 }
 
 <section class="box w@((_box.Number - 1) % 6)">
-    <div class="boxhead">
-        <a href="@Link(_box.Number == 1 ? _boxes.Count : _box.Number - 1)" aria-label="Caixa anterior">‹</a>
-        <span><strong>@_box.Name</strong><small>@_box.Mons.Count/@BoxView.Slots</small></span>
-        <a href="@Link(_box.Number == _boxes.Count ? 1 : _box.Number + 1)" aria-label="Próxima caixa">›</a>
-    </div>
     @if (Varios)
     {
         <form method="get" action="/mover">
-            <input type="hidden" name="de" value="@Mover.BankId" />
-            <p>Marque os Pokémon. <a href="@Link(_box.Number)">Cancelar</a></p>
-            <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Pick="mon => IdOf(mon)" />
-            <div class="bar pair"><button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button><button class="action quiet" formaction="/etiquetas">Etiquetas</button></div>
+            <input type="hidden" name="de" value="@Mover.BankId" /><input type="hidden" name="varios" value="true" />
+            @foreach (var id in _elsewhere) { <input type="hidden" name="v" value="@id" /> }
+            <div class="boxhead">
+                <button formaction="/banco" name="caixa" value="@Before" aria-label="Caixa anterior">‹</button>
+                <span><strong>@_box.Name</strong><small>@_box.Mons.Count/@BoxView.Slots</small></span>
+                <button formaction="/banco" name="caixa" value="@After" aria-label="Próxima caixa">›</button>
+            </div>
+            <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Pick="mon => IdOf(mon)" Picked="mon => V.Contains(IdOf(mon))" Badge="TagOf" Starred="mon => EntryOf(mon).Favorite" Nicknames="true" />
+            <p>Marque os Pokémon. Ao trocar de caixa pelas setas, os marcados continuam. <a href="@Link(_box.Number)">Cancelar</a></p>
+            @if (_elsewhere.Count > 0) { <p>Marcados em outras caixas: @_elsewhere.Count</p> }
+            <div class="bar trio">
+                <button class="action">Mover ou copiar</button><button class="action quiet" formaction="/lote">Editar</button><button class="action quiet" formaction="/etiquetas">Etiquetas</button>
+                <button class="action quiet" formaction="/lote" name="acao" value="favorito">Favoritar</button><button class="action quiet" formaction="/lote" name="acao" value="apagar">Apagar</button>
+            </div>
         </form>
     }
     else
     {
-        <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Empty="NewAt">
+        <div class="boxhead">
+            <a href="@Link(Before)" aria-label="Caixa anterior">‹</a>
+            <span><strong>@_box.Name</strong><small>@_box.Mons.Count/@BoxView.Slots</small></span>
+            <a href="@Link(After)" aria-label="Próxima caixa">›</a>
+        </div>
+        <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Empty="NewAt" Badge="TagOf" Starred="mon => EntryOf(mon).Favorite" Nicknames="true">
             <Action Context="mon">
                 <p class="muted from">Veio de @EntryOf(mon).From</p>
                 @if (EntryOf(mon).Tags is { } tags) { <p class="tags">@foreach (var tag in tags) { <a href="/busca?etiqueta=@Uri.EscapeDataString(tag)" translate="no">@tag</a> }</p> }
@@ -49,6 +60,7 @@
                     <a class="action" href="/mover?de=@Mover.BankId&v=@IdOf(mon)">Levar para um jogo</a>
                     <a class="action quiet" href="/editar?de=@Mover.BankId&v=@IdOf(mon)">Editar</a>
                     <a class="action quiet" href="/mover?de=@Mover.BankId&v=@IdOf(mon)&para=@Mover.BankId">Mudar de vaga</a>
+                    <button class="action quiet" form="favorito" name="@(EntryOf(mon).Favorite ? "tirar" : "por")" value="@IdOf(mon)">@(EntryOf(mon).Favorite ? "Desfavoritar" : "Favoritar")</button>
                     <a class="action quiet" href="/etiquetas?v=@IdOf(mon)">Etiquetas</a>
                     <a class="action quiet" href="/banco/@IdOf(mon)/arquivo">Arquivo</a>
                     <a class="action quiet" href="@Link(_box.Number)&apagar=@IdOf(mon)">Apagar</a>
@@ -59,6 +71,11 @@
 </section>
 @if (!Varios)
 {
+    <form id="favorito" method="post" action="/banco/favorito"><AntiforgeryToken /></form>
+    @if (_alike > 0)
+    {
+        <p class="notice">Parecem repetidos no banco: @_alike. <a href="/repetidos">Escolher quais ficam</a></p>
+    }
     <p class="tools">
         @if (_box.Mons.Count > 0)
         {
@@ -68,6 +85,7 @@
         }
         <a href="/criar?para=@Mover.BankId">Criar Pokémon</a>
         <a href="/banco/pokemon.zip">Baixar todos</a>
+        <a href="/busca?onde=banco&favoritos=true">Favoritos</a>
         <a href="/repetidos">Repetidos</a>
     </p>
     @if (_total == 0)
@@ -103,6 +121,12 @@
         <label class="field"><span>Nome desta caixa</span><input type="text" name="nome" maxlength="@Bank.MaxName" value="@_box.Name" required autocomplete="off" /></label>
         <button class="action quiet">Renomear</button>
     </form>
+    <form method="post" action="/banco/nomes" class="panel">
+        <AntiforgeryToken />
+        <p><strong>Voltar ao nome padrão</strong></p>
+        <p class="muted">Caixa 1, Caixa 2, Caixa 3… Os Pokémon não saem do lugar.</p>
+        <div class="pair"><button class="action quiet" name="caixa" value="@(_box.Number - 1)">Só esta caixa</button><button class="action quiet">Todas as caixas</button></div>
+    </form>
     @if (_boxes.Count < Bank.MaxBoxes)
     {
         <form method="post" action="/banco/caixa" class="panel">
@@ -134,6 +158,17 @@
     [SupplyParameterFromQuery] private string? Apagar { get; set; }
     [SupplyParameterFromQuery] private string? Feito { get; set; }
 
+    /// <summary>Os já marcados, de qualquer caixa.</summary>
+    [SupplyParameterFromQuery] private string[] V { get; set; } = [];
+
+    private List<string> _elsewhere = [];
+    private int _alike;
+
+    private int Before => _box.Number == 1 ? _boxes.Count : _box.Number - 1;
+    private int After => _box.Number == _boxes.Count ? 1 : _box.Number + 1;
+
+    private string? TagOf(MonView mon) => GameTag.Of(EntryOf(mon).From);
+
     private Bank? _bank;
     private int _unreadable, _total;
     private IReadOnlyList<BoxView> _boxes = [];
@@ -158,6 +193,8 @@
         (_boxes, _at, _unreadable) = _bank.Layout();
         _total = _boxes.Sum(b => b.Mons.Count);
         _box = _boxes[Math.Clamp(Caixa ?? 1, 1, _boxes.Count) - 1];
+        if (Varios) _elsewhere = [.. V.Distinct().Where(id => _at.Values.Any(e => e.Id == id && e.Box != _box.Number - 1))];
+        else _alike = Collection.LookAlikes().Count;
         _erase = _box.Mons.FirstOrDefault(m => IdOf(m) == Apagar);
     }
 }

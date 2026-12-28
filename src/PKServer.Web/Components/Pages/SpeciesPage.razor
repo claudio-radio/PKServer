@@ -32,17 +32,17 @@
     </div>
 }
 <h2>Onde conseguir</h2>
-@if (Number > Collection.DexSize)
+@if (Number > Collection.DsDexSize)
 {
-    <p class="muted">Não existe nos jogos originais de GBA. O app não sabe onde ele aparece em cada romhack.</p>
+    <p class="muted">Não existe nos jogos originais de GBA e DS. O app não sabe onde ele aparece em cada romhack.</p>
 }
-@foreach (var game in _games)
+@if (_games.Where(g => g.Cards.Count == 0).Select(g => g.GameName).ToList() is { Count: > 0 } without && Number <= Collection.DsDexSize)
+{
+    <p class="muted">Não aparece em: @string.Join(", ", without)</p>
+}
+@foreach (var game in _games.Where(g => g.Cards.Count > 0))
 {
     <h3>@game.GameName</h3>
-    @if (game.Cards.Count == 0)
-    {
-        <p class="muted">Não aparece neste jogo.</p>
-    }
     <ul class="plain">
         @foreach (var place in Places(game).Take(12))
         {

@@ -7,7 +7,7 @@ namespace PKServer.Web;
 /// <summary>Um Pokémon guardado fora dos saves: os bytes exatos que saíram do jogo e de onde vieram.</summary>
 /// <param name="Box">Caixa do banco, a partir de 0; <paramref name="Slot"/>, a vaga dela.</param>
 public sealed record BankEntry(string Id, byte[] Data, string? Format, DateTime DepositedUtc, string From, int Box = 0, int Slot = 0,
-    IReadOnlyList<string>? Tags = null, string? Note = null)
+    IReadOnlyList<string>? Tags = null, string? Note = null, bool Favorite = false)
 {
     public Place Place => new(Box, Slot);
 }

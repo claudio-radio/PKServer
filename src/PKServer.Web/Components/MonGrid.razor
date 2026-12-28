@@ -7,7 +7,7 @@
             if (Pick is not null)
             {
                 <label class="cell pick t@(mon.Type)">
-                    <input type="checkbox" name="v" value="@Pick(mon)" />
+                    <input type="checkbox" name="v" value="@Pick(mon)" checked="@(Picked?.Invoke(mon) == true)" />
                     @Face(mon)
                 </label>
             }
@@ -72,10 +72,14 @@ foreach (var mon in Mons)
             <dt>Natureza</dt><dd>@mon.Nature</dd>
             <dt>Habilidade</dt><dd>@mon.Ability</dd>
             <dt>Treinador</dt><dd translate="no">@mon.Trainer</dd>
-            <dt>IVs</dt><dd>@Stats(mon.IVs)</dd>
-            <dt>EVs</dt><dd>@Stats(mon.EVs)</dd>
-            <dt>Vaga</dt><dd>@mon.Slot</dd>
         </dl>
+        <table class="stats">
+            <thead><tr><th></th>@foreach (var label in Labels) { <th scope="col">@label</th> }</tr></thead>
+            <tbody>
+                <tr><th scope="row">IVs</th>@foreach (var value in mon.IVs) { <td class="@(value == 31 ? "best" : null)">@value</td> }</tr>
+                <tr><th scope="row">EVs</th>@foreach (var value in mon.EVs) { <td>@value</td> }</tr>
+            </tbody>
+        </table>
         @Action?.Invoke(mon)
         <button type="button" popovertarget="@Place-@mon.Slot" popovertargetaction="hide">Fechar</button>
     </div>
@@ -104,17 +108,30 @@ foreach (var mon in Mons)
     /// <summary>Com <see cref="Free"/>, links também nas vagas ocupadas, para trocar.</summary>
     [Parameter] public Func<int, string?>? Swap { get; set; }
 
-    private static RenderFragment Face(MonView mon) => @<text>
+    /// <summary>Quais já vêm marcados, com <see cref="Pick"/>.</summary>
+    [Parameter] public Func<MonView, bool>? Picked { get; set; }
+
+    /// <summary>Uma sigla no canto do ícone.</summary>
+    [Parameter] public Func<MonView, string?>? Badge { get; set; }
+
+    /// <summary>Uma marca no outro canto.</summary>
+    [Parameter] public Func<MonView, bool>? Starred { get; set; }
+
+    /// <summary>Mostra o apelido no lugar da espécie.</summary>
+    [Parameter] public bool Nicknames { get; set; }
+
+    private string Called(MonView mon) => mon.Egg ? "Ovo" : Nicknames && mon.Nickname is { Length: > 0 } nick ? nick : mon.Species;
+
+    private RenderFragment Face(MonView mon) => @<text>
+        @if (Badge?.Invoke(mon) is { } badge) { <i class="badge" translate="no">@badge</i> }
+        @if (Starred?.Invoke(mon) == true) { <i class="fav" aria-label="Favorito">♥</i> }
         @if (mon.Icon is { } icon)
         {
             <img src="@icon" alt="" loading="lazy" />
         }
-        <b class="@(!mon.Egg && mon.Species.Length > 8 ? "long" : null)">@(mon.Egg ? "Ovo" : mon.Species)</b>
+        <b class="@(Called(mon).Length > 8 ? "long" : null)" translate="@(Nicknames && !mon.Egg ? "no" : null)">@Called(mon)</b>
         <small>@(mon.Readable ? $"Nv. {mon.Level}" : "Erro")@(mon.Shiny ? " ★" : "")</small>
     </text>;
 
     private static readonly string[] Labels = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
-
-    private static string Stats(IReadOnlyList<int> values) =>
-        string.Join(" · ", values.Zip(Labels, (value, label) => $"{label}\u00A0{value}"));
 }

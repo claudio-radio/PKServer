@@ -35,7 +35,8 @@ public sealed record Prepared(string Title, FileChange Change);
 public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
 {
     public const string BankId = "banco";
-    public const int MaxItems = 30;
+    /// <summary>Quatro caixas. Mais do que isso não caberia no endereço das páginas de escolha.</summary>
+    public const int MaxItems = 120;
 
     private sealed record Loaded(SaveEntry Entry, byte[] Bytes, string Hash)
     {
@@ -379,6 +380,33 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (added) names.Add(name);
         else names[box] = name;
         return ledger.Apply(added ? $"Caixa {name} criada no banco" : $"Caixa do banco agora se chama {name}", [new(Area.Bank, Bank.NamesPath, "Caixas do banco", before, Bank.Serialize(names))]);
+    }
+
+    /// <summary>Devolve às caixas do banco o nome com que nasceram.</summary>
+    /// <param name="box">Null para todas.</param>
+    public Operation ResetBankNames(int? box)
+    {
+        var names = bank.Names().ToList();
+        if (box is < 0 || box >= names.Count) throw new RefusedException("Essa caixa não existe no banco.");
+        List<string> now = [.. names.Select((n, i) => box is null || box == i ? $"Caixa {i + 1}" : n)];
+        if (now.SequenceEqual(names)) throw new RefusedException("Os nomes já são os padrões.");
+        return ledger.Apply("Nomes das caixas do banco de volta ao padrão", [new(Area.Bank, Bank.NamesPath, "Caixas do banco", ledger.Current(Area.Bank, Bank.NamesPath), Bank.Serialize(now))]);
+    }
+
+    public Operation SetFavorite(IReadOnlyList<string> ids, bool favorite)
+    {
+        if (ids.Count is 0 or > MaxItems) throw new RefusedException($"Escolha de 1 a {MaxItems} Pokémon.");
+        var entries = Entries(ids);
+        return ledger.Apply($"{BankNames(entries)}: {(favorite ? "favorito" : "fora dos favoritos")}", [.. entries.Select(e => new FileChange(Area.Bank, Bank.PathOf(e.Id), $"{bank.View(e)?.Species} no banco",
+            ledger.Current(Area.Bank, Bank.PathOf(e.Id)), Bank.Serialize(e with { Favorite = favorite })))]);
+    }
+
+    /// <summary>De um grupo de repetidos do banco, fica só um.</summary>
+    public Operation KeepOne(string keep, IReadOnlyList<string> group)
+    {
+        if (!group.Contains(keep) || group.Distinct().Count() < 2) throw new RefusedException("Escolha qual deles fica.");
+        Entries([keep]);
+        return Delete(BankId, "", [.. group.Distinct().Where(id => id != keep)]);
     }
 
     public Operation DeleteFromBank(string id) => Delete(BankId, "", [id]);
