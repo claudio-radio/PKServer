@@ -314,6 +314,14 @@ internal static class EditorChecks
 
         Works("fakemon: jogo bloqueado", () =>
         {
+            const string platinum = "h/Pokemon Platinum Emerald (Hack) [2026-12-28_15-00-00].srm";
+            Add(platinum, File.ReadAllBytes(Path.Combine(lab.Saves, Red)));
+            try
+            {
+                var waiting = lab.Catalog.Find(lab.Id(platinum))!;
+                if (waiting.Description is null || lab.Mover.WhyReadOnly(waiting) is null || !Mover.GameOf(waiting).Contains("Platinum Emerald") || Mover.IsAwaiting("Pokemon - Platinum Version.sav")) return false;
+            }
+            finally { File.Delete(Path.Combine(lab.Saves, platinum)); }
             const string ghost = "h/Pokemon - Ghost Grey (v1.2) [2026-12-28_01-00-00].srm";
             Add(ghost, File.ReadAllBytes(Path.Combine(lab.Saves, Red)));
             try { return lab.Catalog.Find(lab.Id(ghost)) is { Description: null } entry && lab.Mover.WhyReadOnly(entry) is not null && SaveCatalog.HasFakemon("Monomyth 1.0.sav") && !SaveCatalog.HasFakemon("seaglass v3.0.srm"); }
