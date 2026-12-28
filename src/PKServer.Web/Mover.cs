@@ -104,6 +104,41 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         catch (Exception) { return "Não consegui abrir este save agora."; }
     }
 
+    /// <summary>Um jogo oficial, sem modificação que o nome do arquivo denuncie.</summary>
+    public static bool IsVanilla(SaveEntry entry) => entry.Description is { } d && !IsPatched(entry) && GameTag.IsOfficial(d.GameName);
+
+    private const string PlusBag = "O autor do FireRed & LeafGreen+ avisa que mexer na mochila por fora corrompe o save. Por isso o app não muda itens nem dinheiro nele.";
+
+    /// <summary>Por que a mochila deste jogo não pode mudar; null se pode.</summary>
+    public static string? WhyBagLocked(SaveEntry entry, ISaveEngineSession session)
+    {
+        if (IsFrlgPlus(entry.FileName)) return PlusBag;
+        if (IsOriginal(session) && !IsPatched(entry)) return null;
+        var bag = session.GetBag();
+        if (bag.Count == 0) return "O app ainda não conhece a mochila deste jogo.";
+        // Um item fora do lugar é sinal de que a romhack mudou a mochila de lugar.
+        return !IsOriginal(session) || bag.All(p => session.GetPouchLegalItems(p.Name).ToHashSet() is var legal && p.Items.All(i => legal.Contains(i.Id) && i.Count is > 0 and <= 999))
+            ? null : "A mochila deste jogo tem itens que o app não reconhece, então ele não mexe nela.";
+    }
+
+    /// <summary>Por que o dinheiro deste jogo não pode mudar; null se pode.</summary>
+    public static string? WhyMoneyLocked(SaveEntry entry, ISaveEngineSession session) => IsFrlgPlus(entry.FileName) ? PlusBag
+        : !IsVanilla(entry) && session.GetTrainer().Money > Editor.MaxMoney ? "O dinheiro deste jogo não está onde o app esperava, então ele não mexe nele." : null;
+
+    /// <summary>Se o motor sabe gravar o treinador. Testa na própria sessão, que não deve ser usada depois.</summary>
+    /// <param name="ids">Testa também a troca do ID e do gênero, que alguns motores recusam.</param>
+    public static bool TakesTrainer(ISaveEngineSession session, bool ids = false)
+    {
+        try
+        {
+            var trainer = session.GetTrainer();
+            if (ids) trainer = trainer with { TID = trainer.TID ^ 1, SID = trainer.SID ^ 1, Gender = trainer.Gender ^ 1 };
+            session.SetTrainer(trainer);
+            return session.GetTrainer() == trainer;
+        }
+        catch (Exception) { return false; }
+    }
+
     // As romhacks conhecidas têm sessões próprias, com outro formato de Pokémon.
     public static bool IsOriginal(ISaveEngineSession session) => session.GetType() == typeof(SaveEngineSession) && session.Snapshot.Generation is >= 3 and <= 5;
 
@@ -284,20 +319,21 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
     /// Uma mudança dentro de um save só. Nenhuma vaga fora das que <paramref name="change"/> devolve pode mudar;
     /// com <paramref name="rearranges"/>, as devolvidas só podem ter trocado de lugar.
     /// </summary>
-    public Operation Change(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false) =>
-        Commit(Prepare(id, hash, change, rearranges, hacks, onlyMons));
+    public Operation Change(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false, Func<SaveEntry, ISaveEngineSession, string?>? guard = null) =>
+        Commit(Prepare(id, hash, change, rearranges, hacks, onlyMons, guard));
 
     /// <summary>Grava uma mudança preparada, se o save ainda for o mesmo.</summary>
     public Operation Commit(Prepared prepared) => ledger.Apply(prepared.Title, [prepared.Change]);
 
     /// <summary>O mesmo que <see cref="Change"/>, sem gravar: para mostrar o resultado antes.</summary>
-    public Prepared Prepare(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false)
+    public Prepared Prepare(string id, string hash, Func<ISaveEngineSession, (string What, IReadOnlyList<Place> Touched)> change, bool rearranges = false, bool hacks = false, bool onlyMons = false, Func<SaveEntry, ISaveEngineSession, string?>? guard = null)
     {
         var save = Load(id, hash);
         if (!hacks && WhyNotEditable(save.Entry, onlyMons) is { } why) throw new RefusedException(why);
         var (what, touched) = ("", (IReadOnlyList<Place>)[]);
         var after = Edit(save, session =>
         {
+            if (guard?.Invoke(save.Entry, session) is { } locked) throw new RefusedException(locked);
             (what, touched) = change(session);
             return touched;
         });

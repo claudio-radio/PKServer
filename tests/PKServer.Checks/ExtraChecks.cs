@@ -55,7 +55,10 @@ internal static class ExtraChecks
             check("mochila: TMs em ordem", See(Red, s => s.GetBag().Single(p => p.Name == "TMHMs").Items.Select(i => i.Id).SequenceEqual([290, 300])));
             check("mochila: recusa item de outro bolso", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [139] = 1 }))));
             check("mochila: recusa quantidade absurda", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [4] = 100000 }))));
-            check("mochila: não mexe em itens-chave", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "KeyItems", new Dictionary<int, int> { [259] = 1 }))));
+            var key = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => s.GetPouchLegalItems("KeyItems").Except(s.GetBag().First(p => p.Name == "KeyItems").Items.Select(x => x.Id)).First());
+            Do(Red, (id, h) => editor.SetItems(id, h, "KeyItems", new Dictionary<int, int> { [key] = 1 }));
+            check("mochila: põe item-chave no jogo original", lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => s.GetBag().First(p => p.Name == "KeyItems").Items.Any(x => x.Id == key && x.Count == 1)));
+            check("presentes da geração 3: todos legais", OldGifts.All.Count > 230 && OldGifts.All.All(g => OldGifts.Make(g.Id, new("ANA", 1, 2, 0, 1)).Species == g.Species));
             Do(Red, (id, h) => editor.SetMoney(id, h, 123456, 777));
             check("dinheiro e fichas", See(Red, s => (s.GetTrainer().Money, s.GetTrainerStats().Coins, s.GetTrainer().Name)) == (123456u, 777, "TESTE"));
             check("nada disso mexeu nos Pokémon", lab.Census() == census);

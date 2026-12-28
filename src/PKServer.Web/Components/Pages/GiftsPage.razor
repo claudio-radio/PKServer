@@ -3,10 +3,14 @@
 @using PKForge.Domain
 @using PKForge.Engine
 
-<ToolHead Title="Presentes de evento" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
+<ToolHead Title="Mystery Gift" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
 @if (Problem is null)
 {
     <p>São as distribuições oficiais antigas que este jogo aceita. O Pokémon vai para a primeira vaga livre das caixas.</p>
+    @if (!Mover.IsVanilla(Entry!)) { <p class="muted">Em romhacks, o presente entra como um Pokémon adaptado: golpes, natureza, IVs e shiny vão junto, e o treinador original pode não ir.</p> }
+    <p class="tools">
+        @foreach (var (label, ask) in _asks) { <a href="/save/@Id/presentes?q=@Uri.EscapeDataString(ask)">@label</a> }
+    </p>
     <form method="get" class="panel">
         <label class="field"><span>Procurar</span><input type="search" name="q" value="@Q" placeholder="Mew" /></label>
         <button class="action quiet">Procurar</button>
@@ -17,7 +21,7 @@
         <SaveForm Id="@Id" Hash="@Hash" Action="presente" Button="Receber">
             <input type="hidden" name="presente" value="@gift.Id" />
             <p>@if (gift.Species > 0 && Icons.Of(gift.Species) is { } icon) { <img class="mini" src="@icon" alt="" /> } <strong>@gift.Title</strong></p>
-            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @(gift.Shiny ? "★" : "") @gift.Year</p>
+            <p class="muted">@if (gift.Species > 0) { <span>@Collection.SpeciesName(gift.Species)</span> <span>Nv. @gift.Level</span> } @(gift.Shiny ? "★" : "") @if (gift.Details?.IsEgg == true) { <span>ovo</span> } @gift.Year @if (gift.Details?.OriginalTrainer is { Length: > 0 } giver) { <span translate="no">OT @giver</span> }</p>
             @if (gift.Details is { } details)
             {
                 <p class="muted">@string.Join(", ", details.Moves.Concat(details.Items.Select(i => $"{i.Name} × {i.Quantity}")))</p>
@@ -32,15 +36,28 @@
     [SupplyParameterFromQuery] private string? Q { get; set; }
 
     protected override bool NeedsWrite => true;
+    protected override bool AllowsHacks => true;
+
+    private (string Label, string Ask)[] _asks = [];
 
     private List<EventGift> _gifts = [];
     private int _found;
 
     protected override string? Load(ISaveEngineSession session)
     {
-        var found = new EventDatabaseService().GetGifts(session).Where(g => string.IsNullOrWhiteSpace(Q) || g.Title.Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase)
-            || g.Species > 0 && Collection.SpeciesName(g.Species).Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        if (!Editor.TakesGifts(session)) return "Esta ferramenta não funciona em romhacks.";
+        var old = session.Generation == 3;
+        _asks = old ? [("Todos", ""), ("Mew", "Mew"), ("Jirachi", "Jirachi"), ("Deoxys", "Deoxys"), ("Celebi", "Celebi"), ("10 anos", "10 anos"), ("Nova York", "Nova York"), ("Ovos", "Ovo")]
+            : [("Todos", ""), ("Toys R Us", "TRU"), ("GameStop", "GAMESTP"), ("Mew", "Mew"), ("Arceus", "Arceus"), ("Shaymin", "Shaymin"), ("Darkrai", "Darkrai"), ("Celebi", "Celebi")];
+        var all = old ? [.. OldGifts.All.Where(g => OldGifts.Fits(session, g))] : new EventDatabaseService().GetGifts(session);
+        _asks = [.. _asks.Where(a => all.Any(g => Matches(g, a.Ask)))];
+        var found = all.Where(g => Matches(g, Q)).ToList();
         (_found, _gifts) = (found.Count, [.. found.Take(Shown)]);
         return null;
     }
+
+    /// <summary>Título, espécie ou o treinador do evento, que às vezes é o nome da loja: TRU é a Toys "R" Us.</summary>
+    private static bool Matches(EventGift gift, string? ask) => string.IsNullOrWhiteSpace(ask) || ask.Trim() is var word
+        && (gift.Details?.OriginalTrainer.Equals(word, StringComparison.OrdinalIgnoreCase) == true || word != "TRU" && gift.Title.Contains(word, StringComparison.OrdinalIgnoreCase)
+            || gift.Species > 0 && Collection.SpeciesName(gift.Species).Contains(word, StringComparison.OrdinalIgnoreCase));
 }

@@ -59,38 +59,6 @@
                 <a href="/lado?save=@Id">Lado a lado com o banco</a>
             }
         </p>
-        <details class="more"><summary>Mais ferramentas</summary><p class="tools">
-            @if (_canMove)
-            {
-                <a href="/save/@Id/treinador">Treinador</a>
-            }
-            @if (_canBoxes)
-            {
-                <a href="/save/@Id/organizar">Organizar</a>
-            }
-            @if (_canEdit)
-            {
-                <a href="/save/@Id/eventos">Eventos</a>
-                @if (_gifts)
-                {
-                    <a href="/save/@Id/presentes">Presentes</a>
-                }
-                <a href="/save/@Id/recursos">Recursos</a>
-                <a href="/save/@Id/sinais">Sinais</a>
-                <a href="/save/@Id/itens">Banco de itens</a>
-            }
-            @if (_original)
-            {
-                <a href="/save/@Id/resumo">Resumo</a>
-                <a href="/save/@Id/batalha">Batalha</a>
-                <a href="/save/@Id/mochila">Mochila</a>
-                <a href="/save/@Id/legalidade">Legalidade</a>
-                <a href="/save/@Id/comparar">Comparar</a>
-            }
-            <a href="/save/@Id/cobertura">O que este jogo tem</a>
-            <a href="/save/@Id/arquivo">Baixar save</a>
-            <a href="/save/@Id/pokemon.zip">Baixar Pokémon</a>
-        </p></details>
         <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
         <MonGrid Mons="view.Party" Slots="6" Place="equipe" Action="Links(Place.Party)" /></section>
         @if (_canMove && !Todas)
@@ -136,6 +104,31 @@
             <p class="muted">Vazias: @string.Join(", ", empty.Select(b => b.Name))</p>
         }
         }
+        @if (_canMove && _hash is not null) { <SaveData Entry="_entry" Hash="@_hash" /> }
+        <details class="more"><summary>Mais ferramentas</summary><p class="tools">
+            @if (_canBoxes)
+            {
+                <a href="/save/@Id/organizar">Organizar</a>
+            }
+            @if (_canEdit)
+            {
+                <a href="/save/@Id/eventos">Eventos</a>
+                <a href="/save/@Id/recursos">Recursos</a>
+                <a href="/save/@Id/sinais">Sinais</a>
+                <a href="/save/@Id/itens">Banco de itens</a>
+            }
+            @if (_original)
+            {
+                <a href="/save/@Id/resumo">Resumo</a>
+                <a href="/save/@Id/batalha">Batalha</a>
+                @if (!_canMove) { <a href="/save/@Id/mochila">Mochila</a> }
+                <a href="/save/@Id/legalidade">Legalidade</a>
+                <a href="/save/@Id/comparar">Comparar</a>
+            }
+            <a href="/save/@Id/cobertura">O que este jogo tem</a>
+            <a href="/save/@Id/arquivo">Baixar save</a>
+            <a href="/save/@Id/pokemon.zip">Baixar Pokémon</a>
+        </p></details>
     }
 }
 else
@@ -178,7 +171,7 @@ else
     private SaveView? _view;
     private IReadOnlyList<BoxView> _filled = [];
     private string? _hash, _readOnly;
-    private bool _canMove, _canEdit, _canBoxes, _original, _gifts;
+    private bool _canMove, _canEdit, _canBoxes, _original;
     private string _problem = "Este save não foi encontrado. Ele pode ter sido movido ou apagado.";
 
     private string NewAt(Place place) => $"/criar?de={Id}&em={place}";
@@ -240,8 +233,6 @@ else
                 _free = bank.FreeFrom(new Place(_shelf.Number - 1, 0), 1) is [var first] ? first : null;
             }
             _original = Catalog.Read(_entry, bytes, s => s is PKForge.Engine.SaveEngineSession);
-            // O catálogo de distribuições do PKHeX começa na geração 4.
-            _gifts = Catalog.Read(_entry, bytes, s => s.Generation >= 4);
         }
         catch (Exception error)
         {

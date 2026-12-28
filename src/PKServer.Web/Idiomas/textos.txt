@@ -802,3 +802,54 @@ Repartir o máximo (85 em cada) ¦ Split the maximum (85 each) ¦ Repartir el m�
 Nas romhacks, as listas "aprende por nível" e de golpes de ovo vêm dos jogos oficiais e podem não bater com as da romhack. O app só oferece golpes e habilidades que o destino conhece. ¦ For ROM hacks, the "learns by level" and egg move lists come from the official games and may not match the hack. The app only offers moves and abilities the target knows. ¦ En las romhacks, las listas "aprende por nivel" y de movimientos huevo vienen de los juegos oficiales y pueden no coincidir con las de la romhack. La app solo ofrece movimientos y habilidades que el destino conoce.
 Neste jogo o app não sabe fazer {0} nascer de um ovo. ¦ The app cannot hatch {0} from an egg in this game. ¦ En este juego la app no puede hacer nacer {0} de un huevo.
 Um ovo não choca nesse lugar neste jogo. ¦ An egg does not hatch there in this game. ¦ Un huevo no eclosiona en ese lugar en este juego.
+O app guarda um backup com data e hora antes de cada gravação, e o Histórico desfaz. ¦ The app keeps a dated backup before every write, and History can undo it. ¦ La app guarda una copia con fecha y hora antes de cada escritura, y el Historial la deshace.
+Este não é um jogo original, então mexa com cuidado. ¦ This is not a vanilla game, so be careful. ¦ Este no es un juego original, así que ten cuidado.
+A romhack pode guardar algum dado de outro jeito. Mude uma coisa por vez e confira no jogo. ¦ The ROM hack may store some data differently. Change one thing at a time and check it in the game. ¦ La romhack puede guardar algún dato de otra forma. Cambia una cosa a la vez y compruébalo en el juego.
+Baixar um backup agora ¦ Download a backup now ¦ Descargar una copia ahora
+Dados do save ¦ Save data ¦ Datos del save
+Gênero ¦ Gender ¦ Género
+O app ainda não sabe mudar o treinador deste jogo. ¦ The app cannot change this game's trainer yet. ¦ La app todavía no sabe cambiar el entrenador de este juego.
+Neste jogo o ID e o gênero não mudam, porque ele os guarda em outros lugares também. ¦ In this game the ID and gender cannot change, because it also stores them elsewhere. ¦ En este juego el ID y el género no cambian, porque también los guarda en otros lugares.
+Insígnias e tempo ¦ Badges and time ¦ Medallas y tiempo
+Itens-chave abrem partes da história. Um a mais ou a menos na hora errada pode travar o jogo. 0 tira o item. ¦ Key items unlock parts of the story. One too many or too few at the wrong time can lock the game. 0 removes the item. ¦ Los objetos clave abren partes de la historia. Uno de más o de menos en mal momento puede bloquear el juego. 0 quita el objeto.
+O autor do FireRed & LeafGreen+ avisa que mexer na mochila por fora corrompe o save. Por isso o app não muda itens nem dinheiro nele. ¦ The author of FireRed & LeafGreen+ warns that editing the bag from outside corrupts the save. So the app does not change its items or money. ¦ El autor de FireRed & LeafGreen+ avisa que editar la mochila desde fuera corrompe el save. Por eso la app no cambia sus objetos ni su dinero.
+O app ainda não conhece a mochila deste jogo. ¦ The app does not know this game's bag yet. ¦ La app todavía no conoce la mochila de este juego.
+A mochila deste jogo tem itens que o app não reconhece, então ele não mexe nela. ¦ This game's bag has items the app does not recognize, so it leaves it alone. ¦ La mochila de este juego tiene objetos que la app no reconoce, así que no la toca.
+O dinheiro deste jogo não está onde o app esperava, então ele não mexe nele. ¦ This game's money is not where the app expected, so it leaves it alone. ¦ El dinero de este juego no está donde la app esperaba, así que no lo toca.
+O app só mexe nos itens-chave dos jogos originais. ¦ The app only changes key items in the original games. ¦ La app solo cambia los objetos clave de los juegos originales.
+Escolha menino ou menina. ¦ Choose boy or girl. ¦ Elige chico o chica.
+Dados do save alterados ¦ Save data changed ¦ Datos del save cambiados
+Dados do save alterados: {0} ¦ Save data changed: {0} ¦ Datos del save cambiados: {0}
+Em romhacks, o presente entra como um Pokémon adaptado: golpes, natureza, IVs e shiny vão junto, e o treinador original pode não ir. ¦ In ROM hacks the gift arrives as an adapted Pokémon: moves, nature, IVs and shininess come along, and the original trainer may not. ¦ En las romhacks el regalo entra como un Pokémon adaptado: movimientos, naturaleza, IVs y shiny van con él, y el entrenador original puede que no.
+ovo ¦ egg ¦ huevo
+Ovos ¦ Eggs ¦ Huevos
+10 anos ¦ 10 years ¦ 10 años
+Nova York ¦ New York ¦ Nueva York
+Pokémon Center de Nova York ¦ Pokémon Center New York ¦ Pokémon Center de Nueva York
+Pokémon Center do Japão ¦ Pokémon Center Japan ¦ Pokémon Center de Japón
+Disco bônus de Pokémon Colosseum, Japão ¦ Pokémon Colosseum bonus disc, Japan ¦ Disco extra de Pokémon Colosseum, Japón
+Pokémon Colosseum, prêmio de Mt. Battle ¦ Pokémon Colosseum, Mt. Battle prize ¦ Pokémon Colosseum, premio de Mt. Battle
+Aniversário de 10 anos, EUA ({0}) ¦ 10th Anniversary, USA ({0}) ¦ 10.º aniversario, EE. UU. ({0})
+Aniversário de 10 anos, Europa ¦ 10th Anniversary, Europe ¦ 10.º aniversario, Europa
+Mystery Mew, EUA ¦ Mystery Mew, USA ¦ Mystery Mew, EE. UU.
+Jirachi do disco bônus de Pokémon Colosseum, EUA ¦ Jirachi from the Pokémon Colosseum bonus disc, USA ¦ Jirachi del disco extra de Pokémon Colosseum, EE. UU.
+Jirachi de Pokémon Channel, Europa ¦ Jirachi from Pokémon Channel, Europe ¦ Jirachi de Pokémon Channel, Europa
+Doel Deoxys, EUA ¦ Doel Deoxys, USA ¦ Doel Deoxys, EE. UU.
+Deoxys do Space Center Houston ¦ Space Center Houston Deoxys ¦ Deoxys del Space Center Houston
+Berry Fix, EUA ¦ Berry Fix, USA ¦ Berry Fix, EE. UU.
+Berry Fix, Japão ¦ Berry Fix, Japan ¦ Berry Fix, Japón
+ANA Pikachu, Japão ¦ ANA Pikachu, Japan ¦ ANA Pikachu, Japón
+Golden Week Pikachu, Japão ¦ Golden Week Pikachu, Japan ¦ Golden Week Pikachu, Japón
+Yokohama Pikachu, Japão ¦ Yokohama Pikachu, Japan ¦ Yokohama Pikachu, Japón
+Sapporo Pikachu, Japão ¦ Sapporo Pikachu, Japan ¦ Sapporo Pikachu, Japón
+Ovo do PokéPark, Japão ¦ PokéPark egg, Japan ¦ Huevo del PokéPark, Japón
+PokéPark, Japão ¦ PokéPark, Japan ¦ PokéPark, Japón
+Hadou, Japão ¦ Hadou, Japan ¦ Hadou, Japón
+Pokémon Sunday, Japão ¦ Pokémon Sunday, Japan ¦ Pokémon Sunday, Japón
+Mitsurin Celebi, Japão ¦ Mitsurin Celebi, Japan ¦ Mitsurin Celebi, Japón
+Pokémon Festa, Japão ¦ Pokémon Festa, Japan ¦ Pokémon Festa, Japón
+Negai Boshi Jirachi, Japão ¦ Negai Boshi Jirachi, Japan ¦ Negai Boshi Jirachi, Japón
+Tanabata Jirachi, Japão ({0}) ¦ Tanabata Jirachi, Japan ({0}) ¦ Tanabata Jirachi, Japón ({0})
+Ovo de Pokémon Box ¦ Pokémon Box egg ¦ Huevo de Pokémon Box
+Ovo de evento com golpe especial ¦ Event egg with a special move ¦ Huevo de evento con movimiento especial
+Evento da geração 3 ¦ Generation 3 event ¦ Evento de la generación 3

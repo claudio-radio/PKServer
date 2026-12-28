@@ -30,7 +30,7 @@ internal static class EditorChecks
         }
         T Read<T>(string save, Func<ISaveEngineSession, T> read) => lab.Catalog.Read(lab.Catalog.Find(lab.Id(save))!, read);
         EntityDetail At(string save, Place p) => Read(save, s => s.ReadEntity(p.Box, p.Slot));
-        void Clean() { foreach (var operation in lab.Ledger.History().Where(o => o is { Undoes: null, State: OperationState.Done }).ToList()) lab.Ledger.Undo(operation.Id, false); }
+        void Clean() { foreach (var operation in lab.Ledger.History().Where(o => o is { Undoes: null, State: OperationState.Done } && lab.Ledger.History().All(h => h.Undoes != o.Id)).ToList()) lab.Ledger.Undo(operation.Id, false); }
         var origin = lab.State();
 
         // Um registro cifrado cuja soma também fecha sem decifrar: o PKHeX o toma por decifrado.
@@ -179,7 +179,7 @@ internal static class EditorChecks
             return lab.Mover.Alone(lab.Bank.Find(id)!, s => new LegalityService().Analyze(s, 0, 0).Valid);
         });
 
-        foreach (var (name, save) in new[] { ("FireRed", Red), ("Emerald", Emerald), ("Platinum", Platinum), ("Black 2", Black2), ("Boundless", Boundless) })
+        foreach (var (name, save) in new[] { ("FireRed", Red), ("Emerald", Emerald), ("Platinum", Platinum), ("Black 2", Black2), ("Boundless", Boundless), ("Seaglass", Glass), ("Heart and Soul", Soul) })
         {
             if (Read(save, Mover.IsOriginal))
                 foreach (var gadget in Gadgets.All.Where(g => Read(save, g.Fits)))
@@ -191,13 +191,34 @@ internal static class EditorChecks
                 editor.SetEventValue(lab.Id(save), lab.Hash(save), EventEntryKind.Flag, flag.Index, flag.IsOn ? 0 : 1);
                 return Read(save, s => EventFlagService.Load(s).Flags.First(f => f.Index == flag.Index)).IsOn != flag.IsOn;
             });
-            if (Read(save, Mover.IsOriginal)) Works($"{name}: presente", () =>
+            var entry = lab.Catalog.Find(lab.Id(save))!;
+            var (bag, money, now, trains) = Read(save, s => (Mover.WhyBagLocked(entry, s), Mover.WhyMoneyLocked(entry, s), s.GetTrainer(), Mover.TakesTrainer(s)));
+            Console.WriteLine($"      {name}: oficial {Mover.IsVanilla(entry)}, mochila {bag ?? "sim"}, dinheiro {money ?? "sim"}, treinador {trains}");
+            if (trains && money is null) Works($"{name}: dados do save", () =>
             {
-                var gifts = Read(save, s => new EventDatabaseService().GetGifts(s));
-                Console.WriteLine($"      {gifts.Count} presentes");
-                var gift = gifts.FirstOrDefault(g => g.Species > 0 && g.Kind == EventGiftKind.Pokemon);
-                if (gift is null) return true;
+                var ids = Read(save, s => Mover.TakesTrainer(s, ids: true));
+                var wanted = now with { Name = "CLAU", TID = ids ? 777 : now.TID, SID = ids ? 888 : now.SID, Gender = ids ? 1 : now.Gender, Money = 4321 };
+                editor.SetBasics(lab.Id(save), lab.Hash(save), wanted, 4321);
+                return Read(save, s => s.GetTrainer()) == wanted;
+            });
+            if (bag is null) Works($"{name}: mochila", () =>
+            {
+                var (pouch, item) = Read(save, s => s.GetBag().Where(p => p.Name != "KeyItems").Select(p => (p.Name, s.GetPouchLegalItems(p.Name).FirstOrDefault(i => p.Items.All(x => x.Id != i)))).First(p => p.Item2 > 0));
+                editor.SetItems(lab.Id(save), lab.Hash(save), pouch, new Dictionary<int, int> { [item] = 1 });
+                return Read(save, s => s.GetBag().First(p => p.Name == pouch).Items.Any(i => i.Id == item && i.Count == 1));
+            });
+            if (Read(save, Editor.TakesGifts)) Works($"{name}: presente", () =>
+            {
+                var gifts = Read(save, s => s.Generation == 3 ? OldGifts.All : new EventDatabaseService().GetGifts(s));
+                var gift = gifts.Last(g => g.Species is > 0 && g.Kind == EventGiftKind.Pokemon && Read(save, s => Mover.Exists(s, g.Species)));
+                Console.WriteLine($"      {gifts.Count} presentes, {gift.Title}");
                 var had = lab.In(save).Count;
+                if (Read(save, s => s.Generation == 3 && !Mover.IsOriginal(s)))
+                    foreach (var each in gifts.Where(g => Read(save, s => OldGifts.Fits(s, g))).DistinctBy(g => g.Species))
+                    {
+                        editor.ReceiveGift(lab.Id(save), lab.Hash(save), each.Id);
+                        lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+                    }
                 editor.ReceiveGift(lab.Id(save), lab.Hash(save), gift.Id);
                 return lab.In(save).Count == had + 1;
             });

@@ -126,6 +126,25 @@ public sealed class Editor(Mover mover)
         return ("Treinador alterado", []);
     }, hacks: true);
 
+    /// <summary>Nome, gênero, IDs e dinheiro de uma vez, como a página do jogo mostra.</summary>
+    /// <param name="money">Null quando o app não mexe no dinheiro desse jogo.</param>
+    public Operation SetBasics(string id, string hash, TrainerInfo trainer, int? money) => mover.Change(id, hash, session =>
+    {
+        if (trainer.Name.Length is 0 or > 7) throw new RefusedException("O nome do treinador tem de 1 a 7 letras.");
+        if (trainer.TID is < 0 or > 65535 || trainer.SID is < 0 or > 65535) throw new RefusedException("Cada ID vai de 0 a 65535.");
+        if (trainer.Gender is < 0 or > 1) throw new RefusedException("Escolha menino ou menina.");
+        if (money is < 0 or > MaxMoney) throw new RefusedException($"O dinheiro vai de 0 a {MaxMoney}.");
+        var now = session.GetTrainer();
+        var wanted = now with { Name = trainer.Name, Gender = trainer.Gender, TID = trainer.TID, SID = trainer.SID, Money = (uint?)money ?? now.Money };
+        if (wanted == now) throw new RefusedException("Não há nada para mudar.");
+        session.SetTrainer(wanted);
+        if (session.GetTrainer() != wanted) throw new RefusedException("O jogo não guardou o treinador como pedido. Nada foi gravado.");
+        return ("Dados do save alterados", []);
+    }, hacks: true, guard: (entry, session) => money is null ? null : Mover.WhyMoneyLocked(entry, session));
+
+    /// <summary>Os cartões da geração 4 em diante mexem na mochila e no álbum, que as romhacks mudam; no GBA o presente é só um Pokémon.</summary>
+    public static bool TakesGifts(ISaveEngineSession session) => session.Generation == 3 || Mover.IsOriginal(session);
+
     public Operation SetWallpaper(string id, string hash, int box, int wallpaper) => mover.Change(id, hash, session =>
     {
         if (!Boxes(session).Contains(box) || !BoxLayoutService.SupportsWallpapers(session) || BoxLayoutService.GetWallpapers(session).All(w => w.Index != wallpaper)) throw new RefusedException("Esse papel de parede não existe neste jogo.");
@@ -145,6 +164,16 @@ public sealed class Editor(Mover mover)
     /// <summary>Recebe um presente de evento na primeira vaga livre das caixas, ou na mochila se for item.</summary>
     public Operation ReceiveGift(string id, string hash, int gift) => mover.Change(id, hash, session =>
     {
+        if (session.Generation == 3)
+        {
+            var old = OldGifts.All.FirstOrDefault(g => g.Id == gift && OldGifts.Fits(session, g)) ?? throw new RefusedException("Esse presente não existe para este jogo.");
+            var spot = session.Snapshot.Slots.FirstOrDefault(s => s is { Box: >= 0, Species: null }) ?? throw new RefusedException("As caixas estão cheias.");
+            var (at, data) = (new Place(spot.Box, spot.Slot), Mover.Decrypted(OldGifts.Make(gift, session.GetTrainer())));
+            if (!Mover.IsOriginal(session)) mover.Bring(data, "PK3")(session, at);
+            else if (!session.ImportSlot(at.Box, at.Slot, data, "PK3")) throw new RefusedException($"Este jogo não aceita {Collection.SpeciesName(old.Species)}.");
+            return ($"Presente recebido, {old.Title}", [at]);
+        }
+        if (!Mover.IsOriginal(session)) throw new RefusedException("Esta ferramenta não funciona em romhacks.");
         var events = new EventDatabaseService();
         var card = events.GetGifts(session).FirstOrDefault(g => g.Id == gift) ?? throw new RefusedException("Esse presente não existe para este jogo.");
         if (card.Kind == EventGiftKind.Item)
@@ -156,7 +185,7 @@ public sealed class Editor(Mover mover)
         var place = new Place(free.Box, free.Slot);
         Done(events.Receive(session, gift, place.Box, place.Slot));
         return ($"Presente recebido, {card.Title}", [place]);
-    });
+    }, hacks: true);
 
     public Operation UseGadget(string id, string hash, string gadget, int? number) => mover.Change(id, hash, session =>
     {
@@ -169,8 +198,6 @@ public sealed class Editor(Mover mover)
     /// <summary>Muda as quantidades de um bolso; 0 tira o item.</summary>
     public Operation SetItems(string id, string hash, string pouch, IReadOnlyDictionary<int, int> counts) => mover.Change(id, hash, session =>
     {
-        // Itens-chave ligam eventos da história: um a mais ou a menos pode travar o jogo.
-        if (pouch == nameof(InventoryType.KeyItems)) throw new RefusedException("O app não mexe nos itens-chave.");
         var current = session.GetBag().FirstOrDefault(p => p.Name == pouch) ?? throw new RefusedException("Esse bolso não existe neste jogo.");
         var allowed = session.GetPouchLegalItems(pouch).ToHashSet();
         var changed = counts.Where(c => (current.Items.FirstOrDefault(i => i.Id == c.Key)?.Count ?? 0) != c.Value).ToList();
@@ -181,7 +208,9 @@ public sealed class Editor(Mover mover)
             if (session.SetItemCount(pouch, item, count) != count) throw new RefusedException($"O jogo não aceita {count} de {session.GetItemNames()[item]}.");
         }
         return (changed.Count == 1 ? $"Mochila, {session.GetItemNames()[changed[0].Key]} em {changed[0].Value}" : $"Mochila, {changed.Count} itens alterados", []);
-    });
+    }, hacks: true, guard: (entry, session) => Mover.WhyBagLocked(entry, session)
+        // Itens-chave ligam eventos da história, e cada romhack tem os seus.
+        ?? (pouch == nameof(InventoryType.KeyItems) && !Mover.IsVanilla(entry) ? "O app só mexe nos itens-chave dos jogos originais." : null));
 
     public Operation SetMoney(string id, string hash, int money, int? coins) => mover.Change(id, hash, session =>
     {
@@ -195,7 +224,7 @@ public sealed class Editor(Mover mover)
             session.SetTrainerStats(new(Coins: wanted));
         }
         return ("Dinheiro e fichas alterados", []);
-    });
+    }, hacks: true, guard: Mover.WhyMoneyLocked);
 
     public Operation RepairClock(string id, string hash, ClockAction action) => mover.Change(id, hash, session =>
     {

@@ -13,6 +13,12 @@ public static class GameTag
         ("black2white2", "B2W2"), ("black2", "B2"), ("white2", "W2"), ("blackwhite", "BW"), ("black", "B"), ("white", "W"), ("crystal", "C"), ("goldsilver", "GS"), ("gold", "G"), ("silver", "S"),
     ];
 
+    private static readonly HashSet<string> Official = ["FL", "FR", "LG", "RS", "R", "S", "E", "DP", "Pt", "D", "P", "HS", "HG", "SS", "B2W2", "B2", "W2", "BW", "B", "W"];
+
+    /// <summary>Se é exatamente o nome de um jogo oficial de GBA ou DS.</summary>
+    public static bool IsOfficial(string game) => string.Concat(game.Where(c => char.IsLetterOrDigit(c) || c == '+')).ToLowerInvariant() is var name
+        && !name.Contains('+') && Tags.Any(t => t.Name == name && Official.Contains(t.Tag));
+
     /// <param name="from">A origem guardada no banco, como "FireRed (ANA)".</param>
     /// <returns>Um asterisco quando a origem é uma romhack que não está na lista; null quando não há origem.</returns>
     public static string? Of(string? from)

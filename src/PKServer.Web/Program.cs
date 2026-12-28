@@ -188,6 +188,8 @@ if (mode.On)
     });
     Tool("ingresso", "eventos", (editor, id, h, f) => editor.EnableTicket(id, h, f["evento"].ToString()));
     Tool("relogio", "eventos", (editor, id, h, f) => editor.RepairClock(id, h, f["acao"] == nameof(ClockAction.BerryFix) ? ClockAction.BerryFix : ClockAction.ArmReset));
+    Tool("dados", "", (editor, id, h, f) => editor.SetBasics(id, h, new(f["nome"].ToString().Trim(), Number(f["tid"]) ?? -1, Number(f["sid"]) ?? -1, 0, Number(f["sexo"]) ?? -1),
+        f.ContainsKey("dinheiro") ? Number(f["dinheiro"]) ?? -1 : null));
     Tool("treinador", "treinador", (editor, id, h, f) => editor.SetTrainer(id, h, new(f["nome"].ToString().Trim(), Number(f["tid"]) ?? -1, Number(f["sid"]) ?? -1, 0, Number(f["sexo"]) ?? 0),
         new(PlayTimeHours: Number(f["horas"]), PlayTimeMinutes: Number(f["minutos"])), f.ContainsKey("temInsignias") ? [.. Enumerable.Range(0, Number(f["temInsignias"]) ?? 0).Select(n => f["insignia"].Contains($"{n}"))] : null, f["rival"].ToString().Trim()));
     Tool("papel", "organizar", (editor, id, h, f) => editor.SetWallpaper(id, h, Number(f["caixa"]) ?? -1, Number(f["papel"]) ?? -1));
@@ -293,7 +295,7 @@ static IResult OneOf(SaveCatalog catalog, string id, string? v, Func<ISaveEngine
 void Tool(string action, string page, Func<Editor, string, string, IFormCollection, Operation> act) =>
     app.MapPost($"/save/{{id}}/{action}", IResult (string id, IFormCollection form, Editor editor) =>
     {
-        var back = $"{Page(id)}/{page}";
+        var back = $"{Page(id)}/{page}".TrimEnd('/');
         var place = Place.Parse(form["v"]) is { } p ? $"v={p}" : "";
         return Attempt(() => act(editor, id, form["h"].ToString(), form), done => $"{back}?{(place.Length > 0 ? place + "&" : "")}feito={done.Id}", $"{back}?{place}".TrimEnd('?'));
     });

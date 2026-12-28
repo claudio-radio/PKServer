@@ -80,6 +80,17 @@ public sealed partial class Mover
         return ledger.Apply($"Cópia adaptada de {Names([.. originals.Select(o => o.Traveler)])} → {target.Label}", [Change(target, after)]);
     }
 
+    /// <summary>Monta numa vaga livre um Pokémon que não veio de save nenhum, do jeito que o jogo aceitar.</summary>
+    internal Action<ISaveEngineSession, Place> Bring(byte[] data, string format)
+    {
+        var original = catalog.WithEngine(engine =>
+        {
+            using var session = engine.OpenEntitySession(data, null, format) ?? throw new RefusedException("Esse Pokémon não pôde ser lido.");
+            return Describe(session, new(0, 0), data, format, 0);
+        });
+        return (session, place) => Build(session, place, original, Plan(session, original, null, new("", "", [], "", "", place)).Wish);
+    }
+
     private List<Original> Originals(AdaptRequest request)
     {
         if (request.Items.Count is 0 or > MaxItems) throw new RefusedException($"Escolha de 1 a {MaxItems} Pokémon.");
@@ -173,7 +184,7 @@ public sealed partial class Mover
         IReadOnlyList<int> evs = wish.KeepEvs ? detail.EVs : wish.EVs ?? [0, 0, 0, 0, 0, 0];
         var edit = new EntityEdit(Level: wish.Level, Ability: wish.Ability, HeldItem: item, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: evs);
         // O nome da espécie não é apelido, e em outra forma ele muda junto.
-        var nickname = Collection.SameName(detail.Nickname, detail.SpeciesName) || detail.Nickname.Length == 0 ? null : detail.Nickname;
+        var nickname = detail.Nickname.Length == 0 || IsOwnName(detail) ? null : detail.Nickname;
 
         if (Imports(session, place, traveler))
         {
@@ -253,6 +264,10 @@ public sealed partial class Mover
 
     private static GameVersion[] Versions(ISaveEngineSession session) => !IsOriginal(session) ? Latest : session.Generation switch { 3 => Gen3, 4 => Gen4, _ => Gen5 };
 
+    /// <summary>O nome da espécie em qualquer língua: um Ekans japonês se chama アーボ sem ter apelido.</summary>
+    private static bool IsOwnName(EntityDetail mon) => Collection.SameName(mon.Nickname, mon.SpeciesName) || Enumerable.Range(1, 10).Where(l => l != 6)
+        .Any(l => SpeciesName.GetSpeciesName((ushort)mon.Species, l).Equals(mon.Nickname, StringComparison.OrdinalIgnoreCase));
+
     private static bool Imports(ISaveEngineSession session, Place place, Traveler traveler) => traveler.Data.Length > 0 && (session is SaveEngineSession original
         ? original.ImportSlotWithReport(place.Box, place.Slot, traveler.Data.ToArray(), out _, traveler.Format) is not null
         : session.ImportSlot(place.Box, place.Slot, traveler.Data.ToArray(), traveler.Format));
@@ -290,6 +305,11 @@ public sealed partial class Mover
         else mon.ClearNickname();
         mon.ResetPartyStats();
         mon.RefreshChecksum();
+        return Decrypted(mon);
+    }
+
+    public static byte[] Decrypted(PKM mon)
+    {
         var data = new byte[mon.SIZE_PARTY];
         mon.WriteDecryptedDataParty(data);
         return data;
@@ -303,7 +323,7 @@ public sealed partial class Mover
         return 0;
     }
 
-    internal static bool Exists(ISaveEngineSession session, int species)
+    public static bool Exists(ISaveEngineSession session, int species)
     {
         if (species > session.MaxSpeciesId && IsOriginal(session)) return false;
         // Nas romhacks, só a tabela de atributos delas diz se a espécie está lá.

@@ -1,0 +1,17 @@
+@* Aviso das telas que mudam o save em si, e não só os Pokémon. *@
+<div class="notice">
+    @if (Mover.IsVanilla(Entry))
+    {
+        <p>O app guarda um backup com data e hora antes de cada gravação, e o Histórico desfaz.</p>
+    }
+    else
+    {
+        <p><strong>Este não é um jogo original, então mexa com cuidado.</strong> A romhack pode guardar algum dado de outro jeito. Mude uma coisa por vez e confira no jogo.</p>
+        <p>O app guarda um backup com data e hora antes de cada gravação, e o Histórico desfaz.</p>
+    }
+    <p><a href="/save/@Entry.Id/arquivo">Baixar um backup agora</a></p>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SaveEntry Entry { get; set; } = null!;
+}

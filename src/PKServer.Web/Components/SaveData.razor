@@ -1,0 +1,52 @@
+@* Os dados do save, embaixo das caixas na página do jogo. *@
+<h2 id="dados">Dados do save</h2>
+<Caution Entry="Entry" />
+@if (_trainer is { } trainer)
+{
+    <SaveForm Id="@Entry.Id" Hash="@Hash" Action="dados">
+        <label class="field"><span>Nome</span><input type="text" name="nome" maxlength="7" value="@trainer.Name" required autocomplete="off" /></label>
+        @if (!_ids) { <input type="hidden" name="sexo" value="@trainer.Gender" /> }
+        <label class="field"><span>Gênero</span><select name="sexo" disabled="@(!_ids)"><option value="0">menino</option><option value="1" selected="@(trainer.Gender == 1)">menina</option></select></label>
+        @if (_moneyLock is null)
+        {
+            <label class="field"><span>Dinheiro</span><input type="number" name="dinheiro" min="0" max="@Editor.MaxMoney" value="@trainer.Money" required /></label>
+        }
+        <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@trainer.TID" required readonly="@(!_ids)" /></label>
+        <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@trainer.SID" required readonly="@(!_ids)" /></label>
+        @if (!_ids) { <p class="muted">Neste jogo o ID e o gênero não mudam, porque ele os guarda em outros lugares também.</p> }
+        <p class="muted">Se mudar o nome ou o ID, os Pokémon que você já tem passam a contar como de outro treinador.</p>
+        @if (_moneyLock is not null) { <p class="muted">@_moneyLock</p> }
+    </SaveForm>
+}
+else
+{
+    <p class="muted">O app ainda não sabe mudar o treinador deste jogo.</p>
+}
+<div class="shelf">
+    <a class="action quiet" href="/save/@Entry.Id/mochila">Itens</a>
+    @if (_keys) { <a class="action quiet" href="/save/@Entry.Id/mochila#KeyItems">Itens-chave</a> }
+    @if (_gifts) { <a class="action quiet" href="/save/@Entry.Id/presentes">Mystery Gift</a> }
+    @if (_trainer is not null) { <a class="action quiet" href="/save/@Entry.Id/treinador">Insígnias e tempo</a> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public SaveEntry Entry { get; set; } = null!;
+    [Parameter, EditorRequired] public string Hash { get; set; } = "";
+    [Inject] private SaveCatalog Catalog { get; set; } = null!;
+
+    private PKForge.Domain.TrainerInfo? _trainer;
+    private string? _moneyLock;
+    private bool _keys, _gifts, _ids;
+
+    protected override void OnInitialized() => Catalog.Read(Entry, session =>
+    {
+        _moneyLock = Mover.WhyMoneyLocked(Entry, session);
+        _keys = Mover.IsVanilla(Entry) && Mover.IsOriginal(session);
+        _gifts = Editor.TakesGifts(session);
+        var trainer = session.GetTrainer();
+        // Por último, porque o teste grava nesta sessão, que é descartada em seguida.
+        _trainer = Mover.TakesTrainer(session) ? trainer : null;
+        _ids = Mover.TakesTrainer(session, ids: true);
+        return true;
+    });
+}

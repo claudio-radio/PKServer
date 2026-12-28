@@ -5,7 +5,9 @@
 <ToolHead Title="Mochila" Id="@Id" Feito="@Feito" Entry="Entry" Problem="@Problem" />
 @if (Problem is null)
 {
-    @if (CanWrite)
+    @if (CanWrite && (_moneyLock is null || _bagLock is null)) { <Caution Entry="Entry!" /> }
+    @if (CanWrite && _bagLock is not null) { <p class="notice">@_bagLock</p> }
+    @if (CanWrite && _moneyLock is null)
     {
         <h2>Dinheiro</h2>
         <SaveForm Id="@Id" Hash="@Hash" Action="dinheiro">
@@ -23,14 +25,16 @@
 
     @foreach (var pouch in _pouches)
     {
-        <h2>@Label(pouch.Name) <small>@pouch.Items.Count</small></h2>
-        @if (CanWrite && pouch.Name != "KeyItems")
+        <h2 id="@pouch.Name">@Label(pouch.Name) <small>@pouch.Items.Count</small></h2>
+        @if (CanWrite && _bagLock is null && (pouch.Name != "KeyItems" || Mover.IsVanilla(Entry!)))
         {
+            var most = pouch.Name == "KeyItems" ? 1 : 999;
+            @if (most == 1) { <p class="notice">Itens-chave abrem partes da história. Um a mais ou a menos na hora errada pode travar o jogo. 0 tira o item.</p> }
             <SaveForm Id="@Id" Hash="@Hash" Action="mochila">
                 <input type="hidden" name="bolso" value="@pouch.Name" />
                 @foreach (var item in pouch.Items)
                 {
-                    <label class="field"><span>@Name(item.Id)</span><input type="number" name="i@(item.Id)" min="0" max="999" value="@item.Count" required /></label>
+                    <label class="field"><span>@Name(item.Id)</span><input type="number" name="i@(item.Id)" min="0" max="@Math.Max(most, item.Count)" value="@item.Count" required /></label>
                 }
                 <label class="field">
                     <select name="novo" aria-label="Acrescentar item">
@@ -40,7 +44,7 @@
                             <option value="@id">@Name(id)</option>
                         }
                     </select>
-                    <input type="number" name="quantos" min="1" max="999" value="1" aria-label="Quantidade do item novo" />
+                    <input type="number" name="quantos" min="1" max="@most" value="1" aria-label="Quantidade do item novo" />
                 </label>
             </SaveForm>
         }
@@ -61,6 +65,9 @@
 }
 
 @code {
+    protected override bool AllowsHacks => true;
+
+    private string? _bagLock, _moneyLock;
     private uint _money;
     private int _generation;
 
@@ -74,6 +81,7 @@
     protected override string? Load(ISaveEngineSession session)
     {
         (_money, _stats, _names) = (session.GetTrainer().Money, session.GetTrainerStats(), session.GetItemNames());
+        (_bagLock, _moneyLock) = (Mover.WhyBagLocked(Entry!, session), Mover.WhyMoneyLocked(Entry!, session));
         _generation = session.Generation;
         _pouches = [.. session.GetBag().Select(p => p with { Items = [.. p.Items.Where(i => i.Id < _names.Count)] })];
         _addable = _pouches.ToDictionary(p => p.Name, p => session.GetPouchLegalItems(p.Name).Except(p.Items.Select(i => i.Id))

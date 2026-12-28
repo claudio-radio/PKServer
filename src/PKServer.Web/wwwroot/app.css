@@ -125,6 +125,12 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .sheet .action.quiet, .panel .action.quiet { box-shadow: inset 0 0 0 1.5px #4a60a8; }
 .action.danger { background: var(--warn); }
 .action:active { filter: brightness(.88); }
+.shelf { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: 0 0 1rem; }
+.shelf .action { width: 100%; margin: 0; }
+.shelf .action:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.notice + .panel, .notice + .saves { margin-top: .9rem; }
+.notice p { margin: 0 0 .5rem; }
+.notice p:last-child { margin: 0; }
 .pair { display: flex; flex-wrap: wrap; gap: .6rem; }
 .pair .action, .pair form { flex: 1 1 9rem; width: auto; }
 .pair form .action { width: 100%; }
