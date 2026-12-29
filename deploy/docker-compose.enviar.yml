@@ -1,0 +1,12 @@
+# Somado pelo instalar.sh --romm: o app passa a enviar saves ao RomM, pela API dele, quando você toca em Enviar ao RomM.
+# O endereço e a chave ficam só no .env, que não vai para o GitHub.
+services:
+  pkserver:
+    environment:
+      PKSERVER_ROMM_URL: "${ROMM_URL:?defina ROMM_URL no arquivo .env}"
+      PKSERVER_ROMM_TOKEN: "${ROMM_TOKEN:?defina ROMM_TOKEN no arquivo .env}"
+    networks: [default, romm]
+networks:
+  romm:
+    external: true
+    name: "${ROMM_REDE:?defina ROMM_REDE no arquivo .env}"

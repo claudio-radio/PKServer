@@ -6,6 +6,7 @@
 #   bash deploy/instalar.sh --escrita    o mesmo, e libera mover Pokémon dentro da cópia
 #   bash deploy/instalar.sh --atualizar  traz do RomM o que você jogou depois, sem desfazer o que mudou no app
 #   bash deploy/instalar.sh --app        só atualiza o app, mantendo a cópia e o modo atuais
+#   bash deploy/instalar.sh --romm       liga o botão Enviar ao RomM; pede uma chave criada no RomM
 #   bash deploy/instalar.sh --verificar  só mostra o que encontrou, sem copiar nem instalar
 #
 # Opcional: ROMM_CONTAINER=nome, PKSERVER_PORT=8099, PKSERVER_COPIAS=/pasta, PKSERVER_BANCO=/pasta
@@ -14,7 +15,7 @@ set -euo pipefail
 falha() { echo "ERRO: $*" >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || falha "rode sem sudo na frente. O script pede a senha quando precisar."
 modo="${1:-}"
-case "$modo" in ""|--verificar|--escrita|--atualizar|--app) ;; *) falha "opção desconhecida: $modo" ;; esac
+case "$modo" in ""|--verificar|--escrita|--atualizar|--app|--romm) ;; *) falha "opção desconhecida: $modo" ;; esac
 
 cd "$(dirname "$0")"
 copias="${PKSERVER_COPIAS:-$HOME/pkserver-copias}"
@@ -40,11 +41,28 @@ containers_do_romm() { sudo docker ps --format '{{.Names}} {{.Image}}' | awk 'to
 
 antiga() { [ ! -f .env ] || sed -n "s/^$1=//p" .env | tail -1; }
 
-if [ "$modo" = --app ]; then
+if [ "$modo" = --app ] || [ "$modo" = --romm ]; then
   [ -f .env ] || falha "ainda não há instalação. Rode sem --app primeiro."
   porta="$(antiga PKSERVER_PORT)"
   romm="${ROMM_CONTAINER:-$(containers_do_romm)}"
   if [ "$(wc -w <<<"$romm")" -ne 1 ]; then romm=""; fi
+  if [ "$modo" = --romm ]; then
+    [ -n "$romm" ] || falha "não achei o container do RomM rodando, ou há mais de um. Informe o nome: ROMM_CONTAINER=nome bash deploy/instalar.sh --romm"
+    [ "$(antiga DATA_DIR)" ] || falha "o app está só para leitura. Rode com --escrita primeiro."
+    rede=$(sudo docker inspect -f '{{range $n, $_ := .NetworkSettings.Networks}}{{println $n}}{{end}}' "$romm" | grep -vxE 'bridge|host|none|' | head -1 || true)
+    [ -n "$rede" ] || falha "o RomM não está em uma rede própria do Docker, e o app não teria como falar com ele. Me mande esta linha."
+    interna=$(sudo docker exec "$romm" sh -c 'printf %s "${ROMM_PORT:-8080}"')
+    chave="${ROMM_CHAVE:-}"
+    if [ -z "$chave" ]; then
+      echo "Cole a chave criada no RomM (começa com rmm_) e aperte Enter. Ela não aparece na tela."
+      read -rs chave </dev/tty; echo
+    fi
+    case "$chave" in rmm_*) ;; *) falha "isso não parece uma chave do RomM: ela começa com rmm_. Nada mudou." ;; esac
+    case "$chave" in *[!A-Za-z0-9_-]*) falha "a chave veio com espaço ou outro caractere estranho. Nada mudou." ;; esac
+    sed -i '/^ROMM_URL=/d; /^ROMM_TOKEN=/d; /^ROMM_REDE=/d' .env
+    printf 'ROMM_URL=http://%s:%s\nROMM_TOKEN=%s\nROMM_REDE=%s\n' "$romm" "$interna" "$chave" "$rede" >> .env
+    chmod 600 .env
+  fi
 else
 
 # 1. RomM
@@ -130,6 +148,7 @@ if ! sudo docker ps --filter name='^pkserver$' --format '{{.Ports}}' | grep -q "
   && (exec 3<>"/dev/tcp/127.0.0.1/$porta") 2>/dev/null; then
   falha "a porta $porta já está em uso. Escolha outra: PKSERVER_PORT=8100 bash deploy/instalar.sh"
 fi
+envio="$([ ! -f .env ] || grep -E '^ROMM_(URL|TOKEN|REDE)=' .env || true)"
 cat > .env <<EOF
 SAVES_DIR=$destino
 PKSERVER_PORT=$porta
@@ -145,7 +164,9 @@ DATA_DIR=$pasta/dados
 BANK_DIR=$banco
 COMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml
 EOF
+  if [ -n "$envio" ]; then printf '%s\n' "$envio" >> .env; fi
 fi
+chmod 600 .env
 
 fi
 
@@ -160,7 +181,12 @@ if [ "$(antiga DATA_DIR)" ]; then
   if [ -z "$romm" ]; then fonte="$(antiga ROMM_DIR)"; fi
   sed -i '/^ROMM_DIR=/d; /^COMPOSE_FILE=/d' .env
   if [ -n "$fonte" ]; then
-    printf 'ROMM_DIR=%s\nCOMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml:docker-compose.romm.yml\n' "$fonte" >> .env
+    enviar=""
+    if [ "$(antiga ROMM_TOKEN)" ]; then
+      if sudo docker network inspect "$(antiga ROMM_REDE)" >/dev/null 2>&1; then enviar=":docker-compose.enviar.yml"
+      else echo "A rede do RomM no Docker mudou, então o envio ficou desligado. Para religar: bash deploy/instalar.sh --romm"; fi
+    fi
+    printf 'ROMM_DIR=%s\nCOMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml:docker-compose.romm.yml%s\n' "$fonte" "$enviar" >> .env
   else
     echo "COMPOSE_FILE=docker-compose.yml:docker-compose.escrita.yml" >> .env
     echo "Não achei a pasta do RomM no servidor. O app funciona, mas a busca continua por comando: --atualizar"
@@ -182,11 +208,17 @@ responde() {
 for _ in $(seq 30); do
   if responde; then
     echo
-    if [ "$(antiga COMPOSE_FILE)" ]; then echo "Modo: mover Pokémon na cópia. O RomM não muda."; else echo "Modo: somente leitura."; fi
+    if [ "$(antiga COMPOSE_FILE)" ]; then echo "Modo: mover Pokémon na cópia."; else echo "Modo: somente leitura."; fi
     if [ "$(antiga ROMM_DIR)" ]; then
       fechados=$(sudo docker exec pkserver sh -c 'find /romm -type f -path "*/saves/*" ! -readable 2>&1 | wc -l')
       if [ "$fechados" = 0 ]; then echo "Busca no RomM: ligada, a cada 5 minutos e pelo botão da página."
       else echo "Busca no RomM: o app não tem permissão para ler $fechados arquivos. Me mande esta linha."; fi
+    fi
+    if [[ "$(antiga COMPOSE_FILE)" == *enviar* ]]; then
+      teste=$( (exec 3<>"/dev/tcp/127.0.0.1/$porta"; printf 'GET /romm/teste HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3; timeout 35 cat <&3) 2>/dev/null | tr -d '\r' | sed '1,/^$/d' )
+      if [ "$teste" = ok ]; then echo "Envio ao RomM: ligado, só quando você toca no botão."
+      else echo "Envio ao RomM: não funcionou. ${teste:-Sem resposta.}"; fi
+    else echo "Envio ao RomM: desligado. Para ligar: bash deploy/instalar.sh --romm"
     fi
     echo "Pronto. Abra no navegador:"
     echo "  http://$(hostname -I | awk '{print $1}'):$porta"

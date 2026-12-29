@@ -12,6 +12,26 @@
     @if (!_canMove || Todas || Varios) { <Done Id="@Feito" /> }
     <h1>@Mover.GameOf(_entry)</h1>
     <p class="muted">@Mover.AboutOf(_entry)@view.Total Pokémon</p>
+    @if (Enviado) { <p class="notice good">Enviado ao RomM como a versão mais nova. Lá, abra o jogo por esse save, e não por um save state: o save state traz o jogo de antes.</p> }
+    @if (_send is { Pending: true } send)
+    {
+        <form method="post" action="/save/@Id/enviar" class="panel">
+            <AntiforgeryToken />
+            <input type="hidden" name="h" value="@_hash" />
+            <p><strong>Este save mudou aqui e ainda não foi para o RomM.</strong></p>
+            @if (send.Newer is { } newer)
+            {
+                <p class="warn">O RomM tem um save mais novo deste jogo, de @newer. O que você jogou nele não está aqui.</p>
+                <label class="check"><input type="checkbox" name="assim" value="1" required /> Enviar assim mesmo. Os dois ficam no RomM.</label>
+            }
+            <p class="muted">Feche o jogo em todos os aparelhos antes. Entra como uma versão nova, e as anteriores ficam.</p>
+            <button class="action">Enviar ao RomM</button>
+        </form>
+    }
+    else if (_unsent)
+    {
+        <p class="notice">Este save mudou aqui, e o RomM continua com o de antes. Use Baixar save e envie pelo RomM, ou ligue o envio no servidor com: bash deploy/instalar.sh --romm</p>
+    }
     @if (Mover.IsUnverified(_entry))
     {
         <p class="notice">Este jogo ainda não foi conferido. Compare alguns Pokémon com o jogo (espécie, golpes, habilidade e item) antes de levar qualquer um daqui para outro.</p>
@@ -209,6 +229,10 @@ else
     [SupplyParameterFromQuery] private string? Tela { get; set; }
     [SupplyParameterFromQuery] private int? Toda { get; set; }
 
+    [SupplyParameterFromQuery] private bool Enviado { get; set; }
+    private SendState? _send;
+    private bool _unsent;
+
     [SupplyParameterFromQuery] private string? Apagar { get; set; }
     private List<string> _elsewhere = [];
     private Place? _landing;
@@ -298,6 +322,13 @@ else
             var bytes = Catalog.Bytes(_entry);
             _hash = Ledger.HashOf(bytes);
             _view = Catalog.Read(_entry, bytes, SaveView.From);
+            try
+            {
+                var path = Path.Combine(_entry.Folder, _entry.FileName).Replace('\\', '/');
+                _send = Services.GetService<RommSender>()?.StateOf(path);
+                _unsent = _send is null && Services.GetService<RommSync>()?.KnownHash(path) is { } known && known != _hash;
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Log.LogWarning(error, "Não consegui comparar com o RomM"); }
             _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
             if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit, _canBoxes) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null, mover.WhyNotEditable(_entry, onlyMons: true) is null);
             _onlyCopies = Services.GetService<Mover>()?.OnlyCopies(_entry) == true;

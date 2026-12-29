@@ -23,6 +23,8 @@ if (mode.On)
     {
         builder.Services.AddSingleton(sp => new RommSync(sp.GetRequiredService<Ledger>(), romm, saves, data!));
         builder.Services.AddHostedService<SyncClock>();
+        if (builder.Configuration["PKSERVER_ROMM_URL"] is { Length: > 0 } url && builder.Configuration["PKSERVER_ROMM_TOKEN"] is { Length: > 0 } token)
+            builder.Services.AddSingleton(sp => new RommSender(sp.GetRequiredService<RommSync>(), sp.GetRequiredService<Ledger>(), RommSender.Client(url, token), romm, data!));
     }
     builder.Services.AddSingleton<Bank>();
     builder.Services.AddSingleton<Mover>();
@@ -169,6 +171,23 @@ if (mode.On)
         services.GetService<RommSync>()?.Run(TimeSpan.FromSeconds(5));
         return Results.LocalRedirect("/?busca=true");
     });
+    app.MapPost("/save/{id}/enviar", async Task<IResult> (string id, IFormCollection form, IServiceProvider services, SaveCatalog catalog) =>
+    {
+        try
+        {
+            if (services.GetService<RommSender>() is not { } sender || catalog.Find(id) is not { } entry) throw new RefusedException("O envio ao RomM não está ligado.");
+            var there = await sender.Send(Path.Combine(entry.Folder, entry.FileName).Replace('\\', '/'), form["h"].ToString(), form["assim"] == "1");
+            // A versão enviada vira a mais nova daqui também.
+            services.GetService<RommSync>()?.Run(TimeSpan.Zero);
+            var now = catalog.List().Saves.FirstOrDefault(s => Path.Combine(s.Folder, s.FileName).Replace('\\', '/') == there);
+            return Results.LocalRedirect($"{Page(now?.Id ?? id)}?enviado=true");
+        }
+        catch (RefusedException refused)
+        {
+            return new RazorComponentResult<App>(new { Refusal = new Refusal(refused.Message, Page(id), null) }) { StatusCode = StatusCodes.Status409Conflict };
+        }
+    });
+    app.MapGet("/romm/teste", async (IServiceProvider services) => services.GetService<RommSender>() is { } sender ? await sender.Problem() ?? "ok" : "desligado");
     app.MapPost("/banco/juntar", IResult (IFormCollection form, Mover mover, SaveCatalog catalog, Bank bank) =>
     {
         var latest = catalog.List().Groups.Select(g => g.Latest).ToList();

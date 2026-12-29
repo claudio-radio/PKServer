@@ -35,6 +35,12 @@ public sealed class RommSync(Ledger ledger, string romm, string copy, string dat
         }
     }
 
+    /// <summary>Como este save veio do RomM pela última vez.</summary>
+    public string? KnownHash(string name)
+    {
+        lock (_gate) return Origin().GetValueOrDefault(name);
+    }
+
     private SyncResult Fetch(TimeSpan settled)
     {
         var origin = Origin();

@@ -97,9 +97,35 @@ jobs:
           bash deploy/instalar.sh --app
           curl -fsS localhost:8099/ | grep -q 'Jogado depois'
           curl -fsS localhost:8099/banco | grep -q 'class="cell'
+      - name: Enviar ao RomM
+        id: enviar
+        run: |
+          exec > >(tee passo.log) 2>&1; set -x
+          docker rm -f romm
+          docker pull -q python:3-alpine
+          docker tag python:3-alpine romm:teste
+          docker network create rede-romm
+          docker run -d --name romm --network rede-romm -v romm_assets:/romm/assets -v "$PWD/tests/romm-falso.py:/falso.py:ro" romm:teste python3 /falso.py /romm/assets/users 8080
+          docker exec romm sh -c 'cd /romm/assets/users/teste/saves/gba && mkdir -p 7/mgba && cp "$(find . -name "FireRed.sav" | head -1)" "7/mgba/Do envio.srm"'
+          sleep 7
+          chave() { curl -fsS -b jarra -c jarra "localhost:8099$1" | grep -o 'name="__RequestVerificationToken"[^>]*value="[^"]*"' | head -1 | sed 's/.*value="//; s/"$//'; }
+          ROMM_CHAVE=rmm_errada bash deploy/instalar.sh --romm | grep 'não aceitou a chave'
+          ROMM_CHAVE=rmm_teste bash deploy/instalar.sh --romm | grep 'Envio ao RomM: ligado'
+          test "$(stat -c %a deploy/.env)" = 600
+          curl -fsSL -o /dev/null -b jarra -c jarra --data-urlencode "__RequestVerificationToken=$(chave /)" localhost:8099/buscar
+          copia=$(sed -n 's/^SAVES_DIR=//p' deploy/.env)
+          cp "$(find "$copia" -name 'Emerald.sav' | head -1)" "$copia/teste/saves/gba/7/mgba/Do envio.srm"
+          for id in $(curl -fsS localhost:8099/ | grep -o 'href="/save/[^"?]*"' | sed 's/.*save.//; s/"//' | sort -u); do
+            pagina=$(curl -fsS "localhost:8099/save/$id")
+            grep -q "/save/$id/enviar" <<<"$pagina" || continue
+            h=$(grep -o 'name="h" value="[^"]*"' <<<"$pagina" | head -1 | sed 's/.*value="//; s/"//')
+            curl -fsSL -o /dev/null -b jarra -c jarra --data-urlencode "__RequestVerificationToken=$(chave "/save/$id")" -d "h=$h" "localhost:8099/save/$id/enviar"
+          done
+          test "$(docker exec romm sh -c 'ls /romm/assets/users/teste/saves/gba/7/mgba | wc -l')" = 2
+          bash deploy/instalar.sh --app | grep 'Envio ao RomM: ligado'
       - name: Resumo da falha
         if: failure()
         run: |
-          echo "::error::Passos: ${{ steps.verificar.outcome }}, ${{ steps.leitura.outcome }}, ${{ steps.escrita.outcome }}, ${{ steps.atualizar.outcome }}"
+          echo "::error::Passos: ${{ steps.verificar.outcome }}, ${{ steps.leitura.outcome }}, ${{ steps.escrita.outcome }}, ${{ steps.atualizar.outcome }}, ${{ steps.enviar.outcome }}"
           echo "::error::$( (grep -E 'FALHOU|error|Exception' passo.log | head -n 12; tail -n 12 passo.log) | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
           docker logs pkserver --tail 60 || true
