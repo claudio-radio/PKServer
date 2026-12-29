@@ -139,6 +139,27 @@
     }
     <label class="field"><span>Treinador</span><input type="text" name="treinador" maxlength="7" value="@mon.OriginalTrainer" required autocomplete="off" /></label>
 
+    @if (_met is { } past && _regions.Count > 0)
+    {
+        <details class="older"><summary>Origem</summary>
+            <div class="stack">
+            <input type="hidden" name="temOrigem" value="1" />
+            <label class="field"><span>Lugar</span><select name="lugar">
+                @if (_regions.All(r => r.Game != past.Version || r.Places.All(p => p.Id != past.MetLocation))) { <option value="@($"{past.Version}:{past.MetLocation}")" selected>@(past.MetLocationName is { Length: > 0 } now ? now : "sem lugar")</option> }
+                @foreach (var region in _regions)
+                {
+                    <optgroup label="@region.Name">
+                        @foreach (var place in region.Places) { <option value="@($"{region.Game}:{place.Id}")" selected="@(region.Game == past.Version && place.Id == past.MetLocation)">@place.Name</option> }
+                    </optgroup>
+                }
+            </select></label>
+            <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@past.MetLevel" required /></label>
+            <p class="muted">Nível 0 quer dizer que nasceu de ovo. O lugar é então onde ele nasceu.</p>
+            <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@past.TID" required /></label>
+            <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@past.SID" required /></label>
+            </div>
+        </details>
+    }
     @* Sem lista de jogos, o motor só mostra a origem, sem saber gravar. *@
     @if (_met is { } met && _versions.Count > 0)
     {
@@ -149,7 +170,7 @@
             <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@met.SID" required /></label>
             <label class="field"><span>Jogo</span>@Choice("versao", _versions, met.Version, met.VersionName)</label>
             <label class="field"><span>Idioma</span>@Choice("idioma", _languages, met.Language, met.LanguageName)</label>
-            <label class="field"><span>Lugar</span>@Choice("local", _places, met.MetLocation, met.MetLocationName)</label>
+            <label class="field"><span>@(met.WasEgg ? "Lugar onde nasceu" : "Lugar")</span>@Choice("local", _places, met.MetLocation, met.MetLocationName)</label>
             <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@met.MetLevel" required /></label>
             @if (met.SupportsMetDate)
             {
@@ -248,6 +269,7 @@
     private IReadOnlyList<NamedChoice> _versions = [], _languages = [], _places = [];
     private MoveDetails? _details;
     private MetInfo? _met;
+    private IReadOnlyList<(int Game, string Name, IReadOnlyList<NamedChoice> Places)> _regions = [];
     /// <summary>Se o treinador é o do save aberto. Null no banco, que não tem treinador.</summary>
     private bool? _mine;
     private PokerusInfo? _virus;
@@ -351,6 +373,7 @@
         _met = Try(() => session.GetMetInfo(box, slot));
         if (_met is { } met && De != Mover.BankId)
             _mine = Try(() => session.GetTrainer()) is { } here && (here.Name, here.TID, here.SID) == (_view!.Trainer, met.TID, met.SID);
+        if (_met is not null) _regions = PKForge.Engine.Expansion.ExpansionOrigin.Places(session);
         if (_met is not null) (_versions, _languages, _places) = (session.GetVersionChoices(), session.GetLanguageChoices(box, slot), session.GetLocationChoices(box, slot, false));
         _looks = original ? Try(() => session.GetCosmetics(box, slot)) : null;
         _ribbons = Try(() => session.GetRibbons(box, slot)) ?? [];

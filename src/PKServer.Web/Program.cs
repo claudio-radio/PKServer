@@ -340,8 +340,10 @@ static MonForm ReadForm(IFormCollection f)
     IReadOnlyList<int>? Many(string name) => f.ContainsKey(name) ? [.. f[name].Select(x => Number(x) ?? -1)] : null;
     var moves = Many("golpe");
     if (moves is not null && (moves.Count != 4 || moves.Any(m => m < 0))) throw new RefusedException("Golpe inválido.");
-    var met = f.ContainsKey("temOrigem") ? new MetEdit(MetLocation: Field("local"), MetLevel: Field("localNivel"), MetDate: f["data"].ToString(), Version: Field("versao"), Language: Field("idioma"),
-        Fateful: f["fateful"] == "true", TID: Field("tid"), SID: Field("sid")) : null;
+    // Nas romhacks, o lugar vem com o jogo dele: "12:16".
+    var from = f["lugar"].ToString().Split(':') is [var g, var spot] ? (Game: Number(g), Place: Number(spot)) : (null, null);
+    var met = f.ContainsKey("temOrigem") ? new MetEdit(MetLocation: from.Place ?? Field("local"), MetLevel: Field("localNivel"), MetDate: f["data"].ToString(), Version: from.Game ?? Field("versao"), Language: Field("idioma"),
+        Fateful: f.ContainsKey("lugar") ? null : f["fateful"] == "true", TID: Field("tid"), SID: Field("sid")) : null;
     var looks = Many("concurso") is { Count: 6 } contest && contest.All(c => c is >= 0 and <= 255) ? new CosmeticEdit(ContestStats: contest, Markings: Many("marca")) : null;
     return new(new(Species: Field("especie"), Nickname: f.ContainsKey("apelido") ? f["apelido"].ToString() : null, Level: Field("nivel"), Nature: Field("natureza"), Ability: Field("habilidade"), HeldItem: Field("item"),
         Move1: moves?[0], Move2: moves?[1], Move3: moves?[2], Move4: moves?[3], IVs: Many("iv"), EVs: Many("ev"), IsShiny: f.ContainsKey("cor") ? f["cor"] == "1" : null, Ball: Field("bola"),

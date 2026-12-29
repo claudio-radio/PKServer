@@ -136,6 +136,16 @@ internal static class PlatinumChecks
         new Editor(lab.Mover).Restart(lab.Id(platinum), lab.Hash(platinum), ["17.0"], 5);
         check("Platinum Emerald: recomeçar vira nascido de ovo", lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => SaveView.Origin(s, 17, 0)) == "Nasceu de ovo");
         lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+        {
+            var regions = lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, PKForge.Engine.Expansion.ExpansionOrigin.Places);
+            var spot = regions.First(r => r.Name == "Platinum").Places.First(p => p.Name == "Route 201");
+            var was = lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => s.ReadEntity(0, 0));
+            new Editor(lab.Mover).Edit(lab.Id(platinum), lab.Hash(platinum), ["0.0"], new MonForm(new(OriginalTrainer: "BIA"), Met: new(MetLocation: spot.Id, MetLevel: 0, Version: 12, TID: 777, SID: 888)), true);
+            var (now, met, how) = lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => (s.ReadEntity(0, 0), s.GetMetInfo(0, 0), SaveView.Origin(s, 0, 0)));
+            Console.WriteLine($"      lugares: {string.Join(", ", regions.Select(r => $"{r.Name} {r.Places.Count}"))}; {how}");
+            check("Platinum Emerald: lugar, treinador e ID pela edição", how == "Nasceu de ovo em Route 201" && (now.OriginalTrainer, met.TID, met.SID) == ("BIA", 777, 888) && now.IsShiny == was.IsShiny && now.Nature == was.Nature && now.IVs.SequenceEqual(was.IVs));
+            lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
+        }
         lab.Move(platinum, ["0.0"], Mover.BankId);
         lab.Move(Mover.BankId, [lab.Bank.All().Single().Id], platinum, "9.9");
         check("Platinum Emerald: pelo banco e de volta", lab.In(platinum).Contains("c10.10:Starly"));

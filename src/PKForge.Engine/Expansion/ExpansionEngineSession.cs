@@ -772,6 +772,8 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         }
         return HackMet.Of(level, mon.Otid, mon.IsEgg, mon.MetLocation, place, mon.MetGame, game);
     }
+    internal bool NamesPlaces => _profile.Packed;
+
     internal void SetOwner(int box, int slot, uint otid, string name, int? gender)
     {
         if (TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Trainer editing");
@@ -788,7 +790,12 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
     /// <summary>The met level (0 marks a hatched Pokémon), the place and the game of origin.</summary>
     public void ApplyMetEdit(int box, int slot, MetEdit edit)
     {
-        if (edit != new MetEdit(MetLocation: edit.MetLocation, MetLevel: edit.MetLevel, Version: edit.Version) || TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Met/origin editing");
+        if (edit != new MetEdit(MetLocation: edit.MetLocation, MetLevel: edit.MetLevel, Version: edit.Version, TID: edit.TID, SID: edit.SID) || TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Met/origin editing");
+        if (edit.TID is not null || edit.SID is not null)
+        {
+            SetOwner(box, slot, (uint)((edit.TID ?? (int)(mon.Otid & 0xFFFF)) & 0xFFFF) | (uint)((edit.SID ?? (int)(mon.Otid >> 16)) & 0xFFFF) << 16, mon.OriginalTrainerName, null);
+            mon = TryMon(box, slot)!;
+        }
         if (edit.MetLevel is { } level) mon.SetMetLevel(level);
         if (edit.MetLocation is { } place) mon.SetMetLocation(place);
         if (edit.Version is { } game) mon.SetMetGame(game);
