@@ -318,6 +318,7 @@ internal sealed class ExpansionMon
     public int MetGame => (int)ReadBits(3, 23, 4);
     public void SetMetLevel(int level) => WriteBits(3, 16, 7, (ulong)Math.Clamp(level, 0, 100));
     public void SetMetLocation(int place) => WriteBits(3, 8, 8, (ulong)Math.Clamp(place, 0, 255));
+    public void SetTrainerGender(int gender) => WriteBits(3, 31, 1, (ulong)(gender & 1));
     public void SetMetGame(int game) => WriteBits(3, 23, 4, (ulong)Math.Clamp(game, 0, 15));
     public int TrainerGender => KnowsHeader ? (int)ReadBits(3, 31, 1) : 0;
 

@@ -23,10 +23,20 @@ public sealed partial class Mover
     }
 
     /// <summary>Dá a origem que ele tinha no jogo de onde veio. Sem ela, ou se ele está abaixo do nível em que foi pego, vale como nascido de ovo.</summary>
-    /// <param name="from">Null quando não se sabe de onde ele veio.</param>
-    internal static void GiveOrigin(ISaveEngineSession session, Place place, MetInfo? from)
+    /// <param name="past">Null quando não se sabe de onde ele veio.</param>
+    /// <param name="own">Falso para quem nasce de um ovo no próprio jogo: ele é do treinador de lá.</param>
+    internal static void GiveOrigin(ISaveEngineSession session, Place place, Past? past, bool own = true)
     {
         if (!LacksOrigin(session, place)) return;
+        var from = past?.Met;
+        if (own && past?.Owner is { } owner)
+        {
+            var was = session.ReadEntity(place.Box, place.Slot);
+            ExpansionOrigin.SetOwner(session, place.Box, place.Slot, owner.Tid, owner.Sid, owner.Name, owner.Gender);
+            var got = session.ReadEntity(place.Box, place.Slot);
+            if (got.OriginalTrainer != owner.Name || got.IsShiny != was.IsShiny || got.Nature != was.Nature || got.Gender != was.Gender || got.Ability != was.Ability || !got.IVs.SequenceEqual(was.IVs))
+                throw new RefusedException($"O jogo não guardou {was.SpeciesName} como pedido. Nada foi gravado.");
+        }
         var (now, mon) = (session.GetMetInfo(place.Box, place.Slot), session.ReadEntity(place.Box, place.Slot));
         var known = from is { Version: >= 1 and <= 5 or 7 or 8 or 10 or 11 or 12 };
         // O campo do lugar vai até 255. Os números maiores do DS são trocas, eventos e a creche.
@@ -37,22 +47,33 @@ public sealed partial class Mover
         session.ApplyMetEdit(place.Box, place.Slot, new(MetLocation: spot, MetLevel: hatched ? 0 : Math.Clamp(level, 1, mon.Level), Version: game));
     }
 
-    private static MetInfo? OriginIn(ISaveEngineSession session, Place place)
+    /// <summary>De onde ele veio e de quem era.</summary>
+    internal sealed record Past(MetInfo? Met, Keeper? Owner);
+
+    internal sealed record Keeper(string Name, int Tid, int Sid, int? Gender);
+
+    private static Past PastOf(ISaveEngineSession session, Place place, EntityDetail mon, byte[] data)
     {
-        try { return session.Generation < 3 ? null : session.GetMetInfo(place.Box, place.Slot); }
-        catch (Exception error) when (error is NotSupportedException or InvalidOperationException) { return null; }
+        MetInfo? met;
+        try { met = session.GetMetInfo(place.Box, place.Slot); }
+        catch (Exception error) when (error is NotSupportedException or InvalidOperationException) { return new(null, null); }
+        // Os jogos do GBA e as romhacks deles só têm espaço para 7 letras, e as latinas.
+        var owner = mon.OriginalTrainer is { Length: > 0 and <= 7 } name && name.All(c => c < 0x250) && !met.SixDigitIds
+            ? new Keeper(name, met.TID, met.SID, IsOriginal(session) && EntityFormat.GetFromBytes(data.ToArray()) is { } pk ? pk.OriginalTrainerGender & 1 : null) : null;
+        return new(session.Generation < 3 ? null : met, owner);
     }
 
-    /// <summary>Corrige a origem dos que o app já levou ao jogo, pelo original que ficou no banco.</summary>
+    /// <summary>Corrige a origem e o treinador dos que o app já levou ao jogo, pelo original que ficou no banco.</summary>
     public Operation FixOrigins(string id, string hash)
     {
-        Dictionary<string, MetInfo?> originals = [];
+        Dictionary<string, Past> originals = [];
         foreach (var entry in bank.All())
         {
             try
             {
-                var (key, met) = Alone(entry, session => (Twin(session.ReadEntity(0, 0)), OriginIn(session, new(0, 0))));
-                if (met is { Version: not 0 }) originals[key] = originals.TryGetValue(key, out var other) && other != met ? other ?? met : met;
+                var (key, past) = Alone(entry, session => (Twin(session.ReadEntity(0, 0)), PastOf(session, new(0, 0), session.ReadEntity(0, 0), entry.Data)));
+                // Uma cópia que já passou pelo jogo não serve de original.
+                if (past.Owner is not null && past.Met is not { Version: 0 }) originals.TryAdd(key, past);
             }
             catch (RefusedException) { } // Um que não abre não ajuda, mas também não impede.
         }

@@ -101,20 +101,23 @@
         }
         <label class="check"><input type="checkbox" name="shiny" value="true" checked="@plan.Detail.IsShiny" /> Shiny</label>
         <fieldset class="keep">
-            <label class="check"><input type="checkbox" name="mesma" value="true" checked /> Manter a natureza</label>
+            <label class="check"><input type="checkbox" name="mesma" value="true" checked /> <span>Manter a natureza</span></label>
+            <p class="had">@EditPage.NatureLabel(plan.Detail.Nature)</p>
             <div class="own"><select name="natureza" aria-label="Natureza">
                 @for (var n = 0; n < 25; n++) { <option value="@n" selected="@(n == plan.Detail.Nature)">@EditPage.NatureLabel(n)</option> }
             </select></div>
         </fieldset>
         <fieldset class="keep">
-            <label class="check"><input type="checkbox" name="ivs" value="true" checked /> Manter os IVs</label>
+            <label class="check"><input type="checkbox" name="ivs" value="true" checked /> <span>Manter os IVs</span></label>
+            @Had(plan.Detail.IVs)
             <div class="own keep">
                 <label class="check"><input type="checkbox" name="ivMax" value="true" /> Todos no máximo (31)</label>
                 <div class="own">@EditPage.Six("iv", plan.Detail.IVs, 31)</div>
             </div>
         </fieldset>
         <fieldset class="keep">
-            <label class="check"><input type="checkbox" name="evs" value="true" /> Manter os EVs</label>
+            <label class="check"><input type="checkbox" name="evs" value="true" /> <span>Manter os EVs</span></label>
+            @Had(plan.Detail.EVs)
             <div class="own">@EditPage.Evs([0, 0, 0, 0, 0, 0], _evMax)</div>
         </fieldset>
         @Legal()
@@ -150,6 +153,11 @@ else
 <p class="muted">Nas romhacks, as listas "aprende por nível" e de golpes de ovo vêm dos jogos oficiais e podem não bater com as da romhack. O app só oferece golpes e habilidades que o destino conhece.</p>
 
 @code {
+    private static readonly string[] Stats = ["HP", "Atk", "Def", "SpA", "SpD", "Spe"];
+
+    /// <summary>Os números que ele tem agora, para decidir se vale manter.</summary>
+    private static RenderFragment Had(IReadOnlyList<int> values) => @<p class="had stats">@for (var i = 0; i < 6; i++) { <span><small>@Stats[i]</small> @values[i]</span> }</p>;
+
     [SupplyParameterFromQuery] private string? De { get; set; }
     [SupplyParameterFromQuery] private string? H { get; set; }
     [SupplyParameterFromQuery] private string[] V { get; set; } = [];

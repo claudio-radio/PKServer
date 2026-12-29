@@ -37,9 +37,9 @@
         <form method="post" action="/save/@Id/origens" class="panel">
             <AntiforgeryToken />
             <input type="hidden" name="h" value="@_hash" />
-            <p><strong>Pokémon com a origem errada: @_noOrigin.</strong></p>
-            <p class="muted">Uma versão antiga do app pôs em todos o nível 5 e Littleroot Town. A correção copia o lugar e o nível do original que está no banco. Quem não tem original lá fica como nascido de ovo, se a espécie pode.</p>
-            <button class="action">Corrigir origem</button>
+            <p><strong>Pokémon com treinador e origem errados: @_noOrigin.</strong></p>
+            <p class="muted">Uma versão antiga do app pôs em todos o seu treinador deste jogo, o nível 5 e Littleroot Town. A correção copia o treinador, o lugar e o nível do original que está no banco. Com outro treinador, eles contam como recebidos por troca: ganham mais experiência, mas podem desobedecer em nível alto sem as insígnias. Quem não tem original lá fica como nascido de ovo, se a espécie pode.</p>
+            <button class="action">Corrigir treinador e origem</button>
         </form>
     }
     @if (Mover.IsUnverified(_entry))

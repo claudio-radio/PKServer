@@ -222,6 +222,9 @@ fieldset { min-width: 0; margin: 0; padding: .8rem; border: 1px solid var(--line
 .move { display: grid; grid-template-columns: minmax(0, 1fr) 6.4rem; gap: .5rem; }
 .move select:only-child { grid-column: 1 / -1; }
 .keep > .check { margin: 0; }
+.keep > .had { margin: .55rem 0 0; }
+.had.stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; text-align: center; }
+.had.stats small { display: block; color: var(--soft); }
 .keep > .own { margin-top: .7rem; }
 .keep:has(> .check input:checked) > .own { display: none; }
 .stack { display: grid; gap: .7rem; }

@@ -772,6 +772,19 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         }
         return HackMet.Of(level, mon.Otid, mon.IsEgg, mon.MetLocation, place, mon.MetGame, game);
     }
+    internal void SetOwner(int box, int slot, uint otid, string name, int? gender)
+    {
+        if (TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Trainer editing");
+        var shiny = mon.IsShiny;
+        mon.Otid = otid;
+        mon.OriginalTrainerName = name;
+        if (gender is { } female) mon.SetTrainerGender(female);
+        if (mon.IsShiny != shiny) mon.SetShiny(shiny); // it comes from the ids and the internal number together
+        mon.Commit();
+        if (box == -1) CommitPartySection();
+        else CommitStorageRange(RecordOffset(box, slot), _profile.BoxMonSize);
+    }
+
     /// <summary>The met level (0 marks a hatched Pokémon), the place and the game of origin.</summary>
     public void ApplyMetEdit(int box, int slot, MetEdit edit)
     {

@@ -21,6 +21,11 @@
 {
     <p><span>@origin</span>@if (_met is { VersionName.Length: > 0 } m) { <text>. </text><span>Jogo: @m.VersionName</span>@if (m.MetDate.Length > 0) { <text>. </text><span>Data: @m.MetDate</span> } }</p>
 }
+@if (_met is { } owned)
+{
+    <p><span>Treinador:</span> <span translate="no">@_view.Trainer</span><text>. </text><span>ID: @owned.Ids.ShownTid.ToString("00000")</span><text>. </text><span>ID secreto: @owned.Ids.ShownSid.ToString("00000")</span>
+        @if (_mine is { } mine) { <br /><small>@(mine ? "É o treinador deste jogo." : "É de outro treinador, não o deste jogo.")</small> }</p>
+}
 @if (_view.Egg)
 {
     <p>É um ovo. O app só edita depois de chocar.</p>
@@ -243,6 +248,8 @@
     private IReadOnlyList<NamedChoice> _versions = [], _languages = [], _places = [];
     private MoveDetails? _details;
     private MetInfo? _met;
+    /// <summary>Se o treinador é o do save aberto. Null no banco, que não tem treinador.</summary>
+    private bool? _mine;
     private PokerusInfo? _virus;
     private CosmeticInfo? _looks;
     private IReadOnlyList<RibbonEntry> _ribbons = [];
@@ -342,6 +349,8 @@
         _details = Try(() => session.GetMoveDetails(box, slot));
         _virus = Try(() => session.GetPokerus(box, slot));
         _met = Try(() => session.GetMetInfo(box, slot));
+        if (_met is { } met && De != Mover.BankId)
+            _mine = Try(() => session.GetTrainer()) is { } here && (here.Name, here.TID, here.SID) == (_view!.Trainer, met.TID, met.SID);
         if (_met is not null) (_versions, _languages, _places) = (session.GetVersionChoices(), session.GetLanguageChoices(box, slot), session.GetLocationChoices(box, slot, false));
         _looks = original ? Try(() => session.GetCosmetics(box, slot)) : null;
         _ribbons = Try(() => session.GetRibbons(box, slot)) ?? [];

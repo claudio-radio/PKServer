@@ -39,7 +39,7 @@ public sealed partial class Mover
     private const int Tackle = 33;
 
     /// <summary>Um Pokémon de origem com tudo o que a adaptação precisa saber dele.</summary>
-    private sealed record Original(Traveler Traveler, EntityDetail Detail, MonView View, string? ItemName, MetInfo? Met = null);
+    private sealed record Original(Traveler Traveler, EntityDetail Detail, MonView View, string? ItemName, Past? Past = null);
 
     // Onde procurar os golpes por nível, do jogo mais parecido para o menos.
     private static readonly GameVersion[] Gen3 = [GameVersion.E, GameVersion.FR, GameVersion.R], Gen4 = [GameVersion.HG, GameVersion.Pt, .. Gen3],
@@ -125,7 +125,7 @@ public sealed partial class Mover
             // O Game Boy usa outra escala de IVs e outro tipo de esforço, e não tinha natureza: ela sai dos IVs, para ser sempre a mesma.
             detail = detail with { IVs = [.. detail.IVs.Select(v => v * 2 + 1)], EVs = [0, 0, 0, 0, 0, 0], Nature = (detail.IVs.Sum() + detail.Level) % 25 };
         }
-        return new(new(data, format, detail.SpeciesName, detail.Species, from), detail, view, view.Item, OriginIn(session, place));
+        return new(new(data, format, detail.SpeciesName, detail.Species, from), detail, view, view.Item, PastOf(session, place, detail, data));
     }
 
     private static AdaptPlan Plan(ISaveEngineSession target, Original original, int? species, AdaptRequest request)
@@ -210,7 +210,7 @@ public sealed partial class Mover
             if (!Creates(session, place, whole))
             {
                 // Os jogos originais recusam o formato mais novo: neles, ele já é montado no formato do jogo.
-                var (data, format) = IsOriginal(session) ? (Native(session, whole, detail), NativeFormat(session)) : (Intermediate(session, whole, detail), "PK9");
+                var (data, format) = IsOriginal(session) ? (Native(session, whole, detail, original.Past?.Owner), NativeFormat(session)) : (Intermediate(session, whole, detail, original.Past?.Owner), "PK9");
                 if (!session.ImportSlot(place.Box, place.Slot, data, format))
                     throw new RefusedException($"O motor não consegue pôr {traveler.Name} neste jogo.");
                 session.ApplyEdit(place.Box, place.Slot, edit);
@@ -221,7 +221,7 @@ public sealed partial class Mover
         if (session.ReadEntity(place.Box, place.Slot).IsShiny != detail.IsShiny) session.ApplyEdit(place.Box, place.Slot, new(IsShiny: detail.IsShiny));
 
         if (wish.Egg) Hatch(session, place, original, wish, edit, nickname);
-        GiveOrigin(session, place, original.Met);
+        GiveOrigin(session, place, original.Past, own: !wish.Egg);
 
         // O motor pula em silêncio alguns campos que o jogo não guarda: conferir é a única prova.
         var now = session.ReadEntity(place.Box, place.Slot);
@@ -370,14 +370,18 @@ public sealed partial class Mover
         catch (Exception error) when (error is InvalidOperationException or NotSupportedException) { return false; }
     }
 
+    /// <summary>O treinador que ele já tinha; sem saber qual, o deste jogo.</summary>
+    private static Keeper OwnerOr(ISaveEngineSession session, Keeper? owner) =>
+        owner ?? (session.GetTrainer() is var here ? new(here.Name, here.TID, here.SID, here.Gender) : null!);
+
     /// <summary>O Pokémon já adaptado no formato mais novo, que as outras romhacks sabem ler.</summary>
-    private static byte[] Intermediate(ISaveEngineSession session, EntityEdit whole, EntityDetail detail)
+    private static byte[] Intermediate(ISaveEngineSession session, EntityEdit whole, EntityDetail detail, Keeper? owner)
     {
-        var trainer = session.GetTrainer();
+        var trainer = OwnerOr(session, owner);
         var mon = new PK9
         {
             Species = (ushort)whole.Species!.Value, PID = (uint)Random.Shared.NextInt64(1, uint.MaxValue), Nature = (Nature)detail.Nature, StatAlignment = (Nature)detail.Nature,
-            Gender = (byte)detail.Gender, TID16 = (ushort)trainer.TID, SID16 = (ushort)trainer.SID, OriginalTrainerName = trainer.Name, OriginalTrainerGender = (byte)trainer.Gender,
+            Gender = (byte)detail.Gender, TID16 = (ushort)trainer.Tid, SID16 = (ushort)trainer.Sid, OriginalTrainerName = trainer.Name, OriginalTrainerGender = (byte)(trainer.Gender ?? 0),
             Language = (int)LanguageID.English, Version = GameVersion.SL, Ball = 4, OriginalTrainerFriendship = 70, MetLocation = Locations.LinkTrade6, MetDate = DateOnly.FromDateTime(DateTime.UtcNow),
         };
         mon.EncryptionConstant = mon.PID;
@@ -399,17 +403,17 @@ public sealed partial class Mover
     /// O Pokémon já adaptado no formato do próprio jogo original. É o caminho de quem evoluiu além da geração dele,
     /// como um Sylveon que volta a Eevee: os bytes de origem não abrem lá.
     /// </summary>
-    private static byte[] Native(ISaveEngineSession session, EntityEdit whole, EntityDetail detail)
+    private static byte[] Native(ISaveEngineSession session, EntityEdit whole, EntityDetail detail, Keeper? owner)
     {
-        var trainer = session.GetTrainer();
-        var (tid, sid, species) = ((ushort)trainer.TID, (ushort)trainer.SID, (ushort)whole.Species!.Value);
+        var trainer = OwnerOr(session, owner);
+        var (tid, sid, species) = ((ushort)trainer.Tid, (ushort)trainer.Sid, (ushort)whole.Species!.Value);
         PKM mon = session.Generation switch
         {
             3 => new PK3 { Version = GameVersion.E, MetLocation = Locations.LinkTrade3NPC },
             4 => new PK4 { Version = GameVersion.Pt, MetLocation = Locations.LinkTrade4 },
             _ => new PK5 { Version = GameVersion.B2, MetLocation = Locations.LinkTrade5 },
         };
-        (mon.Species, mon.TID16, mon.SID16, mon.OriginalTrainerName, mon.OriginalTrainerGender) = (species, tid, sid, trainer.Name, (byte)trainer.Gender);
+        (mon.Species, mon.TID16, mon.SID16, mon.OriginalTrainerName, mon.OriginalTrainerGender) = (species, tid, sid, trainer.Name, (byte)(trainer.Gender ?? 0));
         (mon.Language, mon.Ball, mon.OriginalTrainerFriendship) = ((int)LanguageID.English, 4, 70);
         if (mon.Generation > 3) mon.MetDate = DateOnly.FromDateTime(DateTime.UtcNow);
         var ratio = mon.PersonalInfo;

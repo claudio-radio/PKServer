@@ -71,7 +71,7 @@ foreach (var mon in Mons)
             <dt>Item</dt><dd>@(mon.Item ?? "nenhum")</dd>
             @if (mon.Nature.Length > 0) { <dt>Natureza</dt><dd>@mon.Nature</dd> }
             @if (mon.Ability.Length > 0) { <dt>Habilidade</dt><dd>@mon.Ability</dd> }
-            <dt>Treinador</dt><dd translate="no">@mon.Trainer</dd>
+            <dt>Treinador</dt><dd translate="no">@mon.Trainer@(mon.TrainerId is { } id ? $" (ID {id:00000})" : "")</dd>
             @if (mon.Met is { } met) { <dt>Origem</dt><dd>@met</dd> }
         </dl>
         <table class="stats">

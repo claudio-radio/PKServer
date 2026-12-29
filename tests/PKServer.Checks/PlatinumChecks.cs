@@ -156,6 +156,10 @@ internal static class PlatinumChecks
                 List<string> Met() => lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null }).Select(x => SaveView.Origin(s, x.Box, x.Slot) ?? "?").ToList());
                 int Wrong() => lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => Mover.WithoutOrigin(s).Count);
                 var good = Met();
+                string Owners() => string.Join(" ", lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null }).Select(x => $"{s.ReadEntity(x.Box, x.Slot).OriginalTrainer}/{s.GetMetInfo(x.Box, x.Slot).Ids.Tid}/{(s.ReadEntity(x.Box, x.Slot).IsShiny ? "S" : "-")}").ToList()));
+                var owners = Owners();
+                Console.WriteLine($"      treinadores ({mode}): {string.Join(" | ", owners.Split(' ').Distinct())}");
+                check($"Platinum Emerald: treinador de cada um ({mode})", owners.Split(' ').Select(o => o[..o.LastIndexOf('/')]).Distinct().Count() > 1);
                 Console.WriteLine($"      origens ({mode}): {string.Join(" | ", good.Distinct().Take(8))}");
                 // Só os três que o teste criou direto no motor não têm origem.
                 var made = Wrong();
@@ -163,11 +167,11 @@ internal static class PlatinumChecks
                     && good.Contains(mode == StartMode.Same ? $"Encontrado no nível {grown[1].Level} em {spots[1]}" : $"Nasceu de ovo em {spots[1]}"));
                 // Como a versão antiga deixava.
                 var spoil = lab.Mover.ChangeMons(lab.Id(platinum), lab.Hash(platinum), lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null, IsEgg: false }).Take(100).Select(x => $"{x.Box}.{x.Slot}").ToList()), "Origem",
-                    (s, p) => s.ApplyMetEdit(p.Box, p.Slot, new(MetLocation: 0, MetLevel: 5, Version: 0)));
+                    (s, p) => { PKForge.Engine.Expansion.ExpansionOrigin.SetOwner(s, p.Box, p.Slot, 1234, 4321, "ANA", 1); s.ApplyMetEdit(p.Box, p.Slot, new(MetLocation: 0, MetLevel: 5, Version: 0)); });
                 var broken = Wrong();
                 var right = lab.Mover.FixOrigins(lab.Id(platinum), lab.Hash(platinum));
                 Console.WriteLine($"      corrigidas ({mode}): {broken} → {Wrong()}; {string.Join(" | ", Met().Distinct().Take(8))}");
-                check($"Platinum Emerald: corrigir origem ({mode})", broken > made && Wrong() == 0);
+                check($"Platinum Emerald: corrigir origem ({mode})", broken > made && Wrong() == 0 && (mode == StartMode.Egg || Owners() == owners));
                 lab.Ledger.Undo(right.Id, false);
                 lab.Ledger.Undo(spoil.Id, false);
             }
