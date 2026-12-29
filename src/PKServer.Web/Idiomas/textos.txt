@@ -1066,3 +1066,16 @@ ID secreto: {0} ¦ Secret ID: {0} ¦ ID secreto: {0}
 Lugar onde nasceu ¦ Hatched at ¦ Lugar donde nació
 Nível 0 quer dizer que nasceu de ovo. O lugar é então onde ele nasceu. ¦ Level 0 means it hatched from an egg. The place is then where it hatched. ¦ El nivel 0 significa que nació de un huevo. El lugar es entonces donde nació.
 sem lugar ¦ no place ¦ sin lugar
+Entre dois jogos ¦ Between two games ¦ Entre dos juegos
+Escolha o primeiro jogo. ¦ Choose the first game. ¦ Elige el primer juego.
+Escolha o outro jogo. ¦ Choose the other game. ¦ Elige el otro juego.
+Não há outro jogo que o app possa usar aqui. ¦ There is no other game the app can use here. ¦ No hay otro juego que la app pueda usar aquí.
+Toque em um Pokémon para levar ao outro jogo, sem passar pelo banco. O app pergunta se é para copiar ou mover, e avisa o que muda na viagem. ¦ Tap a Pokémon to take it to the other game, without going through the bank. The app asks whether to copy or move it, and tells you what changes on the way. ¦ Toca un Pokémon para llevarlo al otro juego, sin pasar por el banco. La app pregunta si es copiar o mover, y avisa qué cambia en el viaje.
+Trocar o outro jogo ¦ Change the other game ¦ Cambiar el otro juego
+Lado a lado com outro jogo ¦ Side by side with another game ¦ Lado a lado con otro juego
+Levar ao outro jogo ¦ Take to the other game ¦ Llevar al otro juego
+Levar para {0} ¦ Take to {0} ¦ Llevar a {0}
+Abrir no jogo ¦ Open in the game ¦ Abrir en el juego
+Deste jogo, o app só copia Pokémon para fora. ¦ From this game, the app only copies Pokémon out. ¦ De este juego, la app solo copia Pokémon hacia fuera.
+Escolha dois saves diferentes. ¦ Choose two different saves. ¦ Elige dos partidas diferentes.
+Destes jogos, o app só copia Pokémon para fora. Escolha um jogo de GBA ou de DS para receber. ¦ From these games, the app only copies Pokémon out. Choose a GBA or DS game to receive them. ¦ De estos juegos, la app solo copia Pokémon hacia fuera. Elige un juego de GBA o de DS para recibirlos.

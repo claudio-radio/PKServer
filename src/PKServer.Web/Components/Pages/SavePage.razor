@@ -89,12 +89,13 @@
     else
     {
         <p class="tools">
-            @if (_onlyCopies) { <a href="/save/@Id?varios=true">Marcar vários</a> }
+            @if (_onlyCopies) { <a href="/save/@Id?varios=true">Marcar vários</a> <a href="/entre?a=@Id">Lado a lado com outro jogo</a> }
             @if (_canMove)
             {
                 <a href="/save/@Id?varios=true">Marcar vários</a>
                 <a href="/criar?de=@Id">Criar Pokémon</a>
                 <a href="/lado?save=@Id">Lado a lado com o banco</a>
+                <a href="/entre?a=@Id">Lado a lado com outro jogo</a>
                 <a href="/comecar?para=@Id">Trazer o banco inteiro</a>
             }
             @if (_original) { <a href="/save/@Id/legalidade">Checar legalidade de todos</a> }

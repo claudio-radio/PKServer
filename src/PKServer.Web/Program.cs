@@ -367,7 +367,7 @@ void Tool(string action, string page, Func<Editor, string, string, IFormCollecti
     });
 
 // A tela de onde o Pokémon foi arrastado, como "id do save.caixa.caixa do banco".
-static string? Screen(string at, Operation done) => at == "legalidade" ? $"/banco/legalidade?feito={done.Id}" : at.Split('.') is [var id, var game, var bank] && id.All(char.IsAsciiHexDigitLower) && Number(game) is { } g && Number(bank) is { } b
+static string? Screen(string at, Operation done) => at == "legalidade" ? $"/banco/legalidade?feito={done.Id}" : PKServer.Web.Components.Pages.MovePage.BetweenLink(at, $"&feito={done.Id}") is { } between ? between : at.Split('.') is [var id, var game, var bank] && id.All(char.IsAsciiHexDigitLower) && Number(game) is { } g && Number(bank) is { } b
     ? $"/save/{id}?caixa={g}&banco={b}&feito={done.Id}#caixas" : null;
 
 static string BankPage(int? box, Operation done) => $"/banco?caixa={(box ?? 0) + 1}&feito={done.Id}";

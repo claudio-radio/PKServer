@@ -91,7 +91,7 @@ else
             <dt>Vaga</dt><dd>@(start.Box == Place.Party ? (_swapWith is null ? "Equipe, no fim" : "Equipe") : $"{_view!.Boxes[start.Box].Name}, {(Forma == "1" ? "nas mesmas posições" : $"vaga {start.Slot + 1}")}{(Forma != "1" && V.Length > 1 ? " e as livres seguintes" : "")}")</dd>
         }
     </dl>
-    @if (_swapWith is null && De == Mover.BankId && Para != Mover.BankId) { <p><a href="@Link(Para)">Escolher outra vaga</a></p> }
+    @if (_swapWith is null && Para != De && Para != Mover.BankId) { <p><a href="@Link(Para)">Escolher outra vaga</a></p> }
     @if (_refused is not null)
     {
         <div class="notice crossing">
@@ -161,7 +161,7 @@ else
         }
         else
         {
-            @if (De == Mover.BankId && Para != Mover.BankId)
+            @if (Para != Mover.BankId && Para != De)
             {
                 <div class="pair"><button class="action" name="copiar" value="1">Copiar</button><button class="action quiet">Mover</button></div>
             }
@@ -212,8 +212,12 @@ else
         $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}{(Caixa == "1" ? "&caixa=1" : "")}{(string.IsNullOrEmpty(Tela) ? "" : $"&tela={Uri.EscapeDataString(Tela)}")}";
 
     /// <summary>A página do jogo com as duas caixas que estavam abertas; null se o texto não for uma tela.</summary>
-    internal static string? ScreenLink(string? at) => at == "legalidade" ? "/banco/legalidade" : at?.Split('.') is [var save, var gameBox, var bankBox] && save.All(char.IsAsciiHexDigitLower)
-        && int.TryParse(gameBox, out var g) && int.TryParse(bankBox, out var b) ? $"/save/{save}?caixa={g}&banco={b}#caixas" : null;
+    internal static string? ScreenLink(string? at) => at == "legalidade" ? "/banco/legalidade" : BetweenLink(at) ?? (at?.Split('.') is [var save, var gameBox, var bankBox] && save.All(char.IsAsciiHexDigitLower)
+        && int.TryParse(gameBox, out var g) && int.TryParse(bankBox, out var b) ? $"/save/{save}?caixa={g}&banco={b}#caixas" : null);
+
+    /// <summary>A tela de dois jogos: os dois saves e a caixa aberta em cada um.</summary>
+    internal static string? BetweenLink(string? at, string more = "") => at?.Split('.') is [var a, var b, var one, var two] && (a + b).All(char.IsAsciiHexDigitLower) && a.Length > 0 && b.Length > 0
+        && int.TryParse(one, out var x) && int.TryParse(two, out var y) ? $"/entre?a={a}&b={b}&ca={x}&cb={y}{more}#caixas" : null;
 
     private string Adapt => $"{Link(Para!, _start)}{(Forma == "1" ? "&forma=1" : "")}".Replace("/mover?", "/adaptar?");
 

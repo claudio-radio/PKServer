@@ -1,0 +1,161 @@
+@page "/entre"
+@inject SaveCatalog Catalog
+@inject IServiceProvider Services
+
+<PageTitle>Entre dois jogos · PKServer</PageTitle>
+<p><a href="@(A is { Length: > 0 } && _problem is null ? $"/save/{A}" : "/")">← Voltar</a></p>
+<h1>Entre dois jogos</h1>
+@if (_problem is not null)
+{
+    <p class="notice">@_problem</p>
+    return;
+}
+@if (_sides.Count < 2)
+{
+    <p>@(_sides.Count == 0 ? "Escolha o primeiro jogo." : "Escolha o outro jogo.")</p>
+    <ul class="saves">
+        @foreach (var save in _choices)
+        {
+            <li><a href="@(_sides.Count == 0 ? $"/entre?a={save.Id}" : $"/entre?a={A}&b={save.Id}")"><strong>@Mover.LabelOf(save)</strong><Details Save="save" /></a></li>
+        }
+    </ul>
+    @if (_choices.Count == 0) { <p class="muted">Não há outro jogo que o app possa usar aqui.</p> }
+    return;
+}
+<p class="muted">Toque em um Pokémon para levar ao outro jogo, sem passar pelo banco. O app pergunta se é para copiar ou mover, e avisa o que muda na viagem. <a href="/entre?a=@A">Trocar o outro jogo</a></p>
+<div id="caixas" class="stage">
+    <Done Id="@Feito" />
+    @Half(_sides[0], _sides[1])
+    <div class="between" aria-hidden="true"><svg viewBox="0 0 52 24"><path d="M14 21V4M7 11l7-7 7 7M38 3v17M31 13l7 7 7-7" /></svg></div>
+    @Half(_sides[1], _sides[0])
+</div>
+
+@code {
+    /// <summary>Os dois saves, e a página aberta em cada um: 0 é a equipe, e as caixas começam em 1.</summary>
+    [SupplyParameterFromQuery] private string? A { get; set; }
+    [SupplyParameterFromQuery] private string? B { get; set; }
+    [SupplyParameterFromQuery] private int? Ca { get; set; }
+    [SupplyParameterFromQuery] private int? Cb { get; set; }
+
+    /// <summary>O lado em que se marcam vários, "a" ou "b", e os marcados. <see cref="Toda"/> marca a caixa inteira.</summary>
+    [SupplyParameterFromQuery] private string? Marcar { get; set; }
+    [SupplyParameterFromQuery] private string[] V { get; set; } = [];
+    [SupplyParameterFromQuery] private int? Toda { get; set; }
+    [SupplyParameterFromQuery] private string? Feito { get; set; }
+
+    private string? _problem;
+    private List<SaveEntry> _choices = [];
+    private readonly List<Side> _sides = [];
+
+    /// <param name="Takes">Falso para os jogos de Game Boy, de que o app só copia.</param>
+    private sealed record Side(string Key, SaveEntry Entry, string Hash, bool Takes, IReadOnlyList<BoxView> Pages, int Now)
+    {
+        public BoxView Open => Pages[Now];
+        public string At(MonView mon) => At(mon.Slot);
+        public string At(int slot) => new Place(Now == 0 ? Place.Party : Now - 1, slot - 1).ToString();
+        public int Slots => Now == 0 ? 6 : BoxView.Slots;
+
+        /// <summary>A primeira vaga livre da caixa aberta em diante; se não houver, a primeira do jogo.</summary>
+        public Place? Landing()
+        {
+            var free = Pages.Skip(1).SelectMany((box, i) => Enumerable.Range(0, BoxView.Slots).Where(s => box.Mons.All(m => m.Slot != s + 1)).Select(s => new Place(i, s))).Cast<Place?>().ToList();
+            return free.FirstOrDefault(p => p!.Value.Box >= Now - 1) ?? free.FirstOrDefault();
+        }
+    }
+
+    private string Screen => $"{A}.{B}.{_sides[0].Now}.{_sides[1].Now}";
+
+    private string Link(int a, int b, string more = "") => $"/entre?a={A}&b={B}&ca={a}&cb={b}{more}#caixas";
+
+    private string Turn(Side side, int to) => side.Key == "a" ? Link(to, _sides[1].Now) : Link(_sides[0].Now, to);
+
+    private string Take(Side from, Side to, IEnumerable<string> items, bool whole = false) =>
+        $"/mover?de={from.Entry.Id}&h={from.Hash}{string.Concat(items.Select(v => $"&v={v}"))}&para={to.Entry.Id}{(!whole && to.Landing() is { } spot ? $"&em={spot}" : "")}{(whole ? "&caixa=1" : "")}&tela={Screen}";
+
+    private RenderFragment Half(Side side, Side other) => @<section class="box w@(side.Now == 0 ? 0 : (side.Now - 1) % 6)">
+        @{
+            var (before, after) = (side.Now == 0 ? side.Pages.Count - 1 : side.Now - 1, side.Now == side.Pages.Count - 1 ? 0 : side.Now + 1);
+            var field = $"c{side.Key}";
+        }
+        @if (Marcar == side.Key && other.Takes)
+        {
+            var elsewhere = V.Distinct().Where(v => Place.Parse(v) is { } p && (p.Box == Place.Party ? 0 : p.Box + 1) != side.Now).ToList();
+            <form method="get" action="/mover">
+                <input type="hidden" name="de" value="@side.Entry.Id" /><input type="hidden" name="h" value="@side.Hash" /><input type="hidden" name="para" value="@other.Entry.Id" /><input type="hidden" name="tela" value="@Screen" />
+                <input type="hidden" name="a" value="@A" /><input type="hidden" name="b" value="@B" /><input type="hidden" name="marcar" value="@side.Key" /><input type="hidden" name="c@(other.Key)" value="@other.Now" />
+                @if (other.Landing() is { } spot) { <input type="hidden" name="em" value="@spot" /> }
+                @foreach (var item in elsewhere) { <input type="hidden" name="v" value="@item" /> }
+                <div class="boxhead">
+                    <button formaction="/entre#caixas" name="@field" value="@before" aria-label="Caixa anterior">‹</button>
+                    @Title(side)
+                    <button formaction="/entre#caixas" name="@field" value="@after" aria-label="Próxima caixa">›</button>
+                </div>
+                <MonGrid Mons="side.Open.Mons" Slots="side.Slots" Place="@side.Key" Pick="side.At" Picked="mon => Toda == side.Now || V.Contains(side.At(mon))" />
+                <p>Marque os Pokémon, até @Mover.MaxItems. Ao trocar de caixa pelas setas, os marcados continuam. <a href="@Link(_sides[0].Now, _sides[1].Now)">Cancelar</a></p>
+                @if (elsewhere.Count > 0) { <p>Marcados em outras caixas: @elsewhere.Count</p> }
+                <div class="bar pair"><button class="action">Levar ao outro jogo</button>@if (side.Open.Mons.Count > 0) { <button class="action quiet" formaction="/entre#caixas" name="toda" value="@side.Now">Marcar a caixa</button> }</div>
+            </form>
+        }
+        else
+        {
+            <div class="boxhead">
+                <a href="@Turn(side, before)" aria-label="Caixa anterior">‹</a>
+                @Title(side)
+                <a href="@Turn(side, after)" aria-label="Próxima caixa">›</a>
+            </div>
+            <MonGrid Mons="side.Open.Mons" Slots="side.Slots" Place="@side.Key" Origin="@side.Entry.Id" Hash="@side.Hash" Screen="@Screen" ItemOf="side.At"
+                     At="@(slot => side.At(side.Now == 0 ? Math.Min(slot, side.Open.Mons.Count + 1) : slot))">
+                <Action Context="mon">
+                    <div class="links">
+                        @if (other.Takes) { <a class="action" href="@Take(side, other, [side.At(mon)])">@($"Levar para {Mover.GameOf(other.Entry)}")</a> }
+                        @if (side.Takes) { <a class="action quiet" href="/save/@side.Entry.Id?caixa=@Math.Max(1, side.Now)#caixas">Abrir no jogo</a> }
+                    </div>
+                </Action>
+            </MonGrid>
+            @if (side.Open.Mons.Count > 0 && other.Takes)
+            {
+                <p class="under"><a href="@Link(_sides[0].Now, _sides[1].Now, $"&marcar={side.Key}")">Marcar vários</a> @if (side.Now > 0) { <a class="copy" href="@Take(side, other, side.Open.Mons.Select(side.At), whole: true)">Copiar caixa</a> }</p>
+            }
+            @if (!side.Takes) { <p class="muted">Deste jogo, o app só copia Pokémon para fora.</p> }
+        }
+    </section>;
+
+    private static RenderFragment Title(Side side) => @<span><small>@Mover.GameOf(side.Entry)</small><strong>@side.Open.Name <small>@side.Open.Mons.Count/@side.Slots</small></strong></span>;
+
+    protected override void OnInitialized()
+    {
+        if (Services.GetService<Mover>() is not { } mover)
+        {
+            _problem = "A gravação está desligada neste app.";
+            return;
+        }
+        try
+        {
+            if (!string.IsNullOrEmpty(A)) _sides.Add(Open(mover, "a", A, Ca));
+            if (_sides.Count == 1 && !string.IsNullOrEmpty(B))
+            {
+                if (A == B) throw new RefusedException("Escolha dois saves diferentes.");
+                _sides.Add(Open(mover, "b", B, Cb));
+                if (_sides.All(s => !s.Takes)) throw new RefusedException("Destes jogos, o app só copia Pokémon para fora. Escolha um jogo de GBA ou de DS para receber.");
+            }
+            if (_sides.Count < 2)
+                _choices = [.. Catalog.List().Groups.Where(g => g.Older.Append(g.Latest).All(s => s.Id != A)).Select(g => g.Latest)
+                    .Where(s => s.Description is not null && (mover.WhyReadOnly(s) is null || _sides is not [{ Takes: false }] && mover.OnlyCopies(s)))];
+        }
+        catch (RefusedException refused) { _problem = refused.Message; }
+        catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }
+    }
+
+    private Side Open(Mover mover, string key, string id, int? page)
+    {
+        if (Catalog.Find(id) is not { Description: not null } save) throw new RefusedException("Este save não foi encontrado.");
+        var why = mover.WhyReadOnly(save);
+        if (why is not null && !mover.OnlyCopies(save)) throw new RefusedException(why);
+        var bytes = Catalog.Bytes(save);
+        var view = Catalog.Read(save, bytes, SaveView.From);
+        List<BoxView> pages = [new(0, "Equipe", view.Party), .. view.Boxes];
+        // Sem escolha, a primeira caixa com alguém.
+        var now = Toda is { } whole && Marcar == key ? whole : page ?? Math.Max(1, pages.FindIndex(1, b => b.Mons.Count > 0));
+        return new(key, save, Ledger.HashOf(bytes)!, why is null, pages, Math.Clamp(now, 0, pages.Count - 1));
+    }
+}
