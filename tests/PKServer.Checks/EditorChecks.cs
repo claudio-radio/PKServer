@@ -320,6 +320,19 @@ internal static class EditorChecks
             finally { File.Delete(Path.Combine(lab.Saves, ghost)); }
         });
 
+        Works("romhack que abre como o jogo original: só leitura", () =>
+        {
+            const string azoth = "h/Pokemon Azoth (v1.0) (Hack) [2026-12-28_01-00-00].srm", plus = "h/Pokemon FireRed & LeafGreen+ (FRLG+) (v1.5.1) (Hack) [2026-12-28_01-00-00].srm", red = "h/Pokemon - FireRed Version (USA) [2026-12-28_01-00-00].srm";
+            foreach (var path in new[] { azoth, plus, red }) Add(path, File.ReadAllBytes(Path.Combine(lab.Saves, Red)));
+            try
+            {
+                string? Why(string path) => lab.Mover.WhyReadOnly(lab.Catalog.Find(lab.Id(path))!);
+                return Why(azoth) is not null && Mover.GameOf(lab.Catalog.Find(lab.Id(azoth))!) == "Pokemon Azoth" && Why(plus) is null && Why(red) is null
+                    && SaveCatalog.HasFakemon("Pokemon Elysium.srm") && SaveCatalog.HasFakemon("Pokemon Odyssey (v4.1.1).srm") && !SaveCatalog.HasFakemon("Pokemon Lazarus.srm");
+            }
+            finally { foreach (var path in new[] { azoth, plus, red }) File.Delete(Path.Combine(lab.Saves, path)); }
+        });
+
         Works("Emerald Flow: itens de evento", () =>
         {
             const string flow = "h/Emerald-Flow-v1.0.0-beta [2026-12-23_22-47-01].srm";

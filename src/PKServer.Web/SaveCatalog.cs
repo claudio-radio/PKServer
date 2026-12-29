@@ -107,7 +107,8 @@ public sealed class SaveCatalog(ISaveEngine engine, string root)
     }
 
     /// <summary>Jogos com fakemon, bloqueados a pedido. Os inventados podem usar os números dos Pokémon oficiais, e aí o save não os denuncia.</summary>
-    private static readonly string[] Fakemon = ["ghostgrey", "ghostgray", "monomyth"];
+    /// <remarks>Elysium tem alguns, segundo o autor; Odyssey tem formas próprias, as variantes Etrian.</remarks>
+    private static readonly string[] Fakemon = ["ghostgrey", "ghostgray", "monomyth", "elysium", "odyssey"];
 
     public static bool HasFakemon(string fileName) =>
         string.Concat(fileName.Where(char.IsLetterOrDigit)).ToLowerInvariant() is var name && Fakemon.Any(name.Contains);
