@@ -39,7 +39,7 @@ public sealed partial class Mover
     private const int Tackle = 33;
 
     /// <summary>Um Pokémon de origem com tudo o que a adaptação precisa saber dele.</summary>
-    private sealed record Original(Traveler Traveler, EntityDetail Detail, MonView View, string? ItemName);
+    private sealed record Original(Traveler Traveler, EntityDetail Detail, MonView View, string? ItemName, MetInfo? Met = null);
 
     // Onde procurar os golpes por nível, do jogo mais parecido para o menos.
     private static readonly GameVersion[] Gen3 = [GameVersion.E, GameVersion.FR, GameVersion.R], Gen4 = [GameVersion.HG, GameVersion.Pt, .. Gen3],
@@ -125,7 +125,7 @@ public sealed partial class Mover
             // O Game Boy usa outra escala de IVs e outro tipo de esforço, e não tinha natureza: ela sai dos IVs, para ser sempre a mesma.
             detail = detail with { IVs = [.. detail.IVs.Select(v => v * 2 + 1)], EVs = [0, 0, 0, 0, 0, 0], Nature = (detail.IVs.Sum() + detail.Level) % 25 };
         }
-        return new(new(data, format, detail.SpeciesName, detail.Species, from), detail, view, view.Item);
+        return new(new(data, format, detail.SpeciesName, detail.Species, from), detail, view, view.Item, OriginIn(session, place));
     }
 
     private static AdaptPlan Plan(ISaveEngineSession target, Original original, int? species, AdaptRequest request)
@@ -221,6 +221,7 @@ public sealed partial class Mover
         if (session.ReadEntity(place.Box, place.Slot).IsShiny != detail.IsShiny) session.ApplyEdit(place.Box, place.Slot, new(IsShiny: detail.IsShiny));
 
         if (wish.Egg) Hatch(session, place, original, wish, edit, nickname);
+        GiveOrigin(session, place, original.Met);
 
         // O motor pula em silêncio alguns campos que o jogo não guarda: conferir é a única prova.
         var now = session.ReadEntity(place.Box, place.Slot);

@@ -1,3 +1,4 @@
+using PKHeX.Core;
 using PKForge.Domain;
 using PKForge.Engine;
 using PKForge.Engine.Expansion;
@@ -6,7 +7,6 @@ using PKServer.Web;
 /// <summary>Platinum Emerald: 18 caixas compactadas em 73 bytes por Pokémon.</summary>
 internal static class PlatinumChecks
 {
-    private const string Red = "a/FireRed [2026-12-27].srm";
 
     /// <summary>Lê um save real, que nunca vai para o repositório, e ensaia gravações em uma cópia.</summary>
     public static int Real(string path)
@@ -140,6 +140,10 @@ internal static class PlatinumChecks
         lab.Move(Mover.BankId, [lab.Bank.All().Single().Id], platinum, "9.9");
         check("Platinum Emerald: pelo banco e de volta", lab.In(platinum).Contains("c10.10:Starly"));
         SortAll(lab, check);
+        // Dois com origem de verdade: um pego cedo e outro no nível em que está.
+        var grown = lab.Catalog.Read(lab.Catalog.Find(lab.Id(WriteChecks.Red))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null, IsEgg: false } && s.ReadEntity(x.Box, x.Slot).Level > 5).Take(2).Select(x => (Place: $"{x.Box}.{x.Slot}", Level: (int)s.ReadEntity(x.Box, x.Slot).Level)).ToList());
+        lab.Mover.ChangeMons(lab.Id(WriteChecks.Red), lab.Hash(WriteChecks.Red), [.. grown.Select(g => g.Place)], "Origem", (s, p) => s.ApplyMetEdit(p.Box, p.Slot, p.ToString() == grown[0].Place ? new(MetLocation: 101, MetLevel: 3, Version: 4) : new(MetLocation: 102, MetLevel: grown[1].Level, Version: 4)));
+        string[] spots = [GameInfo.GetLocationName(false, 101, 3, 3, GameVersion.FR), GameInfo.GetLocationName(false, 102, 3, 3, GameVersion.FR)];
         foreach (var from in lab.Catalog.List().Saves.Where(s => s.Id != entry.Id).ToList()) lab.Mover.Collect([from]);
         foreach (var mode in Enum.GetValues<StartMode>())
         {
@@ -148,6 +152,25 @@ internal static class PlatinumChecks
             var done = lab.Mover.StartWithBank(report.Token);
             check($"Platinum Emerald: banco inteiro ({mode})", report.Guests.Count > 0 && lab.In(platinum).Count() == before + report.Guests.Count);
             Console.WriteLine($"      {mode}: {string.Join(", ", report.Guests.Take(4).Select(g => $"{g.Becomes} {g.Level}"))}; fora: {string.Join(" | ", report.Left.Take(3))}");
+            {
+                List<string> Met() => lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null }).Select(x => SaveView.Origin(s, x.Box, x.Slot) ?? "?").ToList());
+                int Wrong() => lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => Mover.WithoutOrigin(s).Count);
+                var good = Met();
+                Console.WriteLine($"      origens ({mode}): {string.Join(" | ", good.Distinct().Take(8))}");
+                // Só os três que o teste criou direto no motor não têm origem.
+                var made = Wrong();
+                check($"Platinum Emerald: origem de cada um ({mode})", made <= before && (mode == StartMode.Egg || good.Contains($"Encontrado no nível {(mode == StartMode.One ? 1 : 3)} em {spots[0]}") || mode == StartMode.One && good.Contains($"Nasceu de ovo em {spots[0]}"))
+                    && good.Contains(mode == StartMode.Same ? $"Encontrado no nível {grown[1].Level} em {spots[1]}" : $"Nasceu de ovo em {spots[1]}"));
+                // Como a versão antiga deixava.
+                var spoil = lab.Mover.ChangeMons(lab.Id(platinum), lab.Hash(platinum), lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => s.Snapshot.Slots.Where(x => x is { Box: >= 0, Species: not null, IsEgg: false }).Take(100).Select(x => $"{x.Box}.{x.Slot}").ToList()), "Origem",
+                    (s, p) => s.ApplyMetEdit(p.Box, p.Slot, new(MetLocation: 0, MetLevel: 5, Version: 0)));
+                var broken = Wrong();
+                var right = lab.Mover.FixOrigins(lab.Id(platinum), lab.Hash(platinum));
+                Console.WriteLine($"      corrigidas ({mode}): {broken} → {Wrong()}; {string.Join(" | ", Met().Distinct().Take(8))}");
+                check($"Platinum Emerald: corrigir origem ({mode})", broken > made && Wrong() == 0);
+                lab.Ledger.Undo(right.Id, false);
+                lab.Ledger.Undo(spoil.Id, false);
+            }
             lab.Ledger.Undo(done.Id, false);
         }
         check("Platinum Emerald: sem Pokémon da geração 5", lab.Catalog.Read(entry, s => !Mover.Exists(s, 494) && Mover.Exists(s, 493) && Mover.Exists(s, 252)));

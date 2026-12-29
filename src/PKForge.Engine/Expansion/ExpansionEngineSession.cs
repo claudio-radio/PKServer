@@ -766,16 +766,19 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         // carry 16 with game 12, Platinum's own number for Route 201, where the game gives and shows them.
         if (_profile.Packed && (GameVersion)mon.MetGame is var version && version.Generation is var generation && generation is (3 or 4))
         {
-            place = GameInfo.GetLocationName(false, (ushort)mon.MetLocation, generation, generation, version) ?? "";
+            // From 253 on the numbers are marks (egg, trade, event), not places.
+            if (mon.MetLocation < 253) place = GameInfo.GetLocationName(false, (ushort)mon.MetLocation, generation, generation, version) ?? "";
             game = GameInfo.GetVersionName(version);
         }
         return HackMet.Of(level, mon.Otid, mon.IsEgg, mon.MetLocation, place, mon.MetGame, game);
     }
-    /// <summary>Only the met level, whose place is proven; 0 marks a hatched Pokémon.</summary>
+    /// <summary>The met level (0 marks a hatched Pokémon), the place and the game of origin.</summary>
     public void ApplyMetEdit(int box, int slot, MetEdit edit)
     {
-        if (edit.MetLevel is not { } level || edit != new MetEdit(MetLevel: level) || TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Met/origin editing");
-        mon.SetMetLevel(level);
+        if (edit != new MetEdit(MetLocation: edit.MetLocation, MetLevel: edit.MetLevel, Version: edit.Version) || TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Met/origin editing");
+        if (edit.MetLevel is { } level) mon.SetMetLevel(level);
+        if (edit.MetLocation is { } place) mon.SetMetLocation(place);
+        if (edit.Version is { } game) mon.SetMetGame(game);
         mon.Commit();
         if (box == -1) CommitPartySection();
         else CommitStorageRange(RecordOffset(box, slot), _profile.BoxMonSize);

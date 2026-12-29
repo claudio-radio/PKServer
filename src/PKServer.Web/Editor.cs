@@ -84,6 +84,7 @@ public sealed class Editor(Mover mover)
         var renamed = first != mon.Species && Collection.SameName(mon.Nickname, mon.SpeciesName);
         session.ApplyEdit(place.Box, place.Slot, new(Species: first != mon.Species ? first : null, Level: level, Ability: ability, Friendship: 70, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: [0, 0, 0, 0, 0, 0]));
         if (renamed && !Collection.SameName(session.ReadEntity(place.Box, place.Slot).Nickname, Collection.SpeciesName(first))) session.ApplyEdit(place.Box, place.Slot, new(Nickname: Collection.SpeciesName(first)));
+        Mover.GiveOrigin(session, place, null);
         // Quase ninguém é encontrado tão cedo num jogo: nascer de ovo é o que torna isso possível, e libera os golpes de ovo.
         var set = session.ReadEntity(place.Box, place.Slot);
         if (!Mover.BornHere(session, place, new(Level: level, Ability: set.Ability, Friendship: 70, Move1: moves[0], Move2: moves[1], Move3: moves[2], Move4: moves[3], EVs: [0, 0, 0, 0, 0, 0])))

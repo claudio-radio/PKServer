@@ -5,7 +5,7 @@ using PKServer.Web;
 /// <summary>Movimentação, banco e desfazer, com falhas simuladas em cada acesso ao disco.</summary>
 internal static class WriteChecks
 {
-    private const string Red = "a/FireRed.sav", Emerald = "b/Emerald.sav";
+    internal const string Red = "a/FireRed.sav", Emerald = "b/Emerald.sav";
 
     internal sealed class Lab : IDisposable
     {

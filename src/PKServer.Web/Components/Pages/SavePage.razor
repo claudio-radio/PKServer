@@ -32,6 +32,16 @@
     {
         <p class="notice">Este save mudou aqui, e o RomM continua com o de antes. Use Baixar save e envie pelo RomM, ou ligue o envio no servidor com: bash deploy/instalar.sh --romm</p>
     }
+    @if (_canMove && _noOrigin > 0)
+    {
+        <form method="post" action="/save/@Id/origens" class="panel">
+            <AntiforgeryToken />
+            <input type="hidden" name="h" value="@_hash" />
+            <p><strong>Pokémon com a origem errada: @_noOrigin.</strong></p>
+            <p class="muted">Uma versão antiga do app pôs em todos o nível 5 e Littleroot Town. A correção copia o lugar e o nível do original que está no banco. Quem não tem original lá fica como nascido de ovo, se a espécie pode.</p>
+            <button class="action">Corrigir origem</button>
+        </form>
+    }
     @if (Mover.IsUnverified(_entry))
     {
         <p class="notice">Este jogo ainda não foi conferido. Compare alguns Pokémon com o jogo (espécie, golpes, habilidade e item) antes de levar qualquer um daqui para outro.</p>
@@ -232,6 +242,7 @@ else
     [SupplyParameterFromQuery] private bool Enviado { get; set; }
     private SendState? _send;
     private bool _unsent;
+    private int _noOrigin;
 
     [SupplyParameterFromQuery] private string? Apagar { get; set; }
     private List<string> _elsewhere = [];
@@ -329,6 +340,7 @@ else
                 _unsent = _send is null && Services.GetService<RommSync>()?.KnownHash(path) is { } known && known != _hash;
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { Log.LogWarning(error, "Não consegui comparar com o RomM"); }
+            _noOrigin = Catalog.Read(_entry, bytes, s => Mover.WithoutOrigin(s).Count);
             _filled = [.. _view.Boxes.Where(b => b.Mons.Count > 0)];
             if (Services.GetService<Mover>() is { } mover) (_canMove, _canEdit, _canBoxes) = ((_readOnly = mover.WhyReadOnly(_entry)) is null, mover.WhyNotEditable(_entry) is null, mover.WhyNotEditable(_entry, onlyMons: true) is null);
             _onlyCopies = Services.GetService<Mover>()?.OnlyCopies(_entry) == true;
