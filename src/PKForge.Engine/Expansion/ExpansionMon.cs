@@ -314,6 +314,9 @@ internal sealed class ExpansionMon
     /// <summary>Met level, original trainer's gender and Hyper Training (app stat order), where the
     /// expansion keeps them since 1.8; a codec of its own has none proven.</summary>
     public int? MetLevel => KnowsHeader ? (int)ReadBits(3, 16, 7) : null;
+    public int MetLocation => (int)ReadBits(3, 8, 8);
+    public int MetGame => (int)ReadBits(3, 23, 4);
+    public void SetMetLevel(int level) => WriteBits(3, 16, 7, (ulong)Math.Clamp(level, 0, 100));
     public int TrainerGender => KnowsHeader ? (int)ReadBits(3, 31, 1) : 0;
 
     public IReadOnlyList<bool> HyperTrained => KnowsHeader

@@ -858,7 +858,8 @@ internal sealed class EliteReduxEngineSession : ISaveEngineSession
     public MysteryGiftInbox GetMysteryGiftInbox() => new(false, []);
     public TrainerRecordsInfo GetTrainerRecords() => new(false, []);
 
-    public MetInfo GetMetInfo(int box, int slot) => throw NotYet("Met/origin editing");
+    public MetInfo GetMetInfo(int box, int slot) =>
+        TryMon(box, slot) is { IsEmpty: false } mon ? HackMet.Of(mon.MetLevel, mon.OtId, mon.IsEgg) : throw NotYet("Met/origin editing");
     public void ApplyMetEdit(int box, int slot, MetEdit edit) => throw NotYet("Met/origin editing");
     public IReadOnlyList<NamedChoice> GetLocationChoices(int box, int slot, bool egg) => [];
     public IReadOnlyList<NamedChoice> GetVersionChoices() => [];

@@ -52,9 +52,11 @@ public sealed record SaveView(IReadOnlyList<MonView> Party, IReadOnlyList<BoxVie
         try { met = session.GetMetInfo(box, slot); }
         catch (Exception) { return null; }
         if (session.Generation < 3) return null;
-        var place = met.MetLocationName is { Length: > 0 } name && !name.StartsWith('#') ? name : "lugar desconhecido";
+        var place = met.MetLocationName is { Length: > 0 } name && !name.StartsWith('#') ? name : null;
         // Na geração 3, quem nasceu de ovo tem nível 0 de encontro. Do DS em diante, há um campo para isso.
-        var how = met.WasEgg || session.Generation == 3 && met.MetLevel == 0 ? $"Nasceu de ovo em {place}" : $"Encontrado no nível {met.MetLevel} em {place}";
+        var how = met.WasEgg || session.Generation == 3 && met.MetLevel == 0
+            ? place is null ? "Nasceu de ovo" : $"Nasceu de ovo em {place}"
+            : place is null ? $"Encontrado no nível {met.MetLevel}" : $"Encontrado no nível {met.MetLevel} em {place}";
         return met.Fateful ? $"{how}, em evento" : how;
     }
 

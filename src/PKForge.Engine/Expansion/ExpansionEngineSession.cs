@@ -758,8 +758,28 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
 
     // ── Met / origin ──
 
-    public MetInfo GetMetInfo(int box, int slot) => throw NotYet("Met/origin editing");
-    public void ApplyMetEdit(int box, int slot, MetEdit edit) => throw NotYet("Met/origin editing");
+    public MetInfo GetMetInfo(int box, int slot)
+    {
+        if (TryMon(box, slot) is not { IsEmpty: false, LooksValid: true, MetLevel: { } level } mon) throw NotYet("Met/origin editing");
+        var (place, game) = ("", "");
+        // Platinum Emerald numbers its places as the original game of each region does: its two first Pokémon
+        // carry 16 with game 12, Platinum's own number for Route 201, where the game gives and shows them.
+        if (_profile.Packed && (GameVersion)mon.MetGame is var version && version.Generation is var generation && generation is (3 or 4))
+        {
+            place = GameInfo.GetLocationName(false, (ushort)mon.MetLocation, generation, generation, version) ?? "";
+            game = GameInfo.GetVersionName(version);
+        }
+        return HackMet.Of(level, mon.Otid, mon.IsEgg, mon.MetLocation, place, mon.MetGame, game);
+    }
+    /// <summary>Only the met level, whose place is proven; 0 marks a hatched Pokémon.</summary>
+    public void ApplyMetEdit(int box, int slot, MetEdit edit)
+    {
+        if (edit.MetLevel is not { } level || edit != new MetEdit(MetLevel: level) || TryMon(box, slot) is not { IsEmpty: false, KnowsHeader: true } mon) throw NotYet("Met/origin editing");
+        mon.SetMetLevel(level);
+        mon.Commit();
+        if (box == -1) CommitPartySection();
+        else CommitStorageRange(RecordOffset(box, slot), _profile.BoxMonSize);
+    }
     public IReadOnlyList<NamedChoice> GetLocationChoices(int box, int slot, bool egg) => [];
     public IReadOnlyList<NamedChoice> GetVersionChoices() => [];
     public IReadOnlyList<NamedChoice> GetLanguageChoices(int box, int slot) => [];

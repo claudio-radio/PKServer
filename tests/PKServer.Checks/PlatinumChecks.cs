@@ -22,7 +22,7 @@ internal static class PlatinumChecks
             foreach (var slot in session.Snapshot.Slots.Where(s => s.Species is not null))
             {
                 var mon = SaveView.Mon(session, slot);
-                Console.WriteLine($"{session.GetBoxName(slot.Box)} vaga {slot.Slot + 1}: {mon.Species} '{mon.Nickname}' Nv.{mon.Level} {mon.Nature} {mon.Ability} item={mon.Item} OT={mon.Trainer} IV {string.Join("/", mon.IVs)} EV {string.Join("/", mon.EVs)} | {string.Join(", ", mon.Moves)} {(mon.Shiny ? "shiny" : "")} atributos {string.Join("/", session.ReadEntity(slot.Box, slot.Slot).Stats ?? [])}");
+                Console.WriteLine($"{session.GetBoxName(slot.Box)} vaga {slot.Slot + 1}: {mon.Species} '{mon.Nickname}' Nv.{mon.Level} {mon.Nature} {mon.Ability} item={mon.Item} OT={mon.Trainer} IV {string.Join("/", mon.IVs)} EV {string.Join("/", mon.EVs)} | {string.Join(", ", mon.Moves)} {(mon.Shiny ? "shiny" : "")} [{mon.Met}] atributos {string.Join("/", session.ReadEntity(slot.Box, slot.Slot).Stats ?? [])}");
             }
             Console.WriteLine($"{session.GetTrainer()} {string.Join(",", Enumerable.Range(0, 18).Select(session.GetBoxName))}");
             Check("abrir e fechar não muda um byte", session.Serialize().Span.SequenceEqual(bytes));
@@ -133,6 +133,9 @@ internal static class PlatinumChecks
         var (other, red) = (lab.Catalog.Find(lab.Id(amethyst))!, lab.Catalog.Find(lab.Id(radical))!);
         check("CFRU: o Amethyst não passa por Radical Red", lab.Mover.WhyReadOnly(other) is not null && Mover.GameOf(other) == "Pokemon Amethyst" && lab.Mover.WhyReadOnly(red) is null && Mover.GameOf(red) == "Radical Red");
         foreach (var path in new[] { amethyst, radical }) File.Delete(Path.Combine(lab.Saves, path));
+        new Editor(lab.Mover).Restart(lab.Id(platinum), lab.Hash(platinum), ["17.0"], 5);
+        check("Platinum Emerald: recomeçar vira nascido de ovo", lab.Catalog.Read(lab.Catalog.Find(lab.Id(platinum))!, s => SaveView.Origin(s, 17, 0)) == "Nasceu de ovo");
+        lab.Ledger.Undo(lab.Ledger.History()[0].Id, false);
         lab.Move(platinum, ["0.0"], Mover.BankId);
         lab.Move(Mover.BankId, [lab.Bank.All().Single().Id], platinum, "9.9");
         check("Platinum Emerald: pelo banco e de volta", lab.In(platinum).Contains("c10.10:Starly"));

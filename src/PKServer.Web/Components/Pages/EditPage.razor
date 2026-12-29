@@ -19,7 +19,7 @@
 <p class="muted">@_from</p>
 @if (_view.Met is { } origin)
 {
-    <p><span>@origin</span>@if (_met is { } m) { <text>. </text><span>Jogo: @m.VersionName</span>@if (m.MetDate.Length > 0) { <text>. </text><span>Data: @m.MetDate</span> } }</p>
+    <p><span>@origin</span>@if (_met is { VersionName.Length: > 0 } m) { <text>. </text><span>Jogo: @m.VersionName</span>@if (m.MetDate.Length > 0) { <text>. </text><span>Data: @m.MetDate</span> } }</p>
 }
 @if (_view.Egg)
 {
@@ -134,7 +134,8 @@
     }
     <label class="field"><span>Treinador</span><input type="text" name="treinador" maxlength="7" value="@mon.OriginalTrainer" required autocomplete="off" /></label>
 
-    @if (_met is { } met)
+    @* Sem lista de jogos, o motor só mostra a origem, sem saber gravar. *@
+    @if (_met is { } met && _versions.Count > 0)
     {
         <details class="older"><summary>Origem</summary>
             <div class="stack">

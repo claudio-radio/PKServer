@@ -1203,7 +1203,8 @@ internal class CfruEngineSession : ISaveEngineSession
     public TrainerStats GetTrainerStats() => new(false, 0, 0, 0, false, 0, 0, false, 0, 0);
     public void SetTrainerStats(TrainerStatsEdit edit) => throw NotYet("Trainer statistics");
 
-    public MetInfo GetMetInfo(int box, int slot) => throw NotYet("Met/origin editing");
+    public MetInfo GetMetInfo(int box, int slot) =>
+        TryMon(box, slot) is { IsEmpty: false, LooksValid: true } mon ? HackMet.Of(mon.MetInfo & 0x7F, mon.Otid, mon.IsEgg) : throw NotYet("Met/origin editing");
     public void ApplyMetEdit(int box, int slot, MetEdit edit) => throw NotYet("Met/origin editing");
     public IReadOnlyList<NamedChoice> GetLocationChoices(int box, int slot, bool egg) => [];
     public IReadOnlyList<NamedChoice> GetVersionChoices() => [];

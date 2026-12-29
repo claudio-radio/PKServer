@@ -1022,8 +1022,8 @@ Nasceu de ovo em {0} ¦ Hatched from an egg at {0} ¦ Nació de un huevo en {0}
 Nasceu de ovo em {0}, em evento ¦ Hatched from an egg at {0}, from an event ¦ Nació de un huevo en {0}, de evento
 Encontrado no nível {0} em {1} ¦ Met at level {0} at {1} ¦ Encontrado al nivel {0} en {1}
 Encontrado no nível {0} em {1}, em evento ¦ Met at level {0} at {1}, from an event ¦ Encontrado al nivel {0} en {1}, de evento
-Nasceu de ovo em lugar desconhecido ¦ Hatched from an egg at an unknown place ¦ Nació de un huevo en un lugar desconocido
-Encontrado no nível {0} em lugar desconhecido ¦ Met at level {0} at an unknown place ¦ Encontrado al nivel {0} en un lugar desconocido
+Nasceu de ovo ¦ Hatched from an egg ¦ Nació de un huevo
+Encontrado no nível {0} ¦ Met at level {0} ¦ Encontrado al nivel {0}
 Jogo: {0} ¦ Game: {0} ¦ Juego: {0}
 Data: {0} ¦ Date: {0} ¦ Fecha: {0}
 Estes gravam na hora, sem passar pelo botão Gravar. O que você mudou acima e não gravou se perde. ¦ These save right away, without the Save button. Anything you changed above and did not save is lost. ¦ Estos guardan al momento, sin pasar por el botón Guardar. Lo que cambiaste arriba y no guardaste se pierde.
