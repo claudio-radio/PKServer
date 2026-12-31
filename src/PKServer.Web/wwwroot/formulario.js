@@ -43,6 +43,14 @@
     button.addEventListener('click', () => { for (const move of button.closest('form').querySelectorAll('.move')) if (move.querySelector('[name=golpe]').value !== '0') move.querySelector('[name=ppup]').value = '3'; });
   }
 
+  // As partes da edição ficam como a pessoa deixou. Um campo com erro em uma parte fechada a abre, senão o navegador não teria onde avisar.
+  for (const part of document.querySelectorAll('[data-parte]')) {
+    const name = `parte-${part.dataset.parte}`;
+    try { const kept = localStorage.getItem(name); if (kept) part.open = kept === '1'; } catch { /* Fica como veio. */ }
+    part.addEventListener('toggle', () => { try { localStorage.setItem(name, part.open ? '1' : '0'); } catch { /* Vale só nesta página. */ } });
+  }
+  document.addEventListener('invalid', e => { for (let up = e.target.closest('details'); up; up = up.parentElement.closest('details')) up.open = true; }, true);
+
   const key = 'ordem-especies';
   const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = value => { try { localStorage.setItem(key, value); } catch { /* A escolha vale só nesta página. */ } };

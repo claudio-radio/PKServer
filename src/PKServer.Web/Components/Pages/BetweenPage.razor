@@ -99,11 +99,7 @@
         }
         else
         {
-            <div class="boxhead">
-                <a href="@Turn(side, before)" aria-label="Caixa anterior">‹</a>
-                @Title(side)
-                <a href="@Turn(side, after)" aria-label="Próxima caixa">›</a>
-            </div>
+            <BoxHead Title="@Mover.GameOf(side.Entry)" Boxes="side.Pages" Now="side.Now" Link="i => Turn(side, i)" Key="@side.Key" Origin="@(side.Takes ? side.Entry.Id : null)" Screen="@Screen" WithParty="true" />
             <MonGrid Mons="side.Open.Mons" Slots="side.Slots" Place="@side.Key" Origin="@side.Entry.Id" Hash="@side.Hash" Screen="@Screen" ItemOf="side.At"
                      At="@(slot => side.At(side.Now == 0 ? Math.Min(slot, side.Open.Mons.Count + 1) : slot))">
                 <Action Context="mon">

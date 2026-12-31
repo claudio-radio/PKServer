@@ -1088,3 +1088,12 @@ Outro jogo ou vaga ¦ Another game or slot ¦ Otro juego o hueco
 Mais filtros ¦ More filters ¦ Más filtros
 Itens e mochila ainda não funcionam neste jogo ¦ Items and the bag do not work in this game yet ¦ Los objetos y la mochila aún no funcionan en este juego
 O suporte é novo. Leve poucos Pokémon de cada vez e confira no jogo. O envio ao RomM guarda as versões anteriores. ¦ Support is new. Bring a few Pokémon at a time and check them in the game. Sending to RomM keeps the previous versions. ¦ El soporte es nuevo. Lleva pocos Pokémon cada vez y compruébalos en el juego. El envío a RomM guarda las versiones anteriores.
+Ver todas as caixas ¦ See all boxes ¦ Ver todas las cajas
+Toque em uma caixa para abrir ¦ Tap a box to open it ¦ Toca una caja para abrirla
+Detalhes ¦ Details ¦ Detalles
+Origem e IDs ¦ Origin and IDs ¦ Origen e ID
+Status ¦ Stats ¦ Estadísticas
+IVs {0}, EVs {1} ¦ IVs {0}, EVs {1} ¦ IV {0}, EV {1}
+Outros ¦ Others ¦ Otros
+Pokérus, concursos e fitas ¦ Pokérus, contests and ribbons ¦ Pokérus, concursos y cintas
+Segure um Pokémon para arrastar. Toque no nome da caixa para ver todas. ¦ Hold a Pokémon to drag it. Tap the box name to see them all. ¦ Mantén pulsado un Pokémon para arrastrarlo. Toca el nombre de la caja para verlas todas.

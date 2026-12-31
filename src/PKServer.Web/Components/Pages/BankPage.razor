@@ -46,11 +46,7 @@
     }
     else
     {
-        <div class="boxhead">
-            <a href="@Link(Before)" aria-label="Caixa anterior">‹</a>
-            <span><strong>@_box.Name</strong><small>@_box.Mons.Count/@BoxView.Slots</small></span>
-            <a href="@Link(After)" aria-label="Próxima caixa">›</a>
-        </div>
+        <BoxHead Boxes="_boxes" Now="_box.Number - 1" Link="i => Link(i + 1)" Key="banco" Origin="@Mover.BankId" />
         <MonGrid Mons="_box.Mons" Slots="BoxView.Slots" Place="banco" Empty="NewAt" Badge="TagOf" Starred="mon => EntryOf(mon).Favorite" Nicknames="true"
                  Origin="@Mover.BankId" ItemOf="IdOf" At="slot => new Place(_box.Number - 1, slot - 1).ToString()">
             <Action Context="mon">

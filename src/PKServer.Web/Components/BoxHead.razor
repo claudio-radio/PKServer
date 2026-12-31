@@ -1,0 +1,57 @@
+@* O topo de uma caixa: setas e, no nome, o mapa de todas. O mapa abre pelo popover do navegador, sem JavaScript. *@
+<div class="boxhead">
+    <a href="@Link(Now == 0 ? Boxes.Count - 1 : Now - 1)" aria-label="Caixa anterior">‹</a>
+    <button type="button" class="name" popovertarget="mapa-@Key" title="Ver todas as caixas">
+        @if (Title is not null) { <small>@Title</small> }
+        <strong><span>@Boxes[Now].Name</span> <small>@Boxes[Now].Mons.Count/@Size(Now)</small></strong>
+        <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5" /></svg>
+    </button>
+    <a href="@Link(Now == Boxes.Count - 1 ? 0 : Now + 1)" aria-label="Próxima caixa">›</a>
+</div>
+<div class="sheet map" popover id="mapa-@Key">
+    <h4>@(Title ?? "Banco") <small>Toque em uma caixa para abrir</small></h4>
+    <nav class="boxes plan" aria-label="Caixas" data-de="@Origin" data-tela="@Screen">
+        @for (var i = 0; i < Boxes.Count; i++)
+        {
+            var box = Boxes[i];
+            <a href="@Link(i)" aria-current="@(i == Now ? "page" : null)" data-em="@FirstFree(i)">
+                <svg viewBox="0 0 60 @(Size(i) / 6 * 10)" aria-hidden="true">
+                    <path class="hole" d="@Squares(Enumerable.Range(1, Size(i)).Where(s => box.Mons.All(m => m.Slot != s)))" />
+                    @foreach (var type in box.Mons.GroupBy(m => m.Type)) { <path class="t@(type.Key)" d="@Squares(type.Select(m => m.Slot))" /> }
+                </svg>
+                <span>@box.Name</span> <small>@box.Mons.Count/@Size(i)</small>
+            </a>
+        }
+    </nav>
+    <button type="button" popovertarget="mapa-@Key" popovertargetaction="hide">Fechar</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<BoxView> Boxes { get; set; } = [];
+
+    /// <summary>A posição da caixa aberta na lista, a partir de 0.</summary>
+    [Parameter, EditorRequired] public int Now { get; set; }
+    [Parameter, EditorRequired] public Func<int, string> Link { get; set; } = _ => "";
+
+    /// <summary>Um nome só desta caixa na página, para o mapa.</summary>
+    [Parameter, EditorRequired] public string Key { get; set; } = "";
+    [Parameter] public string? Title { get; set; }
+
+    /// <summary>Para soltar um Pokémon no mapa: o save ou o banco, e a tela a que voltar.</summary>
+    [Parameter] public string? Origin { get; set; }
+    [Parameter] public string? Screen { get; set; }
+
+    /// <summary>Quando a lista começa pela equipe.</summary>
+    [Parameter] public bool WithParty { get; set; }
+
+    private int Size(int i) => WithParty && i == 0 ? 6 : BoxView.Slots;
+
+    private string? FirstFree(int i)
+    {
+        if (Origin is null) return null;
+        var free = Enumerable.Range(1, Size(i)).FirstOrDefault(s => Boxes[i].Mons.All(m => m.Slot != s));
+        return free == 0 ? null : new Place(!WithParty ? i : i == 0 ? Place.Party : i - 1, free - 1).ToString();
+    }
+
+    private static string Squares(IEnumerable<int> slots) => string.Concat(slots.Select(s => $"M{(s - 1) % 6 * 10 + 1} {(s - 1) / 6 * 10 + 1}h8v8h-8z"));
+}

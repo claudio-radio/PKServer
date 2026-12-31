@@ -60,6 +60,7 @@
     {
         <p class="notice"><span>Vai virar</span> <strong>@Collection.SpeciesName(_target)</strong></p>
     }
+    <details class="part" data-parte="detalhes" open><summary><strong>Detalhes</strong></summary><div class="stack">
     <label class="field"><span>Apelido</span><input type="text" name="apelido" maxlength="12" value="@mon.Nickname" required autocomplete="off" /></label>
     <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@mon.Level" required /></label>
     @if (_forms.Count > 1)
@@ -68,9 +69,6 @@
             @foreach (var form in _forms) { <option value="@form.Form" selected="@(form.Form == mon.Form)">@form.Name</option> }
         </select></label>
     }
-    <label class="field"><span>Natureza</span><select name="natureza">
-        @for (var n = 0; n < 25; n++) { <option value="@n" selected="@(n == mon.Nature)">@NatureLabel(n)</option> }
-    </select></label>
     @if (_abilities.Count > 0)
     {
         <label class="field"><span>Habilidade</span><select name="habilidade">
@@ -82,7 +80,61 @@
         @foreach (var (id, name) in _items) { <option value="@id" selected="@(id == mon.HeldItem)">@name</option> }
     </select></label>
 
-    <h2>Golpes</h2>
+    <label class="field"><span>Shiny</span><select name="cor"><option value="0">não</option><option value="1" selected="@mon.IsShiny">sim</option></select></label>
+    @if (mon.Gender is 0 or 1)
+    {
+        <label class="field"><span>Sexo</span><select name="sexo"><option value="0">macho</option><option value="1" selected="@(mon.Gender == 1)">fêmea</option></select></label>
+    }
+    <label class="field"><span>Amizade</span><input type="number" name="amizade" min="0" max="255" value="@mon.Friendship" required /></label>
+    <label class="field"><span>Bola</span><select name="bola">
+        @foreach (var (id, name) in _balls) { <option value="@id" selected="@(id == mon.Ball)">@name</option> }
+    </select></label>
+    <label class="field"><span>Treinador</span><input type="text" name="treinador" maxlength="7" value="@mon.OriginalTrainer" required autocomplete="off" /></label>
+
+    @if (_met is { } past && _regions.Count > 0)
+    {
+        <details class="older"><summary>Origem e IDs</summary>
+            <div class="stack">
+            <input type="hidden" name="temOrigem" value="1" />
+            <label class="field"><span>Lugar</span><select name="lugar">
+                @if (_regions.All(r => r.Game != past.Version || r.Places.All(p => p.Id != past.MetLocation))) { <option value="@($"{past.Version}:{past.MetLocation}")" selected>@(past.MetLocationName is { Length: > 0 } now ? now : "sem lugar")</option> }
+                @foreach (var region in _regions)
+                {
+                    <optgroup label="@region.Name">
+                        @foreach (var place in region.Places) { <option value="@($"{region.Game}:{place.Id}")" selected="@(region.Game == past.Version && place.Id == past.MetLocation)">@place.Name</option> }
+                    </optgroup>
+                }
+            </select></label>
+            <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@past.MetLevel" required /></label>
+            <p class="muted">Nível 0 quer dizer que nasceu de ovo. O lugar é então onde ele nasceu.</p>
+            <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@past.TID" required /></label>
+            <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@past.SID" required /></label>
+            </div>
+        </details>
+    }
+    @* Sem lista de jogos, o motor só mostra a origem, sem saber gravar. *@
+    @if (_met is { } met && _versions.Count > 0)
+    {
+        <details class="older"><summary>Origem e IDs</summary>
+            <div class="stack">
+            <input type="hidden" name="temOrigem" value="1" />
+            <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@met.TID" required /></label>
+            <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@met.SID" required /></label>
+            <label class="field"><span>Jogo</span>@Choice("versao", _versions, met.Version, met.VersionName)</label>
+            <label class="field"><span>Idioma</span>@Choice("idioma", _languages, met.Language, met.LanguageName)</label>
+            <label class="field"><span>@(met.WasEgg ? "Lugar onde nasceu" : "Lugar")</span>@Choice("local", _places, met.MetLocation, met.MetLocationName)</label>
+            <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@met.MetLevel" required /></label>
+            @if (met.SupportsMetDate)
+            {
+                <label class="field"><span>Data</span><input type="date" name="data" value="@met.MetDate" /></label>
+            }
+            <label class="check"><input type="checkbox" name="fateful" value="true" checked="@met.Fateful" /> Encontro de evento</label>
+            </div>
+        </details>
+    }
+    </div></details>
+
+    <details class="part" data-parte="golpes" open><summary><strong>Golpes</strong> <small>@string.Join(", ", Enumerable.Range(0, 4).Select(i => MoveName(Moves(mon)[i]) ?? mon.MoveNames?.ElementAtOrDefault(i)).Where(m => m is { Length: > 0 }))</small></summary><div class="stack">
     @for (var i = 0; i < 4; i++)
     {
         var known = Moves(mon)[i];
@@ -117,18 +169,19 @@
         </div>
     }
     @if (_details is not null) { <p class="sum"><button type="button" class="order" hidden data-pp>PP no máximo</button></p> }
+    </div></details>
+
+    <details class="part" data-parte="status" open><summary><strong>Status</strong> <small>IVs @mon.IVs.Sum()/@(6 * _caps!.IvMax), EVs @mon.EVs.Sum()/@Editor.MaxEvTotal</small></summary><div class="stack">
+    <label class="field"><span>Natureza</span><select name="natureza">
+        @for (var n = 0; n < 25; n++) { <option value="@n" selected="@(n == mon.Nature)">@NatureLabel(n)</option> }
+    </select></label>
     <fieldset><legend>IVs, de 0 a @_caps!.IvMax</legend>@Six("iv", mon.IVs, _caps.IvMax)<p class="sum"><button type="button" class="order" hidden data-todos>IVs no máximo</button></p></fieldset>
     <fieldset><legend>EVs, soma até @Editor.MaxEvTotal</legend>@Evs(mon.EVs, _caps.EvMax)</fieldset>
+    </div></details>
 
-    <label class="field"><span>Shiny</span><select name="cor"><option value="0">não</option><option value="1" selected="@mon.IsShiny">sim</option></select></label>
-    @if (mon.Gender is 0 or 1)
+    @if (_virus is { Supported: true } || _looks is { ContestStats.Count: 6 } || _ribbons.Count > 0)
     {
-        <label class="field"><span>Sexo</span><select name="sexo"><option value="0">macho</option><option value="1" selected="@(mon.Gender == 1)">fêmea</option></select></label>
-    }
-    <label class="field"><span>Amizade</span><input type="number" name="amizade" min="0" max="255" value="@mon.Friendship" required /></label>
-    <label class="field"><span>Bola</span><select name="bola">
-        @foreach (var (id, name) in _balls) { <option value="@id" selected="@(id == mon.Ball)">@name</option> }
-    </select></label>
+    <details class="part" data-parte="outros"><summary><strong>Outros</strong> <small>Pokérus, concursos e fitas</small></summary><div class="stack">
     @if (_virus is { Supported: true })
     {
         <label class="field"><span>Pokérus</span><select name="pokerus">
@@ -137,69 +190,27 @@
             <option value="Cured" selected="@(_virus.Status == PokerusStatus.Cured)">curado</option>
         </select></label>
     }
-    <label class="field"><span>Treinador</span><input type="text" name="treinador" maxlength="7" value="@mon.OriginalTrainer" required autocomplete="off" /></label>
 
-    @if (_met is { } past && _regions.Count > 0)
-    {
-        <details class="older"><summary>Origem</summary>
-            <div class="stack">
-            <input type="hidden" name="temOrigem" value="1" />
-            <label class="field"><span>Lugar</span><select name="lugar">
-                @if (_regions.All(r => r.Game != past.Version || r.Places.All(p => p.Id != past.MetLocation))) { <option value="@($"{past.Version}:{past.MetLocation}")" selected>@(past.MetLocationName is { Length: > 0 } now ? now : "sem lugar")</option> }
-                @foreach (var region in _regions)
-                {
-                    <optgroup label="@region.Name">
-                        @foreach (var place in region.Places) { <option value="@($"{region.Game}:{place.Id}")" selected="@(region.Game == past.Version && place.Id == past.MetLocation)">@place.Name</option> }
-                    </optgroup>
-                }
-            </select></label>
-            <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@past.MetLevel" required /></label>
-            <p class="muted">Nível 0 quer dizer que nasceu de ovo. O lugar é então onde ele nasceu.</p>
-            <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@past.TID" required /></label>
-            <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@past.SID" required /></label>
-            </div>
-        </details>
-    }
-    @* Sem lista de jogos, o motor só mostra a origem, sem saber gravar. *@
-    @if (_met is { } met && _versions.Count > 0)
-    {
-        <details class="older"><summary>Origem</summary>
-            <div class="stack">
-            <input type="hidden" name="temOrigem" value="1" />
-            <label class="field"><span>ID do treinador</span><input type="number" name="tid" min="0" max="65535" value="@met.TID" required /></label>
-            <label class="field"><span>ID secreto</span><input type="number" name="sid" min="0" max="65535" value="@met.SID" required /></label>
-            <label class="field"><span>Jogo</span>@Choice("versao", _versions, met.Version, met.VersionName)</label>
-            <label class="field"><span>Idioma</span>@Choice("idioma", _languages, met.Language, met.LanguageName)</label>
-            <label class="field"><span>@(met.WasEgg ? "Lugar onde nasceu" : "Lugar")</span>@Choice("local", _places, met.MetLocation, met.MetLocationName)</label>
-            <label class="field"><span>Nível ao ser pego</span><input type="number" name="localNivel" min="0" max="100" value="@met.MetLevel" required /></label>
-            @if (met.SupportsMetDate)
-            {
-                <label class="field"><span>Data</span><input type="date" name="data" value="@met.MetDate" /></label>
-            }
-            <label class="check"><input type="checkbox" name="fateful" value="true" checked="@met.Fateful" /> Encontro de evento</label>
-            </div>
-        </details>
-    }
     @if (_looks is { ContestStats.Count: 6 } looks)
     {
-        <details class="older"><summary>Concursos</summary>
+        <h3>Concursos</h3>
             <div class="six">
                 @for (var i = 0; i < 6; i++) { <label><span>@ContestNames[i]</span><input type="number" name="concurso" min="0" max="255" value="@looks.ContestStats[i]" required /></label> }
             </div>
             <div class="six">
                 @foreach (var mark in looks.Markings) { <label><span>@mark.Name</span><input type="number" name="marca" min="0" max="@mark.MaxValue" value="@mark.Value" required /></label> }
             </div>
-        </details>
     }
     @if (_ribbons.Count > 0)
     {
-        <details class="older"><summary>Fitas</summary>
+        <h3>Fitas</h3>
             <input type="hidden" name="temFitas" value="1" />
             @foreach (var ribbon in _ribbons)
             {
                 <label class="check"><input type="checkbox" name="fita" value="@ribbon.Id=@(ribbon.Value > 0 ? ribbon.Value : ribbon.MaxValue)" checked="@(ribbon.Value > 0)" disabled="@ribbon.IsReadOnly" /> @ribbon.Name</label>
             }
-        </details>
+    }
+    </div></details>
     }
     @if (_legality is { Valid: true })
     {
@@ -262,6 +273,9 @@
     private int _target;
     private LegalityReport? _legality;
     private IReadOnlyList<EvolutionOption> _evolutions = [];
+    private string? MoveName(int id) => id == 0 ? null : _moves.Where(m => m.Id == id).Select(m => m.Name).Concat(_learned.Where(m => m.Id == id).Select(m => m.Name))
+        .Concat(_eggLegal.Where(m => m.Id == id).Select(m => m.Name)).Concat(_eggOther.Where(m => m.Id == id).Select(m => m.Name)).FirstOrDefault();
+
     private List<(int Id, string Name)> _items = [], _moves = [], _species = [], _abilities = [], _balls = [];
     private List<AdaptMove> _learned = [], _eggLegal = [], _eggOther = [];
     private string _eggLabel = "";

@@ -270,8 +270,8 @@ fieldset { min-width: 0; margin: 0; padding: .8rem; border: 1px solid var(--line
 /* Arrastar com o mouse. No computador largo, o jogo e o banco ficam lado a lado. */
 .mouse { display: none; }
 @media (hover: hover) and (pointer: fine) and (min-width: 900px) { .mouse { display: block; } [data-v] { cursor: grab; } }
-.ghost { position: fixed; z-index: 99; width: 72px; height: 72px; margin: -36px 0 0 -36px; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .5)); }
-.dragging, .dragging * { cursor: grabbing !important; user-select: none; }
+.ghost { position: fixed; z-index: 99; inset: auto; overflow: visible; width: 72px; height: 72px; margin: -36px 0 0 -36px; padding: 0; border: 0; background: none; object-fit: contain; image-rendering: pixelated; pointer-events: none; filter: drop-shadow(0 6px 8px rgb(0 0 0 / .5)); }
+.dragging, .dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 .lifted { opacity: .35; }
 .cell.drop { outline: 3px solid var(--sun); outline-offset: -1px; }
 @media (min-width: 1100px) {
@@ -300,3 +300,38 @@ main[aria-busy] { opacity: .6; }
 @keyframes spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { main { transition: none; } .busy::after { animation-duration: 3s; } }
 .box { touch-action: pan-y pinch-zoom; }
+
+/* Segurar o dedo levanta o Pokémon, sem o menu nem a seleção do celular. */
+[data-v], [data-v] * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+[data-v] img { pointer-events: none; }
+@media (pointer: coarse) { .ghost { width: 96px; height: 96px; margin: -78px 0 0 -48px; } }
+.hot { outline: 3px solid var(--sun); outline-offset: -3px; }
+.boxhead .name { position: relative; display: block; height: auto; min-height: 2.9rem; padding: .1rem .3rem; background: none; font-size: 1rem; }
+.boxhead .name > svg { width: .8rem; margin: .15rem auto 0; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+/* O mapa: cada caixa em miniatura, um quadradinho por vaga, com a cor do tipo. */
+.map h4 small { flex-basis: 100%; font-size: .9rem; color: var(--soft); }
+.plan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin: 0; padding: 0 1.1rem 1.1rem; }
+.plan a { padding: .5rem; background: var(--night); color: var(--ink); font-size: .82rem; line-height: 1.25; text-align: center; }
+.plan a[aria-current] { background: var(--night); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ice); }
+.plan a.drop { outline: 3px solid var(--sun); }
+.plan svg { display: block; width: 100%; margin-bottom: .35rem; }
+.plan path { fill: var(--type); }
+.plan .hole { fill: rgb(255 255 255 / .1); }
+.plan span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan small { color: var(--soft); }
+.map { padding-bottom: 0; }
+.map > button { position: sticky; bottom: 0; min-height: calc(3.1rem + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--raised); }
+@media (min-width: 640px) { .map { width: min(44rem, 92vw); } .plan { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* As partes da edição: a seta aponta para o lado fechada, e para baixo aberta. */
+.part + .part { border-top: 1px solid var(--line); }
+.tip { margin: 0 .2rem .5rem; font-size: .85rem; }
+.part > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; padding: .9rem 0; cursor: pointer; list-style: none; }
+.part > summary::-webkit-details-marker { display: none; }
+.part > summary::before { content: ""; width: .5rem; height: .5rem; margin: 0 .3rem 0 .1rem; border: solid var(--ice); border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); transition: transform .15s; }
+.part[open] > summary::before { transform: rotate(45deg); }
+.part > summary strong { font-size: 1.15rem; }
+.part > summary small { flex: 1 1 60%; min-width: 0; overflow: hidden; color: var(--soft); text-overflow: ellipsis; white-space: nowrap; }
+.part[open] > summary small { display: none; }
+.part > .stack { padding-bottom: 1rem; }
+.part h3 { margin: .8rem 0 0; font-size: 1rem; }
+@media (prefers-reduced-motion: reduce) { .part > summary::before { transition: none; } }

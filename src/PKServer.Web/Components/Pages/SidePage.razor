@@ -22,8 +22,8 @@
 }
 <p>@(_chosen is null ? "Toque em um Pokémon e depois em uma vaga do outro lado." : "Agora toque na vaga de destino.") @if (_chosen is not null) { <strong>@_chosen</strong> <a href="@Link(_sb, _bb)">Cancelar</a> }</p>
 <div class="sides">
-    <section class="box w@((_sb - 1) % 6)">@Head(_label, _game, _sb, n => Link(n, _bb, De, V)) @Grid(_game, Save!, _sb)</section>
-    <section class="box w@((_bb - 1) % 6)">@Head("Banco", _bank, _bb, n => Link(_sb, n, De, V)) @Grid(_bank, Mover.BankId, _bb)</section>
+    <section class="box w@((_sb - 1) % 6)"><BoxHead Title="@_label" Boxes="_game" Now="_sb - 1" Link="i => Link(i + 1, _bb, De, V)" Key="jogo" /> @Grid(_game, Save!, _sb)</section>
+    <section class="box w@((_bb - 1) % 6)"><BoxHead Title="Banco" Boxes="_bank" Now="_bb - 1" Link="i => Link(_sb, i + 1, De, V)" Key="banco" /> @Grid(_bank, Mover.BankId, _bb)</section>
 </div>
 
 @code {
@@ -45,12 +45,6 @@
     private IReadOnlyDictionary<Place, BankEntry> _at = new Dictionary<Place, BankEntry>();
 
     private string Link(int game, int bank, string? from = null, string? item = null) => $"/lado?save={Save}&sc={game}&bc={bank}{(from is null || item is null ? "" : $"&de={from}&v={item}")}";
-
-    private static RenderFragment Head(string title, IReadOnlyList<BoxView> boxes, int now, Func<int, string> link) => @<div class="boxhead">
-        <a href="@link(now == 1 ? boxes.Count : now - 1)" aria-label="Caixa anterior">‹</a>
-        <span><small>@title</small><strong>@boxes[now - 1].Name</strong></span>
-        <a href="@link(now == boxes.Count ? 1 : now + 1)" aria-label="Próxima caixa">›</a>
-    </div>;
 
     private RenderFragment Grid(IReadOnlyList<BoxView> boxes, string side, int box) => @<MonGrid Mons="boxes[box - 1].Mons" Slots="BoxView.Slots" Place="@side"
         Free="slot => _chosen is null ? null : Target(side, box, slot)"
