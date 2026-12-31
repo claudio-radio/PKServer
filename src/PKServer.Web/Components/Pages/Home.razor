@@ -1,6 +1,5 @@
 @page "/"
 @inject SaveCatalog Catalog
-@inject Collection Collection
 @inject IServiceProvider Services
 
 <PageTitle>PKServer</PageTitle>
@@ -41,14 +40,7 @@
     {
         var save = group.Latest;
         <li>
-            <a class="game" href="/save/@save.Id" title="@save.FileName">
-                <strong>@Mover.GameOf(save)</strong>
-                <span class="team" aria-label="Equipe">@foreach (var mon in Collection.Party(save)) { if (mon.Icon is { } icon) { <img src="@icon" alt="@mon.Species" /> } }</span>
-                <small class="about">@Played(save)</small>
-                <small class="when">@When(save.ModifiedUtc)</small>
-                @if (_twins.Contains(Mover.LabelOf(save))) { <small class="file">@save.FileName</small> }
-                @if (save.Problem is { } odd) { <span class="warn">@odd</span> }
-            </a>
+            <GameRow Save="save" Href="@($"/save/{save.Id}")" Title="@Mover.GameOf(save)" Note="@Played(save)" Twin="_twins.Contains(Mover.LabelOf(save))" />
         </li>
     }
 </ul>
@@ -82,14 +74,8 @@
     {
         _sync = Services.GetService<RommSync>();
         _result = Catalog.List();
-        _twins = [.. _result.Groups.Where(g => g.Latest.Description is not null).GroupBy(g => Mover.LabelOf(g.Latest)).Where(g => g.Count() > 1).Select(g => g.Key)];
+        _twins = GameRow.Twins(_result.Groups.Select(g => g.Latest).Where(s => s.Description is not null));
     }
 
     private static string Played(SaveEntry save) => save.Description?.PlayTime.ToString() is { Length: > 3 } time && time.Any(c => c is >= '1' and <= '9') ? $"{time[..^3]} de jogo" : "";
-
-    private static string When(DateTime utc)
-    {
-        var (at, today) = (TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.Local), DateTime.Today);
-        return at.Date == today ? $"Hoje, {at:HH:mm}" : at.Date == today.AddDays(-1) ? $"Ontem, {at:HH:mm}" : at.Year == today.Year ? $"{at:dd/MM}" : $"{at:dd/MM/yyyy}";
-    }
 }

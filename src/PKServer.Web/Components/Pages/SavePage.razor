@@ -48,7 +48,7 @@
     }
     @if (Mover.IsNew(_entry))
     {
-        <p class="notice">Suporte novo: leve poucos Pokémon, confira no jogo e só depois traga o resto. Itens e mochila ainda não funcionam neste jogo. Antes de trocar o save no RomM, guarde uma cópia do atual.</p>
+        <details class="more hint"><summary>Itens e mochila ainda não funcionam neste jogo</summary><p class="muted">O suporte é novo. Leve poucos Pokémon de cada vez e confira no jogo. O envio ao RomM guarda as versões anteriores.</p></details>
     }
     @if (_entry.Problem is { } risk)
     {
@@ -89,16 +89,12 @@
     else
     {
         <p class="tools">
-            @if (_onlyCopies) { <a href="/save/@Id?varios=true">Marcar vários</a> <a href="/entre?a=@Id">Lado a lado com outro jogo</a> }
+            @if (_onlyCopies) { <a href="/save/@Id?varios=true">Marcar vários</a> <a href="/entre?a=@Id">Copiar ou mover entre jogos</a> }
             @if (_canMove)
             {
-                <a href="/save/@Id?varios=true">Marcar vários</a>
+                <a href="/entre?a=@Id">Copiar ou mover entre jogos</a>
                 <a href="/criar?de=@Id">Criar Pokémon</a>
-                <a href="/lado?save=@Id">Lado a lado com o banco</a>
-                <a href="/entre?a=@Id">Lado a lado com outro jogo</a>
-                <a href="/comecar?para=@Id">Trazer o banco inteiro</a>
             }
-            @if (_original) { <a href="/save/@Id/legalidade">Checar legalidade de todos</a> }
         </p>
         @if (_canMove && !Todas) { <p class="muted mouse">No computador, arraste um Pokémon até outra vaga. O app pergunta se é para mover ou copiar.</p> }
         <section class="box w0"><h3>Equipe <small>@view.Party.Count/6</small></h3>
@@ -162,7 +158,7 @@
                             </div>
                         </Action>
                     </MonGrid>
-                    @if (_shelf.Mons.Count > 0) { <p class="under"><a href="/save/@Id?caixa=@_now.Number&banco=@_shelf.Number&pegar=true#caixas">Marcar vários</a></p> }
+                    @if (_shelf.Mons.Count > 0) { <p class="under"><a href="/save/@Id?caixa=@_now.Number&banco=@_shelf.Number&pegar=true#caixas">Marcar vários</a> <a href="/comecar?para=@Id">Trazer o banco inteiro</a></p> }
                     }
                 </section>
             </div>
@@ -172,7 +168,7 @@
                 <input type="hidden" name="em" value="@_free" /><input type="hidden" name="copiar" value="1" /><input type="hidden" name="lado" value="1" /><input type="hidden" name="caixa" value="@_now.Number" />
             </form>
             <h2>Caixas com Pokémon</h2>
-            <nav aria-label="Ir para a caixa">
+            <nav class="boxes" aria-label="Ir para a caixa">
                 @foreach (var box in _filled) { <a href="@At(box.Number, _shelf.Number)" aria-current="@(box.Number == _now.Number ? "page" : null)">@box.Name <small>@box.Mons.Count</small></a> }
                 <a href="/save/@Id?todas=true">Ver todas de uma vez</a>
             </nav>
@@ -194,6 +190,8 @@
             </details>
         }
         <details class="more"><summary>Mais ferramentas</summary><p class="tools">
+            @if (_canMove) { <a href="/lado?save=@Id">Lado a lado com o banco</a> <a href="/comecar?para=@Id">Trazer o banco inteiro</a> }
+            @if (_original) { <a href="/save/@Id/legalidade">Checar legalidade de todos</a> }
             @if (_canBoxes)
             {
                 <a href="/save/@Id/organizar">Organizar</a>
@@ -298,7 +296,7 @@ else
             }
             @if (_canMove)
             {
-                <a class="action @(Todas ? null : "quiet")" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1) + Back)">Mover ou copiar</a>
+                <a class="action @(Todas ? null : "quiet")" href="/mover?de=@Id&h=@_hash&v=@(new Place(box, mon.Slot - 1) + Back)">Outro jogo ou vaga</a>
             }
             @if (_canMove)
             {

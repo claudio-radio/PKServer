@@ -96,9 +96,16 @@
     {
         <p class="muted">O banco está vazio. Abra um save e use Copiar caixa, ou toque em um Pokémon.</p>
     }
+    <h2>Todas as caixas</h2>
+    <nav class="boxes" aria-label="Caixas">
+        @foreach (var box in _boxes)
+        {
+            <a href="@Link(box.Number)" aria-current="@(box.Number == _box.Number ? "page" : null)">@box.Name <small>@box.Mons.Count</small></a>
+        }
+    </nav>
+    <details class="more" open="@(_total == 0)"><summary>Juntar tudo dos meus jogos</summary>
     <form method="post" action="/banco/juntar" class="panel">
         <AntiforgeryToken />
-        <p><strong>Juntar tudo dos meus jogos</strong></p>
         <p class="muted">Copia para o banco os Pokémon dos seus saves que ainda não estão aqui, em caixas com o nome do jogo. Os saves não mudam.</p>
         <label class="field"><span>Se ele está em vários jogos</span><select name="geracao">
             <option value="3">Gen 3: máxima compatibilidade</option>
@@ -109,13 +116,7 @@
         <p class="muted">A versão da Gen 3 serve para jogos de GBA e de DS. A que já passou para o DS não volta para o GBA. Com todas as versões, você escolhe em Repetidos qual fica.</p>
         <button class="action quiet">Copiar o que falta</button>
     </form>
-    <h2>Todas as caixas</h2>
-    <nav aria-label="Caixas">
-        @foreach (var box in _boxes)
-        {
-            <a href="@Link(box.Number)" aria-current="@(box.Number == _box.Number ? "page" : null)">@box.Name <small>@box.Mons.Count</small></a>
-        }
-    </nav>
+    </details>
 
     <h2>Arrumar</h2>
     <form method="post" action="/banco/ordenar" class="panel">

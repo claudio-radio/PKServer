@@ -13,10 +13,10 @@
 @if (_sides.Count < 2)
 {
     <p>@(_sides.Count == 0 ? "Escolha o primeiro jogo." : "Escolha o outro jogo.")</p>
-    <ul class="saves">
+    <ul class="saves home">
         @foreach (var save in _choices)
         {
-            <li><a href="@(_sides.Count == 0 ? $"/entre?a={save.Id}" : $"/entre?a={A}&b={save.Id}")"><strong>@Mover.LabelOf(save)</strong><Details Save="save" /></a></li>
+            <li><GameRow Save="save" Href="@(_sides.Count == 0 ? $"/entre?a={save.Id}" : $"/entre?a={A}&b={save.Id}")" Title="@Mover.LabelOf(save)" Twin="_twins.Contains(Mover.LabelOf(save))" /></li>
         }
     </ul>
     @if (_choices.Count == 0) { <p class="muted">Não há outro jogo que o app possa usar aqui.</p> }
@@ -45,6 +45,7 @@
 
     private string? _problem;
     private List<SaveEntry> _choices = [];
+    private HashSet<string> _twins = [];
     private readonly List<Side> _sides = [];
 
     /// <param name="Takes">Falso para os jogos de Game Boy, de que o app só copia.</param>
@@ -141,6 +142,7 @@
             if (_sides.Count < 2)
                 _choices = [.. Catalog.List().Groups.Where(g => g.Older.Append(g.Latest).All(s => s.Id != A)).Select(g => g.Latest)
                     .Where(s => s.Description is not null && (mover.WhyReadOnly(s) is null || _sides is not [{ Takes: false }] && mover.OnlyCopies(s)))];
+            _twins = GameRow.Twins(_choices);
         }
         catch (RefusedException refused) { _problem = refused.Message; }
         catch (Exception) { _problem = "Não consegui ler os saves agora. Volte e tente de novo."; }

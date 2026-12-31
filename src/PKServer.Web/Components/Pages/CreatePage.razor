@@ -39,7 +39,7 @@ else
         @for (var n = 0; n < 25; n++) { <option value="@n">@GameInfo.GetStrings("en").natures[n]</option> }
     </select></label>
     <label class="check"><input type="checkbox" name="shiny" value="true" /> Shiny</label>
-    <button class="action">Criar</button>
+    <div class="bar"><button class="action">Criar</button></div>
 </form>
 <h2>Sortear um time</h2>
 <form method="post" action="/sortear" class="panel">

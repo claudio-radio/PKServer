@@ -5,6 +5,7 @@
 <h1>Busca</h1>
 <form method="get" action="/busca" class="panel">
     <label class="field"><span>Nome</span><input type="search" name="nome" value="@Nome" autocomplete="off" /></label>
+    <details class="more filters" open="@Filtered"><summary>Mais filtros</summary><div class="stack">
     <label class="field"><span>Tipo</span>
         <select name="tipo">
             <option value="">qualquer</option>
@@ -42,6 +43,7 @@
     </label>
     <label class="check"><input type="checkbox" name="shiny" value="true" checked="@Shiny" /> Só shiny</label>
     <label class="check"><input type="checkbox" name="favoritos" value="true" checked="@Favoritos" /> Só favoritos do banco</label>
+    </div></details>
     <button class="action">Buscar</button>
 </form>
 <p>@_found.Count de @_total Pokémon nos seus saves e no banco</p>
@@ -89,6 +91,8 @@
     // Campos vazios chegam como texto vazio, que não é um número.
     private int? Tipo => int.TryParse(TipoTexto, out var type) ? type : null;
     private int? Nivel => int.TryParse(NivelTexto, out var level) ? level : null;
+
+    private bool Filtered => Shiny || Favoritos || !string.IsNullOrEmpty(string.Concat(TipoTexto, NivelTexto, GeracaoTexto, Golpe, Habilidade, Item, Onde, Etiqueta)) || Ordem is { Length: > 0 } and not "dex";
 
     private int _total;
     private List<Owned> _found = [];

@@ -1,0 +1,35 @@
+@inject Collection Collection
+<a class="game" href="@Href" title="@Save.FileName">
+    <strong>@Title</strong>
+    @if (_party.Count > 0)
+    {
+        <span class="team" aria-label="Equipe">@foreach (var mon in _party) { <img src="@mon.Icon" alt="@mon.Species" /> }</span>
+    }
+    else { <span class="none">Sem Pokémon na equipe</span> }
+    @if (Note is not null) { <small class="about">@Note</small> }
+    <small class="when">@When(Save.ModifiedUtc)</small>
+    @if (Twin) { <small class="file">@Save.FileName</small> }
+    @if (Save.Problem is { } odd) { <span class="warn">@odd</span> }
+</a>
+
+@code {
+    /// <summary>Um jogo em uma lista: título, equipe e data. O arquivo só aparece se dois jogos se confundem.</summary>
+    [Parameter, EditorRequired] public SaveEntry Save { get; set; } = null!;
+    [Parameter, EditorRequired] public string Href { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string? Note { get; set; }
+    [Parameter] public bool Twin { get; set; }
+
+    private List<MonView> _party = [];
+
+    protected override void OnParametersSet() => _party = [.. Collection.Party(Save).Where(m => m.Icon is not null)];
+
+    /// <summary>Os jogos que têm o mesmo título e treinador que outro da lista.</summary>
+    public static HashSet<string> Twins(IEnumerable<SaveEntry> saves) => [.. saves.GroupBy(Mover.LabelOf).Where(g => g.Count() > 1).Select(g => g.Key)];
+
+    private static string When(DateTime utc)
+    {
+        var (at, today) = (TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZoneInfo.Local), DateTime.Today);
+        return at.Date == today ? $"Hoje, {at:HH:mm}" : at.Date == today.AddDays(-1) ? $"Ontem, {at:HH:mm}" : at.Year == today.Year ? $"{at:dd/MM}" : $"{at:dd/MM/yyyy}";
+    }
+}

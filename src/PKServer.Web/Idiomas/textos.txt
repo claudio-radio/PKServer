@@ -1080,3 +1080,11 @@ Deste jogo, o app só copia Pokémon para fora. ¦ From this game, the app only 
 Escolha dois saves diferentes. ¦ Choose two different saves. ¦ Elige dos partidas diferentes.
 Destes jogos, o app só copia Pokémon para fora. Escolha um jogo de GBA ou de DS para receber. ¦ From these games, the app only copies Pokémon out. Choose a GBA or DS game to receive them. ¦ De estos juegos, la app solo copia Pokémon hacia fuera. Elige un juego de GBA o de DS para recibirlos.
 O save abre como o do jogo original, mas o nome do arquivo é de uma romhack, que pode ter outra numeração de Pokémon, golpes e itens. O app só mostra, e os nomes podem estar errados. ¦ The save opens as the original game's, but the file name is a romhack's, which may number Pokémon, moves and items differently. The app only shows it, and the names may be wrong. ¦ La partida se abre como la del juego original, pero el nombre del archivo es de una romhack, que puede numerar los Pokémon, los movimientos y los objetos de otra manera. La app solo la muestra, y los nombres pueden estar mal.
+Sem Pokémon na equipe ¦ No Pokémon in the party ¦ Sin Pokémon en el equipo
+Jogos que não podem receber ¦ Games that can't receive ¦ Juegos que no pueden recibir
+Jogos que não podem receber: {0} ¦ Games that can't receive: {0} ¦ Juegos que no pueden recibir: {0}
+Copiar ou mover entre jogos ¦ Copy or move between games ¦ Copiar o mover entre juegos
+Outro jogo ou vaga ¦ Another game or slot ¦ Otro juego o hueco
+Mais filtros ¦ More filters ¦ Más filtros
+Itens e mochila ainda não funcionam neste jogo ¦ Items and the bag do not work in this game yet ¦ Los objetos y la mochila aún no funcionan en este juego
+O suporte é novo. Leve poucos Pokémon de cada vez e confira no jogo. O envio ao RomM guarda as versões anteriores. ¦ Support is new. Bring a few Pokémon at a time and check them in the game. Sending to RomM keeps the previous versions. ¦ El soporte es nuevo. Lleva pocos Pokémon cada vez y compruébalos en el juego. El envío a RomM guarda las versiones anteriores.

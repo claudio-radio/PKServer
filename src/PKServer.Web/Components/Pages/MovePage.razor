@@ -18,29 +18,22 @@
 @if (Para is null)
 {
     <h2>Para onde?</h2>
-    <ul class="saves">
-        <li><a href="@Link(Mover.BankId)"><strong>Banco</strong><span>@(De == Mover.BankId ? "Outra caixa ou vaga do banco" : "Guardar fora dos jogos")</span></a></li>
-        @foreach (var (entry, blocked) in _targets)
+    <ul class="saves home">
+        <li><a class="game" href="@Link(Mover.BankId)"><strong>Banco</strong><span>@(De == Mover.BankId ? "Outra caixa ou vaga do banco" : "Guardar fora dos jogos")</span></a></li>
+        @foreach (var (entry, _) in _targets.Where(t => t.Blocked is null))
         {
-            <li>
-                @if (blocked is null)
-                {
-                    <a href="@Link(entry.Id)">
-                        <strong>@Mover.LabelOf(entry)</strong>
-                        @if (entry.Id == De)
-                        {
-                            <span>Outra vaga deste mesmo save</span>
-                        }
-                        <Details Save="entry" />
-                    </a>
-                }
-                else
-                {
-                    <div><strong>@Mover.LabelOf(entry)</strong><span class="warn">@blocked</span></div>
-                }
-            </li>
+            <li><GameRow Save="entry" Href="@Link(entry.Id)" Title="@Mover.LabelOf(entry)" Note="@(entry.Id == De ? "Outra vaga deste mesmo save" : null)" Twin="_twins.Contains(Mover.LabelOf(entry))" /></li>
         }
     </ul>
+    @if (_targets.Where(t => t.Blocked is not null).ToList() is { Count: > 0 } closed)
+    {
+        <details class="more">
+            <summary>Jogos que não podem receber: @closed.Count</summary>
+            <ul class="plain">
+                @foreach (var (entry, blocked) in closed) { <li><strong>@Mover.LabelOf(entry)</strong><br /><span class="warn">@blocked</span></li> }
+            </ul>
+        </details>
+    }
 }
 else if (_start is null)
 {
@@ -207,6 +200,7 @@ else
     private IReadOnlyList<Crossing> _crossings = [];
     private SaveView? _view;
     private IReadOnlyList<(SaveEntry Entry, string? Blocked)> _targets = [];
+    private HashSet<string> _twins = [];
 
     private string Link(string target, Place? place = null) =>
         $"/mover?de={Uri.EscapeDataString(De!)}&h={Uri.EscapeDataString(H ?? "")}{string.Concat(V.Select(v => $"&v={Uri.EscapeDataString(v)}"))}&para={target}{(place is null ? "" : $"&em={place}")}{(Caixa == "1" ? "&caixa=1" : "")}{(string.IsNullOrEmpty(Tela) ? "" : $"&tela={Uri.EscapeDataString(Tela)}")}";
@@ -270,6 +264,7 @@ else
             // O próprio save primeiro; dos outros, só a versão mais nova de cada partida.
             _targets = [.. Catalog.List().Groups.Select(g => g.Older.Append(g.Latest).FirstOrDefault(s => s.Id == De) ?? g.Latest)
                 .Where(s => s.Description is not null && !(s.Id == De && _onlyCopies)).OrderBy(s => s.Id != De).Select(s => (s, mover.WhyReadOnly(s)))];
+            _twins = GameRow.Twins(_targets.Select(t => t.Entry));
         }
         else if (Para == Mover.BankId)
         {

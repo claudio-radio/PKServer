@@ -43,7 +43,7 @@ if (mode.On) app.Services.GetRequiredService<Ledger>().Recover();
 app.Use((context, next) =>
 {
     var headers = context.Response.Headers;
-    headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
     headers.XContentTypeOptions = "nosniff";
     headers["Referrer-Policy"] = "no-referrer";
     headers.CacheControl = "no-store";
@@ -72,7 +72,8 @@ app.Use(async (context, next) =>
     context.Response.ContentLength = html.Length;
     await real.WriteAsync(html);
 });
-app.UseStaticFiles();
+// O navegador guarda, mas pergunta se mudou: uma atualização do app aparece na hora.
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache" });
 app.Use((context, next) =>
 {
     if (context.Request.Path != "/health" && !context.Request.Path.StartsWithSegments(Icons.Route)) context.RequestServices.GetRequiredService<Presence>().Mark();
