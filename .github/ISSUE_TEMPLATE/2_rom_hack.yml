@@ -1,0 +1,28 @@
+name: ROM hack support
+description: A hack that doesn't open, or opens as another game
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Each hack stores its Pokémon in its own way, so a real save is needed to check one. Do not post ROMs.
+        Hacks with invented Pokémon (fakemon) are not supported.
+  - type: input
+    id: hack
+    attributes:
+      label: Hack and version
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link to its page
+      description: Where the hack is presented, not a ROM.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What PKServer does with it today
+      description: You can attach a save in a zip file. Anyone will be able to download it.
+    validations:
+      required: true

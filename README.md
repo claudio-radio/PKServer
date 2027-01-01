@@ -1,293 +1,103 @@
-<p align="center"><img src="docs/images/logo-transparent.png" alt="PKForge" width="140" /></p>
+# PKServer
 
-<p align="center"><b>A Pokémon save editor and bank for Android, for handhelds, phones and tablets.</b></p>
+**See, organize, edit and move the Pokémon in your save files, from any browser, on your own server.**
 
-<p align="center">
-  <a href="https://discord.gg/bMtzZmTDfu"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-  <a href="https://github.com/sofianeelhor/PKForge/releases"><img src="https://img.shields.io/badge/Download-APK-2B4E95" alt="Download" /></a>
-  <a href="https://github.com/sofianeelhor/PKForge/wiki"><img src="https://img.shields.io/badge/Wiki-Read%20the%20manual-2B4E95" alt="Wiki" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue" alt="License" /></a>
-</p>
-
----
-
-A Pokémon save editor and cross-generation Bank for Android: buttons and both screens on
-a handheld like the AYN Thor, a layout of its own for touch on a phone or a tablet.
-Built on [PKHeX.Core](https://github.com/kwsch/PKHeX) with the
-[Auto Legality Mod](https://github.com/santacrab2/PKHeX-Plugins) built in, so
-legalizing a Pokémon works fully offline, on device.
+PKServer is a self-hosted web app that runs in Docker next to [RomM](https://github.com/rommapp/romm). It opens the saves you already have there and shows every party and box, on your phone or your computer. It is a web fork of [PKForge](https://github.com/sofianeelhor/PKForge), the Android save editor, and runs on [PKHeX.Core](https://github.com/kwsch/PKHeX).
 
 <p align="center">
-  <img src="docs/screenshots/dual-screen.png" alt="A box on the main screen, the Pokémon inspector on the second screen" width="100%" />
+  <img src="docs/pkserver/between-games.png" alt="A FireRed box and a Platinum box side by side" width="100%" />
 </p>
 
-Every screen, every emulator and every feature is explained with screenshots in the
-**[PKForge wiki](https://github.com/sofianeelhor/PKForge/wiki)**.
+<p align="center">
+  <img src="docs/pkserver/home.png" alt="The list of games, each with its party" width="24%" />
+  <img src="docs/pkserver/boxes.png" alt="The party and a box of FireRed on a phone" width="24%" />
+  <img src="docs/pkserver/edit.png" alt="Editing a Pokémon's stats" width="24%" />
+  <img src="docs/pkserver/pokedex.png" alt="The Pokédex, with what is missing" width="24%" />
+</p>
 
-Not affiliated with Nintendo, Game Freak, or The Pokémon Company.
+> [!WARNING]
+> **This is a beta, used by one person so far.** Keep your own backup of any save you care about. PKServer works on a copy of your saves and can undo what it did, but it has not been tried on many setups or on every ROM hack.
 
 > [!CAUTION]
-> pkforgeapp.com is **not** an official PKForge site and is not run by the maintainer. Do not download anything from it. Only use releases from this repository.
+> **There is no login.** Anyone who can reach the page can change the saves in it. Keep it on your home network or a private VPN such as Tailscale, and never open its port to the internet.
 
-## Features
+## What it does
 
-- **Manage your Pokémon.** Open any save from a linked emulator or a single file and
-  take full control of your team and boxes. Edit stats, IVs, EVs, moves, nature,
-  ability, held item, Met/Origin, Tera type, Hyper Training, shininess, friendship,
-  Pokérus, and more, with a live legality check as you go.
-- **One-tap legalize.** The Auto Legality Mod is built into the app, so legalizing a
-  Pokémon works fully offline, on device.
-- **Move Pokémon between games.** Grab a Pokémon from one save and drop it into another,
-  across generations, from Gen 1 to Gen 9 and back. A preview shows every change and
-  the legality verdict before anything is written.
-- **A Bank like Pokémon Home.** Store your whole collection in a cross-game Bank with
-  as many themed boxes as you need. Organize with the gamepad, keep living dexes, and pull
-  anything back out into any save whenever you need it.
-- **Track your collection.** The Living Dex tracker follows all 1025 Pokémon across
-  every generation, including shiny variants, so you always know what you still need.
-- **Living Dex Autopilot.** Builds a living dex from the Pokémon you already own across
-  all your games and the Bank. It moves Pokémon (never copies them), evolves trade
-  evolutions on the way, and writes nothing until you confirm.
-- **Browse and inject events.** The full Mystery Gift database is bundled and works
-  offline. Browse Wonder Cards from old distributions and inject them straight into
-  your save.
-- **Edit the bag.** The bag editor handles any pouch, any item, any quantity, with
-  presets and one-tap refills.
-- **Item Bank.** Keep items across saves and generations in the Bank's Items tab, send
-  them to any game that has them, or make items for any game.
-- **Edit the trainer.** Change your name, IDs, money, play time and badges on the trainer
-  card, and manage trainer profiles.
-- **RNG tools.** Inspect PID, IVs, and nature, and reroll a nature while keeping
-  shininess.
-- **Batch edit.** The organizer handles multi-select operations: copy, move, duplicate,
-  delete, release, and send to the Bank or Poképark in bulk.
-- **Breed and hatch.** The egg factory and Day Care / Nursery tools generate eggs and
-  hatch Pokémon, including one egg of every evolution line.
-- **Complete the Pokédex.** Mark everything seen, generate a living dex, and track
-  what is missing. The National Pokédex gathers what all your games have seen and caught.
-- **Play with your Pokémon.** The Poképark is a living world where up to 30 of your
-  Pokémon live by their tempers, friendships and rivalries, act out scenes together and
-  have rare events. Feed them, play with them, take photos. The Nuzlocke report tracks
-  first encounters and dupes per route, and the encounter browser shows every way to
-  catch a species in each game.
-- **Pokéwalker.** Take a Poképark resident on walks counted by your phone's step
-  counter, with the Poké Radar, Dowsing, catches and HeartGold / SoulSilver sync.
-- **Battle tools.** Matchups, tiers, a team check, speed tiers and common sets.
-- **Achievements.** 94 of them, kept in a medal box and earned from your
-  collection, your saves, the Poképark and the Pokéwalker. Many unlock a color scheme.
-- **Color schemes.** More than 50, with pixel art scenes behind the main screens.
-- **Music and sounds.** Original music and menu sounds, made for PKForge. Play your own
-  music instead, keep only the sounds, or turn it all off.
-- **Home-screen widgets.** A living Poképark, the Pokéwalker, your partner Pokémon and
-  the Day Care egg, set up from Settings.
-- **Every save in one place.** The Saves section lists every save with named snapshots,
-  comparisons and conversions for another emulator, plus a Hall of Fame museum across
-  all your playthroughs. An optional PKForge folder mirrors the Bank as readable files.
-- **Share your teams.** Import and export Showdown sets, and generate QR codes to move
-  a set between devices.
-- **Game-specific editors.** Grand Underground, Poké Beans, Fashion, and more for each
-  game.
-- **World & events.** Clock repair for Ruby / Sapphire / Emerald, roaming legendaries,
-  re-arming one-time encounters, Entralink and Dream World, Apricorn Box and Pokéwalker,
-  honey trees, event flags, and key item events such as the Eon Ticket or the GS Ball.
-- **Organize boxes.** Box manager (move, lock, copy, rename, wallpapers), sort by dex,
-  level, IVs, type or age, and a legality check and audit of the whole save.
-- **ROM hacks.** Pokémon Unbound, Radical Red, GS Chronicles, Elite Redux, Origin
-  HeartGold, Fire Red Extended, Crystal Advance Redux, Emerald Exceeded, Pokémon
-  Recharged Yellow, Pokémon Quetzal, Pokémon Soul Gold, pokeemerald-expansion hacks
-  (Heart & Soul, Emerald Seaglass, Lazarus, Lucid, Emerald Enhanced, Perfect Emerald,
-  Emerald Ex, Team Rocket Edition, Black Pearl, Fire Emerald and standard expansion saves),
-  Luminescent Platinum, Pokémon Compass and Boundless Black 2 are supported with their
-  own data. Their Pokémon can go to the Bank and to official games. Recognized hacks
-  that can't be edited yet open read-only under their own name; unknown hacks open
-  read-only with a warning.
-- **HaX and Hardcore modes.** HaX lifts the legality limits. Hardcore turns data editing
-  off for challenge runs and RetroAchievements players, while moving Pokémon stays
-  possible.
-- **Built for handhelds.** Everything can be done with the buttons. On dual-screen
-  devices the second screen shows the Pokémon inspector, game art, Pokédex entries or
-  the Poképark journal.
-- **Phones and tablets too.** Say in the setup that you play by touch: every screen gets a
-  layout made for two thumbs, and nothing is left out. You can switch in Settings.
-- **Keep your saves safe.** Every write is validated, then preceded by a restore point.
-  Only the Pokémon you touched may change, and risky saves open read-only. The 20 most
-  recent restore points of each save are kept, and the ones you pin stay for good.
+- **Every save in one place.** Party, boxes and a map of all boxes, made for a phone first.
+- **Move or copy between games**, directly or through the bank. Drag with a finger or the mouse, or pick up to 120 at once. A preview shows what changes before anything is written.
+- **A bank of your own.** Keep Pokémon outside the saves, with named boxes, tags, favorites and a duplicate finder.
+- **Adapt to the other game.** When a Pokémon does not fit, PKServer says why and offers a version that does, at its level, at level 5 or hatched from an egg.
+- **Edit** species, moves, IVs, EVs, nature, ability, item, origin and more, with a legality check that explains itself.
+- **Pokédex and search** across all your games, with what is missing and where to find it.
+- **Bag, money, trainer, Mystery Gift and event tickets**, where the game's format is known.
+- **RomM both ways.** New saves come in by themselves. Saves go back only when you press the button, as a new version.
 
-## Screenshots
+In English, Portuguese and Spanish.
 
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="Home" width="49%" />
-  <img src="docs/screenshots/editor.png" alt="Editor" width="49%" />
-</p>
+## Games
 
-<p align="center">
-  <img src="docs/screenshots/bank.png" alt="Bank" width="49%" />
-  <img src="docs/screenshots/living-dex.png" alt="Living Dex" width="49%" />
-</p>
+| | Open | Change |
+|---|---|---|
+| Ruby, Sapphire, Emerald, FireRed, LeafGreen | Yes | Yes |
+| Diamond, Pearl, Platinum, HeartGold, SoulSilver | Yes | Yes |
+| Black, White, Black 2, White 2 | Yes | Yes |
+| Gold, Silver, Crystal | Yes | No, only copy out of them |
+| ROM hacks PKForge knows, such as Emerald Seaglass, Lazarus, Unbound, Radical Red, and Heart & Soul | Yes | Yes, with limits that the app shows |
+| Platinum Emerald | Yes | Yes, still being tested in the game |
+| Other ROM hacks | Sometimes | Only when the save format is recognized |
 
-<p align="center">
-  <img src="docs/screenshots/mystery-gift.png" alt="Mystery Gift" width="49%" />
-  <img src="docs/screenshots/bag.png" alt="Bag" width="49%" />
-</p>
+Hacks with invented Pokémon (fakemon) are not supported. Save states are not read: save inside the game.
 
-<p align="center">
-  <img src="docs/screenshots/pokepark.png" alt="Poképark" width="49%" />
-  <img src="docs/screenshots/pokewalker.png" alt="Pokéwalker" width="49%" />
-</p>
+## How it protects your saves
 
-<p align="center">
-  <img src="docs/screenshots/achievements.png" alt="Achievements" width="49%" />
-  <img src="docs/screenshots/color-scheme.png" alt="The Gengar color scheme" width="49%" />
-</p>
+- It works on **a copy**. Your RomM folder is only ever read.
+- Before every change it keeps a dated copy of each file involved. **History** undoes the whole operation.
+- Each new file is checked before it replaces the old one. A move between two saves finishes on both or on neither.
+- It refuses to write if the file changed since you opened it.
 
-<p align="center">
-  <img src="docs/screenshots/museum.png" alt="Hall of Fame museum" width="49%" />
-  <img src="docs/screenshots/rng.png" alt="RNG tools" width="49%" />
-</p>
+Close the game before you send a save back to RomM, or the emulator may write over it.
 
-<p align="center">
-  <img src="docs/screenshots/trainer-card.png" alt="Trainer card" width="49%" />
-  <img src="docs/screenshots/showdown-qr.png" alt="Showdown QR" width="49%" />
-</p>
+## Install
 
-<p align="center">
-  <img src="docs/screenshots/nuzlocke.png" alt="Nuzlocke report" width="49%" />
-  <img src="docs/screenshots/encounters.png" alt="Encounter browser" width="49%" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/generate.png" alt="Generate a Pokémon" width="49%" />
-  <img src="docs/screenshots/transfer.png" alt="Transfer preview" width="49%" />
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/autopilot.png" alt="Living Dex Autopilot" width="49%" />
-  <img src="docs/screenshots/link.png" alt="Linking an emulator" width="49%" />
-</p>
-
-## Supported games
-
-PKForge reads and edits saves from every mainline generation, plus the GameCube and Wii side
-games and popular romhacks:
-
-- **Generation I:** Red, Blue, Green (JP), Yellow
-- **Generation II:** Gold, Silver, Crystal
-- **Generation III:** Ruby, Sapphire, Emerald, FireRed, LeafGreen, Pokémon Box: Ruby & Sapphire, Colosseum, XD: Gale of Darkness
-- **Generation IV:** Diamond, Pearl, Platinum, HeartGold, SoulSilver, Pokémon Battle Revolution
-- **Generation V:** Black, White, Black 2, White 2
-- **Generation VI:** X, Y, Omega Ruby, Alpha Sapphire
-- **Generation VII:** Sun, Moon, Ultra Sun, Ultra Moon, Let's Go Pikachu, Let's Go Eevee
-- **Generation VIII:** Sword, Shield, Brilliant Diamond, Shining Pearl, Legends: Arceus
-- **Generation IX:** Scarlet, Violet, Legends: Z-A
-- **Romhacks:** Pokémon Unbound, Radical Red, GS Chronicles, Elite Redux, Origin HeartGold, Fire Red Extended, Crystal Advance Redux, Emerald Exceeded, Pokémon Recharged Yellow, Pokémon Quetzal, Pokémon Soul Gold, pokeemerald-expansion hacks, Luminescent Platinum, Pokémon Compass, Boundless Black 2
-
-## Supported emulators
-
-Link an emulator's folder and PKForge finds your saves:
-
-- **Game Boy / Game Boy Color:** RetroArch, Linkboy, Pizza Boy C, My OldBoy!
-- **Game Boy Advance:** RetroArch, Linkboy, Pizza Boy A, My Boy!
-- **Nintendo DS:** melonDS, DraStic, RetroArch
-- **GameCube and Wii:** Dolphin
-- **Nintendo 3DS:** Azahar, Lime3DS, Citra MMJ
-- **Nintendo Switch:** Eden
-- **All in one:** PokeDaisy (Game Boy, Game Boy Advance and Nintendo DS)
-
-You can also open a single save file directly, like one exported from Afterplay.
-
-## Installation
-
-Download the APK from [Releases](https://github.com/sofianeelhor/PKForge/releases) and
-allow installs from unknown sources. It needs a 64-bit ARM device (arm64). The first start
-asks how you play, how PKForge should look and sound, and which emulators to link.
-
-New to PKForge? Start with [Getting Started](https://github.com/sofianeelhor/PKForge/wiki/Getting-Started).
-If PKForge finds no saves, the folder picked is usually the wrong one: see
-[Choosing the right folder](https://github.com/sofianeelhor/PKForge/wiki/Choosing-the-Right-Folder).
-
-## 💬 Discord
-
-Join for updates, support, bug reports, feature requests, or just to chat about the project.
-
-👉 **[Join the PKForge Discord](https://discord.gg/bMtzZmTDfu)**
-
-[![Discord](https://discordapp.com/api/guilds/1542192456018427926/widget.png?style=banner3&time-)](https://discord.gg/bMtzZmTDfu)
-
-## Building
-
-.NET SDK 10.0.4xx (10.0.403 or later) with the `maui-android` workload, Android SDK (API 36).
+You need Linux, Docker with Compose, and RomM running in Docker on the same machine. The first build takes a while.
 
 ```bash
-git submodule update --init --recursive
-dotnet test tests/PKForge.Domain.Tests/PKForge.Domain.Tests.csproj
-dotnet test tests/PKForge.Engine.Tests/PKForge.Engine.Tests.csproj
-dotnet build src/PKForge.App/PKForge.App.csproj -f net10.0-android
+git clone -b visual-azul https://github.com/claudio-radio/PKServer.git
+cd PKServer
+bash deploy/instalar.sh --escrita
 ```
 
-Version tags build and publish the APK from CI.
+The script finds RomM, copies its saves to `~/pkserver-copias` and starts the app at `http://YOUR-SERVER:8099`. Its messages are in Portuguese for now.
 
-### Layout
+| Command | What it does |
+|---|---|
+| `bash deploy/instalar.sh --verificar` | Only shows what it found. Changes nothing |
+| `bash deploy/instalar.sh` | Installs in read-only mode |
+| `bash deploy/instalar.sh --escrita` | Installs with moving and editing, always on the copy |
+| `bash deploy/instalar.sh --romm` | Turns on the "Send to RomM" button. Asks for a RomM API token |
+| `git pull && bash deploy/instalar.sh --app` | Updates the app and keeps your saves and bank |
 
-```
-src/PKForge.Domain          contracts and DTOs, no engine or Android dependencies
-src/PKForge.Engine          adapters over pinned PKHeX.Core, with a few fixes
-src/PKForge.AutoMod         compiles the Auto Legality Mod against our Core
-src/PKForge.Infrastructure  bank, backups, atomic save writer
-src/PKForge.App             MAUI app, SkiaSharp UI, gamepad and second screen
-src/PKForge.Chrome          the design system: tokens and painters, pure Skia
-tools/                      scripts that build the bundled tables and sprites; each one says how to run it
-docs/                       this page's images
-```
+Include `~/pkserver-banco` in your backups: that is your bank.
+
+Without RomM, copy `deploy/.env.example` to `deploy/.env`, point `SAVES_DIR` to a folder of saves and run `sudo docker compose up -d --build` inside `deploy`. That gives you the read-only mode.
+
+The [full manual](deploy/README.md) is in Portuguese.
+
+## Found a problem?
+
+[Open an issue here](https://github.com/claudio-radio/PKServer/issues). Please do not report PKServer problems to PKForge or PKHeX: this is a separate project and their authors do not maintain it.
 
 ## Credits
 
-- [PKHeX](https://github.com/kwsch/PKHeX) by Kaphotics and every contributor over the
-  years, the engine everything runs on
-- [spritedmistery](https://www.instagram.com/spritedmistery/), the PKForge logo, the app's
-  look, its color schemes and logos (the Gengar, Delta and shiny achievement themes included),
-  its buttons, and the Poképark's map
-- [Anti](https://tristan-serva-com.l.ink/), the music
-- [Leaf](https://www.instagram.com/leaf.bro/), the sound effects of the menus and the voices of
-  the talking boxes
-- AlchemyBats, the tileset the Poképark's map is built on (tiles by AlchemyBats)
-- [PKHeX-Plugins / Auto Legality Mod](https://github.com/santacrab2/PKHeX-Plugins), the
-  offline legalizer built into the app
-- [Project Pokémon's EventsGallery](https://github.com/projectpokemon/EventsGallery), the
-  Wonder Cards of the Mystery Gift database
-- [FlagsEditorEX](https://github.com/fattard/FlagsEditorEXPlugin) by fattard, the names of
-  Legends: Z-A's flags in the flag editor (GPL-3.0)
-- [PKSM](https://github.com/FlagBrew/PKSM), the pixel chrome this UI builds on (GPL-3,
-  see [UI attribution](src/PKForge.App/Resources/UI/ATTRIBUTION.md))
-- [SteamGridDB](https://www.steamgriddb.com), cartridge icons, second-screen logos, and
-  hero banners for the game library (community submissions; see
-  [game art attribution](src/PKForge.App/Resources/GameArt/ATTRIBUTION.md))
-- [Pokémon Showdown](https://pokemonshowdown.com) by [Smogon](https://www.smogon.com) and
-  the artists of its sprite projects, front sprites and box icons; its tiers and random
-  battle sets (MIT, see [battle data attribution](src/PKForge.Domain/Resources/ATTRIBUTION.md))
-- [Smogon usage statistics](https://www.smogon.com/stats/), through
-  [data.pkmn.cc](https://data.pkmn.cc), the numbers of the battle helper
-- [PMDCollab SpriteCollab](https://sprites.pmdcollab.org) and its artists, the Poképark's
-  animated sprites and portraits (CC BY-NC 4.0), fetched at runtime and credited by name in
-  the park
-- [PokeAPI](https://pokeapi.co), item art and cries fetched at runtime and cached on device,
-  and the evolution data of the Poképark (BSD-3)
-- [Open-Meteo](https://open-meteo.com), the Poképark's real weather (CC BY 4.0)
-- The data of the ROM hacks: [PUSE](https://github.com/Zannael/PUSE) (Unbound, MIT),
-  [Rad-Red-4.1-Team-Exporter](https://github.com/eliyahu1702/Rad-Red-4.1-Team-Exporter),
-  [pokeemerald-expansion](https://github.com/rh-hideout/pokeemerald-expansion) by RHH,
-  [soulgold](https://github.com/Eemeliri/soulgold),
-  the Elite Redux team, G0LD and Ruki Studios (GS Chronicles), Team Lumi and
-  [BlupBlurp](https://github.com/BlupBlurp) (Luminescent Platinum), and the artists of the hacks' own sprites (see
-  [sprite attribution](src/PKForge.App/Resources/Showdown/ATTRIBUTION.md))
-- Fonts: NDS12 by [Caveras](https://www.caveras.net) (CC BY-NC-SA 3.0) and Rounded M+ by The
-  Rounded M+ Project Authors (SIL OFL 1.1)
-- [ZXing.Net](https://github.com/micjahn/ZXing.Net), QR codes (Apache-2.0)
-- [game-icons.net](https://game-icons.net) (CC-BY 3.0, © Lorc, Delapouite, Guard13007,
-  Carl Olsen and other contributing artists), UI symbols
-- [Bulbagarden Archives](https://archives.bulbagarden.net), Pokérus status sprites
-- Sprites and Pokémon names © Nintendo, Creatures Inc., GAME FREAK inc.
+- [PKForge](https://github.com/sofianeelhor/PKForge) by sofianeelhor: the engine adapters, the ROM hack support and much more that PKServer stands on. Its [original README](docs/PKFORGE.md), with the full list of credits, is kept here. To support its author, see [Ko-fi](https://ko-fi.com/pkforge).
+- [PKHeX](https://github.com/kwsch/PKHeX) by Kaphotics and contributors, and the [Auto Legality Mod](https://github.com/santacrab2/PKHeX-Plugins).
+- [Pokémon Showdown](https://pokemonshowdown.com) and its sprite artists. See the [sprite attribution](src/PKForge.App/Resources/Showdown/ATTRIBUTION.md).
+- [RomM](https://github.com/rommapp/romm), which PKServer works beside but is not part of.
+
+The code PKServer adds was written with Claude, an AI model by Anthropic, and the commits say so.
 
 ## License
 
-GPLv3 or later, inherited from PKHeX.Core. See [LICENSE](LICENSE). The fonts, the art, the
-music and the sounds belong to their authors and keep their own licenses.
+GPLv3 or later, like PKForge and PKHeX. See [LICENSE](LICENSE). Fonts and art keep the licenses of their authors.
+
+Not affiliated with Nintendo, Creatures Inc., GAME FREAK or The Pokémon Company. Pokémon names and sprites belong to them. No ROMs or saves are included.
