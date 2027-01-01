@@ -51,6 +51,29 @@
   }
   document.addEventListener('invalid', e => { for (let up = e.target.closest('details'); up; up = up.parentElement.closest('details')) up.open = true; }, true);
 
+  // Mudou e não gravou: avisa, e pergunta antes de qualquer botão ou link que descartaria a edição.
+  const edit = document.getElementById('edicao'), ask = document.getElementById('perder');
+  if (edit && ask?.showPopover) {
+    const state = () => new URLSearchParams([...new FormData(edit)].filter(([, v]) => typeof v === 'string')).toString();
+    const [first, line] = [state(), edit.querySelector('.unsaved')];
+    let go = null, free = false;
+    const dirty = () => !free && state() !== first;
+    const look = () => { line.hidden = !dirty(); };
+    for (const type of ['input', 'change', 'click']) edit.addEventListener(type, () => setTimeout(look));
+    addEventListener('pageshow', () => { free = false; look(); });
+    const stop = (e, next) => { e.preventDefault(); e.stopImmediatePropagation(); go = next; ask.showPopover(); };
+    document.addEventListener('submit', e => {
+      if (e.target === edit) { free = true; return; }
+      if (dirty()) stop(e, () => e.target.requestSubmit(e.submitter));
+    }, true);
+    document.addEventListener('click', e => {
+      const link = e.target.closest?.('a[href]');
+      if (link && !link.target && dirty()) stop(e, () => { location.href = link.href; });
+    }, true);
+    ask.querySelector('[data-gravar]').addEventListener('click', () => { ask.hidePopover(); edit.requestSubmit(edit.querySelector('.bar .action')); });
+    ask.querySelector('[data-seguir]').addEventListener('click', () => { ask.hidePopover(); free = true; go?.(); });
+  }
+
   const key = 'ordem-especies';
   const read = () => { try { return localStorage.getItem(key); } catch { return null; } };
   const save = value => { try { localStorage.setItem(key, value); } catch { /* A escolha vale só nesta página. */ } };

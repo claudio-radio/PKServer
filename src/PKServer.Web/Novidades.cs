@@ -1,0 +1,26 @@
+using System.Reflection;
+
+namespace PKServer.Web;
+
+/// <summary>O número da versão, que vem do projeto, e o que mudou em cada uma, da mais nova para a mais antiga.</summary>
+public static class Novidades
+{
+    public static string Version { get; } = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
+
+    public static readonly (string Version, string Date, string[] Changes)[] All =
+    [
+        ("0.2.1", "31/12/2026",
+        [
+            "O app avisa se há mudanças não gravadas na edição e pergunta antes de descartar.",
+            "Marcar vários: segure e arraste o dedo. O botão mostra quantos estão marcados.",
+            "Banco e Pokédex mais enxutos: o que se usa menos fica em partes que abrem e fecham.",
+            "O número da versão aparece no fim da tela inicial.",
+        ]),
+        ("0.2.0", "31/12/2026",
+        [
+            "Arrastar Pokémon com o dedo e mapa das caixas.",
+            "Copiar e mover direto entre dois jogos.",
+            "Edição em partes que abrem e fecham, e topo corrigido no iPhone.",
+        ]),
+    ];
+}

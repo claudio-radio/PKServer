@@ -1097,3 +1097,23 @@ IVs {0}, EVs {1} ¦ IVs {0}, EVs {1} ¦ IV {0}, EV {1}
 Outros ¦ Others ¦ Otros
 Pokérus, concursos e fitas ¦ Pokérus, contests and ribbons ¦ Pokérus, concursos y cintas
 Segure um Pokémon para arrastar. Toque no nome da caixa para ver todas. ¦ Hold a Pokémon to drag it. Tap the box name to see them all. ¦ Mantén pulsado un Pokémon para arrastrarlo. Toca el nombre de la caja para verlas todas.
+Checar legalidade ¦ Check legality ¦ Comprobar legalidad
+Arrumar as caixas ¦ Organize boxes ¦ Ordenar las cajas
+Ordenar, dar nome, criar ¦ Sort, rename, create ¦ Ordenar, nombrar, crear
+Repetidos, arquivos, começar jogo ¦ Duplicates, files, start a game ¦ Repetidos, archivos, empezar juego
+, só shiny ¦ , shiny only ¦ , solo shiny
+Mudanças não gravadas ¦ Unsaved changes ¦ Cambios sin guardar
+Você mudou algo e não gravou ¦ You have unsaved changes ¦ Cambiaste algo y no lo guardaste
+Se continuar, essas mudanças se perdem. ¦ If you continue, those changes are lost. ¦ Si continúas, esos cambios se pierden.
+Gravar agora ¦ Save now ¦ Guardar ahora
+Descartar e continuar ¦ Discard and continue ¦ Descartar y continuar
+Voltar à edição ¦ Back to editing ¦ Volver a la edición
+Estes gravam na hora, sem passar pelo botão Gravar. ¦ These save right away, without the Save button. ¦ Estos guardan al momento, sin pasar por el botón Guardar.
+Novidades ¦ What's new ¦ Novedades
+O app avisa se há mudanças não gravadas na edição e pergunta antes de descartar. ¦ The app tells you about unsaved edits and asks before discarding them. ¦ La app avisa si hay cambios sin guardar en la edición y pregunta antes de descartarlos.
+Marcar vários: segure e arraste o dedo. O botão mostra quantos estão marcados. ¦ Pick several: hold and drag your finger. The button shows how many are marked. ¦ Marcar varios: mantén pulsado y arrastra el dedo. El botón muestra cuántos hay marcados.
+Banco e Pokédex mais enxutos: o que se usa menos fica em partes que abrem e fecham. ¦ Leaner Bank and Pokédex: what you use less sits in sections that open and close. ¦ Banco y Pokédex más ligeros: lo que se usa menos queda en partes que se abren y se cierran.
+O número da versão aparece no fim da tela inicial. ¦ The version number shows at the bottom of the home screen. ¦ El número de versión aparece al final de la pantalla inicial.
+Arrastar Pokémon com o dedo e mapa das caixas. ¦ Drag Pokémon with your finger, and a map of the boxes. ¦ Arrastrar Pokémon con el dedo y mapa de las cajas.
+Copiar e mover direto entre dois jogos. ¦ Copy and move straight between two games. ¦ Copiar y mover directamente entre dos juegos.
+Edição em partes que abrem e fecham, e topo corrigido no iPhone. ¦ Editing in sections that open and close, and the top fixed on iPhone. ¦ Edición en partes que se abren y se cierran, y la parte superior corregida en iPhone.

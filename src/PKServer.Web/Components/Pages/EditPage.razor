@@ -53,7 +53,7 @@
     <p class="muted">Mostra as habilidades e os golpes da espécie nova. Só muda de verdade em Gravar.</p>
 </form>
 
-<form method="post" action="/pokemon/editar" class="panel">
+<form method="post" action="/pokemon/editar" class="panel" id="edicao">
     @Common()
     <input type="hidden" name="especie" value="@_target" />
     @if (_target != mon.Species)
@@ -216,11 +216,18 @@
     {
         <label class="check"><input type="checkbox" name="ilegal" value="true" /> Gravar mesmo se ele deixar de ser legal</label>
     }
-    <div class="bar"><button class="action">Gravar</button></div>
+    <div class="bar"><p class="unsaved" hidden>Mudanças não gravadas</p><button class="action">Gravar</button></div>
 </form>
 
+<div class="sheet ask" popover id="perder">
+    <h4>Você mudou algo e não gravou</h4>
+    <p>Se continuar, essas mudanças se perdem.</p>
+    <div class="links"><button type="button" class="action" data-gravar>Gravar agora</button><button type="button" class="action quiet" data-seguir>Descartar e continuar</button></div>
+    <button type="button" popovertarget="perder" popovertargetaction="hide">Voltar à edição</button>
+</div>
+
 <h2>Um toque</h2>
-<p class="muted">Estes gravam na hora, sem passar pelo botão Gravar. O que você mudou acima e não gravou se perde.</p>
+<p class="muted">Estes gravam na hora, sem passar pelo botão Gravar.</p>
 <form method="post" action="/pokemon/recomecar" class="panel">
     @Common()
     <p><strong>Recomeçar</strong></p>

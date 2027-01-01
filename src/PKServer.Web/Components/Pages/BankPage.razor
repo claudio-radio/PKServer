@@ -65,6 +65,7 @@
                 </div>
             </Action>
         </MonGrid>
+        @if (_box.Mons.Count > 0) { <p class="under"><a href="@Link(_box.Number)&varios=true">Marcar vários</a> <a class="copy" href="@WholeBox()">Copiar caixa para um jogo</a></p> }
     }
 </section>
 @if (!Varios)
@@ -75,32 +76,21 @@
         <p class="notice">Parecem repetidos no banco: @_alike. <a href="/repetidos">Escolher quais ficam</a></p>
     }
     <p class="tools">
-        @if (_box.Mons.Count > 0)
-        {
-            <a href="@Link(_box.Number)&varios=true">Marcar vários</a>
-            <a href="/lado?bc=@_box.Number">Lado a lado com um jogo</a>
-            <a href="@WholeBox()">Copiar caixa para um jogo</a>
-        }
-        @if (_total > 0) { <a href="/comecar">Começar jogo com o banco</a> }
         <a href="/criar?para=@Mover.BankId">Criar Pokémon</a>
-        <a href="/banco/pokemon.zip">Baixar todos</a>
-        <a href="/busca?onde=banco&favoritos=true">Favoritos</a>
-        <a href="/repetidos">Repetidos</a>
-        @if (_total > 0) { <a href="/banco/legalidade">Checar legalidade de todos</a> }
+        @if (_total > 0)
+        {
+            <a href="/lado?bc=@_box.Number">Lado a lado com um jogo</a>
+            <a href="/busca?onde=banco&favoritos=true">Favoritos</a>
+            <a href="/banco/legalidade">Checar legalidade</a>
+        }
     </p>
     @if (_total == 0)
     {
         <p class="muted">O banco está vazio. Abra um save e use Copiar caixa, ou toque em um Pokémon.</p>
     }
-    <h2>Todas as caixas</h2>
-    <nav class="boxes" aria-label="Caixas">
-        @foreach (var box in _boxes)
-        {
-            <a href="@Link(box.Number)" aria-current="@(box.Number == _box.Number ? "page" : null)">@box.Name <small>@box.Mons.Count</small></a>
-        }
-    </nav>
-    <details class="more" open="@(_total == 0)"><summary>Juntar tudo dos meus jogos</summary>
-    <form method="post" action="/banco/juntar" class="panel">
+    <section class="panel parts">
+    <details class="part" open="@(_total == 0)"><summary><strong>Juntar tudo dos meus jogos</strong></summary>
+    <form method="post" action="/banco/juntar" class="stack">
         <AntiforgeryToken />
         <p class="muted">Copia para o banco os Pokémon dos seus saves que ainda não estão aqui, em caixas com o nome do jogo. Os saves não mudam.</p>
         <label class="field"><span>Se ele está em vários jogos</span><select name="geracao">
@@ -113,9 +103,8 @@
         <button class="action quiet">Copiar o que falta</button>
     </form>
     </details>
-
-    <h2>Arrumar</h2>
-    <form method="post" action="/banco/ordenar" class="panel">
+    <details class="part" data-parte="banco-caixas"><summary><strong>Arrumar as caixas</strong> <small>Ordenar, dar nome, criar</small></summary>
+    <form method="post" action="/banco/ordenar" class="stack">
         <AntiforgeryToken />
         <label class="field"><span>Ordenar por</span><select name="ordem">
             @foreach (var (value, label) in Mover.BankOrders) { <option value="@value">@label</option> }
@@ -123,34 +112,41 @@
         <div class="pair"><button class="action quiet" name="caixa" value="@(_box.Number - 1)">Só esta caixa</button><button class="action quiet">Banco inteiro</button></div>
         <p class="muted">Ordenar o banco inteiro mistura as caixas. O Histórico desfaz.</p>
     </form>
-    <form method="post" action="/banco/caixa" class="panel">
+    <form method="post" action="/banco/caixa" class="stack">
         <AntiforgeryToken />
         <input type="hidden" name="caixa" value="@(_box.Number - 1)" />
         <label class="field"><span>Nome desta caixa</span><input type="text" name="nome" maxlength="@Bank.MaxName" value="@_box.Name" required autocomplete="off" /></label>
         <button class="action quiet">Renomear</button>
     </form>
-    <form method="post" action="/banco/nomes" class="panel">
-        <AntiforgeryToken />
-        <p><strong>Voltar ao nome padrão</strong></p>
-        <p class="muted">Caixa 1, Caixa 2, Caixa 3… Os Pokémon não saem do lugar.</p>
-        <div class="pair"><button class="action quiet" name="caixa" value="@(_box.Number - 1)">Só esta caixa</button><button class="action quiet">Todas as caixas</button></div>
-    </form>
     @if (_boxes.Count < Bank.MaxBoxes)
     {
-        <form method="post" action="/banco/caixa" class="panel">
+        <form method="post" action="/banco/caixa" class="stack">
             <AntiforgeryToken />
             <input type="hidden" name="caixa" value="@_boxes.Count" />
             <label class="field"><span>Caixa nova</span><input type="text" name="nome" maxlength="@Bank.MaxName" value="Caixa @(_boxes.Count + 1)" required autocomplete="off" /></label>
             <button class="action quiet">Criar</button>
         </form>
     }
-    <form method="post" action="/banco/importar" enctype="multipart/form-data" class="panel">
+    <form method="post" action="/banco/nomes" class="stack">
+        <AntiforgeryToken />
+        <p><strong>Voltar ao nome padrão</strong></p>
+        <p class="muted">Caixa 1, Caixa 2, Caixa 3… Os Pokémon não saem do lugar.</p>
+        <div class="pair"><button class="action quiet" name="caixa" value="@(_box.Number - 1)">Só esta caixa</button><button class="action quiet">Todas as caixas</button></div>
+    </form>
+    </details>
+    <details class="part" data-parte="banco-mais"><summary><strong>Mais ferramentas</strong> <small>Repetidos, arquivos, começar jogo</small></summary>
+    <p class="tools">
+        <a href="/repetidos">Repetidos</a>
+        @if (_total > 0) { <a href="/comecar">Começar jogo com o banco</a> <a href="/banco/pokemon.zip">Baixar todos</a> }
+    </p>
+    <form method="post" action="/banco/importar" enctype="multipart/form-data" class="stack">
         <AntiforgeryToken />
         <label class="field"><span>Arquivo .pk3, .pk4 ou .pk5</span><input type="file" name="arquivo" accept=".pk3,.pk4,.pk5" required /></label>
         <button class="action quiet">Pôr no banco</button>
     </form>
-    <h2>Backup do banco</h2>
-    <form method="post" action="/banco/restaurar" enctype="multipart/form-data" class="panel">
+    </details>
+    <details class="part" data-parte="banco-backup"><summary><strong>Backup do banco</strong></summary>
+    <form method="post" action="/banco/restaurar" enctype="multipart/form-data" class="stack">
         <AntiforgeryToken />
         <a class="action quiet" href="/banco/backup.zip">Baixar backup</a>
         <p class="muted">Traz caixas, etiquetas e itens. Guarde fora do servidor.</p>
@@ -158,6 +154,8 @@
         <button class="action quiet">Juntar este backup</button>
         <p class="muted">O que já está no banco não muda nem repete.</p>
     </form>
+    </details>
+    </section>
 }
 
 @code {

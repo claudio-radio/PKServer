@@ -1,0 +1,12 @@
+@page "/novidades"
+
+<PageTitle>Novidades · PKServer</PageTitle>
+<p><a href="/">← Voltar</a></p>
+<h1>Novidades</h1>
+@foreach (var (version, date, changes) in Novidades.All)
+{
+    <section class="panel">
+        <h2><span translate="no">@version</span> <small translate="no">@date</small></h2>
+        <ul class="news">@foreach (var change in changes) { <li>@change</li> }</ul>
+    </section>
+}

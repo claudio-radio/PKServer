@@ -4,6 +4,13 @@
 <PageTitle>Pokédex · PKServer</PageTitle>
 <h1>Pokédex</h1>
 <p>Você tem <strong>@Count(DexState.Owned)</strong> das @Size espécies, somando saves e banco.</p>
+<nav aria-label="Filtro">
+    @foreach (var (value, label) in Filters)
+    {
+        <a href="@Link(value, Cor == "shiny", Geracao)" aria-current="@((Ver ?? "") == value ? "page" : null)">@label</a>
+    }
+</nav>
+<details class="more"><summary><span>Mais filtros</span> <small><span>@Sizes.First(z => z.Gens == Upto).Label</span>@if (Geracao is { } picked) { <span>, G@(picked)</span> }@if (Cor == "shiny") { <span>, só shiny</span> }</small></summary>
 <nav aria-label="Tamanho">
     @foreach (var (gens, label) in Sizes) { <a href="/pokedex?gens=@gens" aria-current="@(Upto == gens ? "page" : null)">@label</a> }
 </nav>
@@ -15,12 +22,7 @@
         <a href="@Link(Ver ?? "", Cor == "shiny", g)" aria-current="@(Geracao == g ? "page" : null)">G@(g) <small>@Tally(g)</small></a>
     }
 </nav>
-<nav aria-label="Filtro">
-    @foreach (var (value, label) in Filters)
-    {
-        <a href="@Link(value, Cor == "shiny", Geracao)" aria-current="@((Ver ?? "") == value ? "page" : null)">@label</a>
-    }
-</nav>
+</details>
 <div class="grid dex">
     @for (var species = 1; species <= Size; species++)
     {

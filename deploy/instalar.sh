@@ -220,7 +220,8 @@ for _ in $(seq 30); do
       else echo "Envio ao RomM: não funcionou. ${teste:-Sem resposta.}"; fi
     else echo "Envio ao RomM: desligado. Para ligar: bash deploy/instalar.sh --romm"
     fi
-    echo "Pronto. Abra no navegador:"
+    versao=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' ../src/PKServer.Web/PKServer.Web.csproj 2>/dev/null || true)
+    echo "Pronto. PKServer $versao. Abra no navegador:"
     echo "  http://$(hostname -I | awk '{print $1}'):$porta"
     ts=$(tailscale ip -4 2>/dev/null | head -1 || true)
     if [ -n "$ts" ]; then echo "  http://$ts:$porta (Tailscale)"; fi

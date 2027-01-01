@@ -335,3 +335,14 @@ main[aria-busy] { opacity: .6; }
 .part > .stack { padding-bottom: 1rem; }
 .part h3 { margin: .8rem 0 0; font-size: 1rem; }
 @media (prefers-reduced-motion: reduce) { .part > summary::before { transition: none; } }
+
+.painting, .painting * { -webkit-user-select: none; user-select: none; }
+.pick, .pick * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pick img { pointer-events: none; }
+.unsaved { margin: 0 0 .4rem; color: var(--warn); font-size: .88rem; text-align: center; }
+.parts > .part > .tools { margin: 0 0 1rem; }
+.parts > .part > .stack + .stack { padding-top: 1rem; border-top: 1px dashed var(--line); }
+.version { margin: 2rem 0 0; text-align: center; font-size: .85rem; }
+.version a { display: inline-block; padding: .6rem 1rem; color: var(--soft); }
+.news { margin: 0; padding-left: 1.2rem; }
+.news li { margin-bottom: .5rem; }
