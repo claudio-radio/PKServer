@@ -57,7 +57,8 @@
   if (sheet?.showPopover && lists.length) {
     const [ul, find, kind, order, learns, empty] = ['ul', '[data-procura]', 'select[data-tipo]', '[data-por]', 'input[data-aprende]', '[data-vazio]'].map(q => sheet.querySelector(q));
     const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const rows = [...ul.children].map(li => ({ li, id: li.dataset.id, name: li.querySelector('b').textContent, text: plain(`${li.querySelector('b').textContent} ${li.querySelector('.type')?.textContent ?? ''}`) }));
+    const heads = [...ul.querySelectorAll('.group')];
+    const rows = [...ul.querySelectorAll('li[data-id]')].map(li => ({ li, id: li.dataset.id, name: li.querySelector('b').textContent, text: plain(`${li.querySelector('b').textContent} ${li.querySelector('.type')?.textContent ?? ''}`) }));
     const byId = new Map(rows.map(r => [r.id, r]));
     let now = null;
     const show = () => {
@@ -69,14 +70,21 @@
         if (fits) any++;
       }
       empty.hidden = any > 0;
+      // Cada seção só aparece na ordem de como aprende, e só se tiver algum golpe à vista.
+      const seen = new Set(rows.filter(r => !r.li.hidden).map(r => r.li.dataset.de));
+      for (const head of heads) head.hidden = !!order.value || !seen.has(head.dataset.grupo);
+      for (const jump of sheet.querySelectorAll('[data-ir]')) jump.hidden = !!order.value || !seen.has(jump.dataset.ir);
     };
     const sort = () => {
       const how = { forca: (a, b) => b.li.dataset.forca - a.li.dataset.forca || a.name.localeCompare(b.name), nome: (a, b) => a.name.localeCompare(b.name), '': (a, b) => a.li.dataset.vez - b.li.dataset.vez || a.name.localeCompare(b.name) }[order.value];
-      ul.append(...rows.filter(r => r.id !== '0').sort(how).map(r => r.li));
+      const sorted = rows.filter(r => r.id !== '0').sort(how).map(r => r.li);
+      ul.append(...(order.value ? [...heads, ...sorted] : heads.flatMap(h => [h, ...sorted.filter(li => li.dataset.de === h.dataset.grupo)])), ...ul.querySelectorAll('.note'));
+      show();
       ul.scrollTop = 0;
     };
     for (const field of [find, kind, learns]) field?.addEventListener('input', () => { show(); ul.scrollTop = 0; });
     order.addEventListener('input', sort);
+    for (const jump of sheet.querySelectorAll('[data-ir]')) jump.addEventListener('click', () => heads.find(h => h.dataset.grupo === jump.dataset.ir).scrollIntoView({ block: 'start' }));
     find.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ul.querySelector('li:not([hidden]):not([data-id="0"]) button')?.click(); } });
     for (const list of lists) {
       const button = document.createElement('button');

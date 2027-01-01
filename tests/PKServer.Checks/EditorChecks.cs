@@ -367,6 +367,22 @@ internal static class EditorChecks
             return rows[33] is { Power: 35, Accuracy: 95, Type: 0 } && rows[53] is { Power: 95, TypeName: "Fogo", CategoryName: "Especial" } && rows[44] is { TypeName: "Sombrio", CategoryName: "Especial" };
         }));
 
+        Works("lista de golpes: ovo, nível, TM e tutor, também nas romhacks", () =>
+        {
+            string[] order = ["Egg", "Level", "Machine", "Tutor", "Special", "Other"];
+            bool Sorted(List<MoveRow> rows) => rows.Select(r => (int)r.Group).SequenceEqual(rows.Select(r => (int)r.Group).Order()) && rows.Where(r => r.Group == MoveGroup.Level && r.How!.StartsWith("Nível")).Select(r => r.Rank) is var levels && levels.SequenceEqual(levels.Order());
+            List<MoveRow> Rows(ISaveEngineSession s, Place at, int species)
+            {
+                List<AdaptMove> learned = [new(44, "Bite", 18), new(33, "Tackle", 1), new(209, "Spark", 13)];
+                return MoveRows.Of(s, at, species, learned.Select(m => (m.Id, m.Name)).Concat([(85, "Thunderbolt"), (231, "Iron Tail"), (423, "Ice Fang"), (57, "Surf")]), learned, [], [new(423, "Ice Fang", null)], MoveRows.Facts(s, at, species));
+            }
+            var hack = Read(Glass, s => Rows(s, s.Snapshot.Slots.Where(x => x.Species is not null).Select(x => new Place(x.Box, x.Slot)).First(), 403));
+            var red = Read(Red, s => Rows(s, s.Snapshot.Slots.Where(x => x.Species is not null).Select(x => new Place(x.Box, x.Slot)).First(), 25));
+            MoveRow Of(List<MoveRow> rows, int id) => rows.First(r => r.Id == id);
+            return Sorted(hack) && Sorted(red) && hack[0].Id == 423 && Of(hack, 85) is { How: "TM", Group: MoveGroup.Machine } && Of(hack, 57).How is null
+                && Of(red, 231) is { How: "TM23", Group: MoveGroup.Machine } && order.Length == Enum.GetValues<MoveGroup>().Length;
+        });
+
         Works("romhack que abre como o jogo original: só leitura", () =>
         {
             const string azoth = "h/Pokemon Azoth (v1.0) (Hack) [2026-12-28_01-00-00].srm", plus = "h/Pokemon FireRed & LeafGreen+ (FRLG+) (v1.5.1) (Hack) [2026-12-28_01-00-00].srm", red = "h/Pokemon - FireRed Version (USA) [2026-12-28_01-00-00].srm";

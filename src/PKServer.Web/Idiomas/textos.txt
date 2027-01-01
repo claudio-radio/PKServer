@@ -1124,7 +1124,6 @@ Como aprende ¦ How it's learned ¦ Cómo lo aprende
 Mais fortes ¦ Strongest ¦ Más fuertes
 Só os que ele aprende ¦ Only moves it can learn ¦ Solo los que aprende
 Nenhum golpe assim. Mude a busca ou desmarque a caixa acima. ¦ No moves like that. Change the search or untick the box above. ¦ Ningún movimiento así. Cambia la búsqueda o desmarca la casilla de arriba.
-Tipo e força são os dos jogos mais recentes. Esta romhack pode ter mudado alguns. ¦ Type and power are from the latest games. This romhack may have changed some. ¦ El tipo y la potencia son los de los juegos más recientes. Esta romhack puede haber cambiado algunos.
 Físico ¦ Physical ¦ Físico
 Especial ¦ Special ¦ Especial
 Sem dano ¦ Status ¦ De estado
@@ -1140,7 +1139,6 @@ Consertar sozinho ¦ Fix it for me ¦ Arreglar solo
 Procurar conserto ¦ Look for a fix ¦ Buscar arreglo
 O app procura a versão mais parecida que um jogo original geraria e mostra o que muda. Costuma ser rápido, mas pode levar 15 segundos. Nada é gravado sem você confirmar. ¦ The app looks for the closest version an original game would produce and shows what changes. It is usually quick, but may take 15 seconds. Nothing is saved until you confirm. ¦ La app busca la versión más parecida que generaría un juego original y muestra qué cambia. Suele ser rápido, pero puede tardar 15 segundos. Nada se guarda sin que confirmes.
 Nível {0} ¦ Level {0} ¦ Nivel {0}
-Só por nível ou de ovo ¦ Only by level or egg ¦ Solo por nivel o huevo
 Golpes: escolha com busca, tipo, força e como ele aprende, no lugar da lista enorme. ¦ Moves: choose with search, type, power and how it's learned, instead of one huge list. ¦ Movimientos: elige con búsqueda, tipo, potencia y cómo lo aprende, en lugar de una lista enorme.
 Legalidade: diz qual golpe está errado e leva direto ao lugar de mudar cada coisa. ¦ Legality: it names the wrong move and takes you straight to where each thing is changed. ¦ Legalidad: dice qué movimiento está mal y te lleva directo a donde se cambia cada cosa.
 Mochila: suporte novo neste jogo ¦ Bag: new support in this game ¦ Mochila: soporte nuevo en este juego
@@ -1160,3 +1158,10 @@ Bolso arrumado por tipo ¦ Pocket sorted by type ¦ Bolsillo ordenado por tipo
 Bolso arrumado por nome ¦ Pocket sorted by name ¦ Bolsillo ordenado por nombre
 Bolso arrumado por quantidade ¦ Pocket sorted by quantity ¦ Bolsillo ordenado por cantidad
 Quantidade ¦ Quantity ¦ Cantidad
+Escolher golpe: seções de ovo, nível, TM e tutor, nessa ordem. As romhacks também mostram os golpes de TM. ¦ Choosing a move: sections for egg, level, TM and tutor, in that order. ROM hacks show TM moves too. ¦ Elegir movimiento: secciones de huevo, nivel, MT y tutor, en ese orden. Las romhacks también muestran los de MT.
+Tipo, força e como aprende vêm dos jogos oficiais. Esta romhack pode ter mudado alguns. ¦ Type, power and how it's learned come from the official games. This romhack may have changed some. ¦ El tipo, la potencia y cómo lo aprende vienen de los juegos oficiales. Esta romhack puede haber cambiado algunos.
+Ir para ¦ Jump to ¦ Ir a
+Por TM ¦ By TM ¦ Por MT
+Por tutor ¦ By tutor ¦ Por tutor
+Especiais ¦ Special ¦ Especiales
+Ele não aprende ¦ It can't learn these ¦ No los aprende

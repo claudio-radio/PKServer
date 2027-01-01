@@ -466,6 +466,29 @@ public sealed partial class Mover
         catch (Exception) { return false; }
     }
 
+    /// <summary>Os golpes de TM e de tutor que a espécie aprende nos jogos mais parecidos que a conhecem.</summary>
+    internal static (HashSet<int> Machines, HashSet<int> Tutors) Taught(ISaveEngineSession session, int species)
+    {
+        HashSet<int> Of(MoveSourceType kind)
+        {
+            HashSet<int> moves = [];
+            foreach (var version in Versions(session))
+            {
+                try
+                {
+                    var pk = EntityBlank.GetBlank(version.Context);
+                    (pk.Species, pk.CurrentLevel) = ((ushort)species, 100);
+                    var flags = new bool[GameInfo.GetStrings("en").movelist.Length];
+                    GameData.GetLearnSource(version).GetAllMoves(flags, pk, new EvoCriteria { Species = pk.Species, LevelMax = 100, LevelMin = 1 }, kind);
+                    for (var move = 1; move < flags.Length; move++) if (flags[move] && session.StoresMove(move)) moves.Add(move);
+                }
+                catch (Exception) { } // Essa versão não conhece a espécie.
+            }
+            return moves;
+        }
+        return (Of(MoveSourceType.AllMachines), Of(MoveSourceType.AllTutors));
+    }
+
     internal static List<AdaptMove> Learned(ISaveEngineSession session, int species, int level)
     {
         var names = GameInfo.GetStrings("en").movelist;

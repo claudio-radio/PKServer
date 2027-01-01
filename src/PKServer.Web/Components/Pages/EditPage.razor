@@ -415,7 +415,7 @@
         var special = _eggLegal.Concat(_eggOther).Select(m => m.Id).ToHashSet();
         special.ExceptWith(_learned.Select(l => l.Id));
         (_eggLegal, _eggOther, _moves) = ([.. _eggLegal.Where(m => special.Contains(m.Id))], [.. _eggOther.Where(m => special.Contains(m.Id))], [.. _moves.Where(m => !special.Contains(m.Id))]);
-        _rows = MoveRows.Of(session, place, null, _learned.Concat(_eggLegal).Concat(_eggOther).Select(m => (m.Id, m.Name)).Concat(_moves), _learned, _eggLegal, _eggOther, facts);
+        _rows = MoveRows.Of(session, place, _target, _learned.Concat(_eggLegal).Concat(_eggOther).Select(m => (m.Id, m.Name)).Concat(_moves), _learned, _eggLegal, _eggOther, facts);
         _reference = session is not SaveEngineSession;
         return true;
     }

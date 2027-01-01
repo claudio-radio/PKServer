@@ -9,6 +9,10 @@ public static class Novidades
 
     public static readonly (string Version, string Date, string[] Changes)[] All =
     [
+        ("0.2.6", "01/01/2027",
+        [
+            "Escolher golpe: seções de ovo, nível, TM e tutor, nessa ordem. As romhacks também mostram os golpes de TM.",
+        ]),
         ("0.2.5", "01/01/2027",
         [
             "Mochila: ordenar cada bolso por tipo, nome ou quantidade.",

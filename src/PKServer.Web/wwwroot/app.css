@@ -371,3 +371,10 @@ main[aria-busy] { opacity: .6; }
 .part > summary strong { line-height: 1.3; }
 /* No banco, o rótulo vai em cima: ao lado, o menu cortava as opções. */
 .parts .field { grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.moves .jump { grid-column: 1 / -1; display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; }
+.moves .jump button { flex: none; min-height: 2.4rem; padding: 0 .85rem; border: 0; border-radius: 99px; background: var(--night); color: var(--ice); font: inherit; font-size: .9rem; cursor: pointer; }
+.moves .jump [hidden] { display: none; }
+.moves li.group { position: sticky; top: 0; z-index: 1; border-top: 0; background: var(--raised); content-visibility: visible; }
+.moves li.group h5 { margin: 0; padding: .9rem .8rem .4rem; font-size: 1rem; }
+.moves li.note { padding: .9rem .8rem 1.2rem; font-size: .85rem; content-visibility: visible; }
+.moves .find .check { min-height: 2.4rem; margin: 0; padding: 0; }

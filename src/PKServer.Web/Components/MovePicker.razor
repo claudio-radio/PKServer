@@ -5,27 +5,46 @@
         <input type="search" placeholder="Nome ou tipo" aria-label="Nome ou tipo" autocomplete="off" autocapitalize="off" spellcheck="false" data-procura />
         <select aria-label="Tipo" data-tipo><option value="">Todos os tipos</option>@foreach (var type in Rows.Select(r => r.Type).Distinct().Order()) { <option value="@type">@Collection.TypeNames[type]</option> }</select>
         <select aria-label="Ordem" data-por><option value="">Como aprende</option><option value="forca">Mais fortes</option><option value="nome">A–Z</option></select>
-        @if (Rows.Any(r => r.How is not null)) { <label class="check"><input type="checkbox" checked data-aprende /> <span>@(Reference ? "Só por nível ou de ovo" : "Só os que ele aprende")</span></label> }
+        @if (Rows.Any(r => r.How is not null)) { <label class="check"><input type="checkbox" checked data-aprende /> <span>Só os que ele aprende</span></label> }
+        @if (Groups.Length > 2)
+        {
+            <nav class="jump" aria-label="Ir para">
+                @foreach (var group in Groups.Where(g => g.Key is not MoveGroup.Other)) { <button type="button" data-ir="@((int)group.Key)">@Short(group.Key) <small translate="no">@group.Count()</small></button> }
+            </nav>
+        }
     </div>
     <ul>
         <li data-id="0"><button type="button"><b>nenhum</b></button></li>
-        @foreach (var row in Rows)
+        @foreach (var group in Groups)
         {
-            <li data-id="@row.Id" data-tipo="@row.Type" data-forca="@row.Power" data-vez="@row.Rank" data-aprende="@(row.How is null ? null : "1")">
+            <li class="group" data-grupo="@((int)group.Key)"><h5>@Title(group.Key)</h5></li>
+            @foreach (var row in group)
+            {
+            <li data-id="@row.Id" data-de="@((int)row.Group)" data-tipo="@row.Type" data-forca="@row.Power" data-vez="@row.Rank" data-aprende="@(row.How is null ? null : "1")">
                 <button type="button">
                     <b>@row.Name</b> <em>@(row.Power > 1 ? row.Power : "–")</em>
                     <span class="facts"><i class="type t@(row.Type)">@row.TypeName</i> <span>@row.CategoryName</span>@if (row.Accuracy > 0) { <span translate="no">@(row.Accuracy)%</span> }@if (row.PP > 0) { <span translate="no">PP @row.PP</span> }@if (row.How is { } how) { <span class="how">@how</span> }</span>
                 </button>
             </li>
+            }
         }
+        @if (Reference) { <li class="note muted">Tipo, força e como aprende vêm dos jogos oficiais. Esta romhack pode ter mudado alguns.</li> }
     </ul>
     <p class="muted" data-vazio hidden>Nenhum golpe assim. Mude a busca ou desmarque a caixa acima.</p>
-    @if (Reference) { <p class="muted">Tipo e força são os dos jogos mais recentes. Esta romhack pode ter mudado alguns.</p> }
     <button type="button" popovertarget="golpes" popovertargetaction="hide">Fechar</button>
 </div>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<MoveRow> Rows { get; set; } = [];
+
+    private IGrouping<MoveGroup, MoveRow>[] Groups => [.. Rows.GroupBy(r => r.Group)];
+
+    private static string Short(MoveGroup group) => group switch { MoveGroup.Egg => "Ovo", MoveGroup.Level => "Nível", MoveGroup.Machine => "TM", MoveGroup.Tutor => "Tutor", _ => "Especial" };
+
+    private static string Title(MoveGroup group) => group switch
+    {
+        MoveGroup.Egg => "Golpes de ovo", MoveGroup.Level => "Por nível", MoveGroup.Machine => "Por TM", MoveGroup.Tutor => "Por tutor", MoveGroup.Special => "Especiais", _ => "Ele não aprende",
+    };
 
     /// <summary>Uma romhack: os números não vêm do jogo.</summary>
     [Parameter] public bool Reference { get; set; }
