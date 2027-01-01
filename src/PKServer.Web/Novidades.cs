@@ -9,6 +9,11 @@ public static class Novidades
 
     public static readonly (string Version, string Date, string[] Changes)[] All =
     [
+        ("0.2.3", "01/01/2027",
+        [
+            "Platinum Emerald: mudar e acrescentar itens, bolas e frutas na mochila.",
+            "Platinum Emerald: dar um item para o Pokémon segurar.",
+        ]),
         ("0.2.2", "01/01/2027",
         [
             "Golpes: escolha com busca, tipo, força e como ele aprende, no lugar da lista enorme.",

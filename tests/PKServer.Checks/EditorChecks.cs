@@ -335,6 +335,27 @@ internal static class EditorChecks
             return read == ("1x90 2x5", "28x1", "121x1 120x1", "713x1 914x1", "514x2") && PKForge.Engine.Expansion.PackedBag.Read(block, 0xAE7D).Count == 0;
         });
 
+        Works("Platinum Emerald: mudar a mochila", () =>
+        {
+            const int key = 0xAE7D;
+            var block = new byte[0x900];
+            new Random(5).NextBytes(block);
+            block.AsSpan(0x4D2, 0x690 - 0x4D2).Clear();
+            (block[0x560], block[0x561], block[0x5D8], block[0x5D9], block[0x5DA], block[0x5DB]) = (0x7E, 0xFE, 0x7D, 0xFE, 0xC9, 0x02);
+            for (var o = 0x748; o < 0x848; o += 4) (block[o], block[o + 1], block[o + 2], block[o + 3]) = (0, 0, key & 255, key >> 8);
+            var before = block.ToArray();
+            int Put(string pouch, int id, int count) => PKForge.Engine.Expansion.PackedBag.Write(block, key, pouch, id, count);
+            string Of(string name) => string.Join(" ", PKForge.Engine.Expansion.PackedBag.Read(block, key).Single(p => p.Name == name).Items.Select(i => $"{i.Id}x{i.Count}"));
+            var ok = Put("Items", 28, 4) == 4 && Put("Items", 114, 45) == 45 && Put("Items", 461, 1) == 1 && Put("Balls", 1, 90) == 90 && Put("Balls", 4, 1) == 1 && Put("Berries", 514, 2) == 2 && Put("Berries", 520, 9) == 9;
+            ok &= Of("Items") == "28x4 114x45 461x1" && Of("Balls") == "1x90 4x1" && Of("Berries") == "514x2 520x9" && Of("KeyItems") == "713x1";
+            // Fora do que o bolso aceita: nada muda.
+            ok &= Put("Items", 28, 300) == 99 && Put("Items", 1, 5) == 0 && Put("KeyItems", 713, 0) == 0 && Put("PCItems", 28, 5) == 0 && Of("PCItems") == "";
+            for (var id = 28; id < 200; id++) Put("Items", id, 1);
+            ok &= PKForge.Engine.Expansion.PackedBag.Read(block, key).Single(p => p.Name == "Items").Items.Count == 30;
+            foreach (var pouch in new[] { "Items", "Balls", "Berries" }) foreach (var item in PKForge.Engine.Expansion.PackedBag.Read(block, key).Single(p => p.Name == pouch).Items) Put(pouch, item.Id, 0);
+            return ok && block.SequenceEqual(before);
+        });
+
         Works("lista de golpes: força do GBA e como aprende", () => lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, session =>
         {
             var place = session.Snapshot.Slots.Where(s => s.Species is not null).Select(s => new Place(s.Box, s.Slot)).First();

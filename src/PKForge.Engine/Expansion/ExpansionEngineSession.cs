@@ -585,6 +585,8 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
 
     public IReadOnlyList<string> GetItemNames() => HackNames.WithNoItem(_tables.ItemNames());
 
+    public IReadOnlyList<string> GetHeldItemNames() => _profile.Packed ? PackedBag.HeldNames(GetItemNames()) : GetItemNames();
+
     public IReadOnlyList<string> GetFormChoices(int species) => [""];
 
     public IReadOnlyList<int> GetSpeciesTypes(int species)
@@ -737,9 +739,14 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
     // ── Bag ──
 
     public IReadOnlyList<BagPouch> GetBag() => _profile.Packed ? PackedBag.Read(_saveBlock1, (ushort)SecurityKey) : [];
-    public IReadOnlyList<int> GetPouchLegalItems(string pouchName) => [];
-    public int SetItemCount(string pouchName, int itemId, int count) =>
-        throw NotYet("The bag editor (the expansion's pocket layout is not proven for this save)");
+    public IReadOnlyList<int> GetPouchLegalItems(string pouchName) => _profile.Packed ? PackedBag.Legal(pouchName, GetBag()) : [];
+    public int SetItemCount(string pouchName, int itemId, int count)
+    {
+        if (!_profile.Packed) throw NotYet("The bag editor (the expansion's pocket layout is not proven for this save)");
+        var held = PackedBag.Write(_saveBlock1, (ushort)SecurityKey, pouchName, itemId, count);
+        CommitPartySection();
+        return held;
+    }
 
     public IReadOnlyList<CountedEntry> GetPokeBeans() => [];
     public int SetPokeBeanCount(int index, int count) => 0;

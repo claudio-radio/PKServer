@@ -1087,7 +1087,7 @@ Copiar ou mover entre jogos ¦ Copy or move between games ¦ Copiar o mover entr
 Outro jogo ou vaga ¦ Another game or slot ¦ Otro juego o hueco
 Mais filtros ¦ More filters ¦ Más filtros
 Itens e mochila ainda não funcionam neste jogo ¦ Items and the bag do not work in this game yet ¦ Los objetos y la mochila aún no funcionan en este juego
-O suporte é novo. Leve poucos Pokémon de cada vez e confira no jogo. O envio ao RomM guarda as versões anteriores. ¦ Support is new. Bring a few Pokémon at a time and check them in the game. Sending to RomM keeps the previous versions. ¦ El soporte es nuevo. Lleva pocos Pokémon cada vez y compruébalos en el juego. El envío a RomM guarda las versiones anteriores.
+Mude um item de cada vez e confira no jogo. Itens-chave são só para ver, e os TMs ainda não aparecem. O envio ao RomM guarda as versões anteriores. ¦ Change one item at a time and check it in the game. Key items are view-only, and TMs do not show yet. Sending to RomM keeps the previous versions. ¦ Cambia un objeto cada vez y compruébalo en el juego. Los objetos clave son solo para ver, y las MT aún no aparecen. El envío a RomM guarda las versiones anteriores.
 Ver todas as caixas ¦ See all boxes ¦ Ver todas las cajas
 Toque em uma caixa para abrir ¦ Tap a box to open it ¦ Toca una caja para abrirla
 Detalhes ¦ Details ¦ Detalles
@@ -1143,9 +1143,11 @@ Nível {0} ¦ Level {0} ¦ Nivel {0}
 Só por nível ou de ovo ¦ Only by level or egg ¦ Solo por nivel o huevo
 Golpes: escolha com busca, tipo, força e como ele aprende, no lugar da lista enorme. ¦ Moves: choose with search, type, power and how it's learned, instead of one huge list. ¦ Movimientos: elige con búsqueda, tipo, potencia y cómo lo aprende, en lugar de una lista enorme.
 Legalidade: diz qual golpe está errado e leva direto ao lugar de mudar cada coisa. ¦ Legality: it names the wrong move and takes you straight to where each thing is changed. ¦ Legalidad: dice qué movimiento está mal y te lleva directo a donde se cambia cada cosa.
-Mochila só para ver neste jogo ¦ The bag is view-only in this game ¦ En este juego la mochila es solo para ver
+Mochila: suporte novo neste jogo ¦ Bag: new support in this game ¦ Mochila: soporte nuevo en este juego
 Abrir a mochila ¦ Open the bag ¦ Abrir la mochila
 Por enquanto, a mochila deste jogo é só para ver. Falta conferir com o jogo se cada item está certo. ¦ For now, this game's bag is view-only. We still need to check each item against the game. ¦ Por ahora, la mochila de este juego es solo para ver. Falta comprobar con el juego si cada objeto es correcto.
 Item nº {0} ¦ Item no. {0} ¦ Objeto n.º {0}
 Platinum Emerald: a mochila aparece, só para ver por enquanto. ¦ Platinum Emerald: the bag now shows, view-only for now. ¦ Platinum Emerald: ya se ve la mochila, solo para ver por ahora.
 iPhone: baixar um arquivo não prende mais o app em uma tela sem volta. ¦ iPhone: downloading a file no longer traps the app on a screen with no way back. ¦ iPhone: descargar un archivo ya no deja la app atrapada en una pantalla sin salida.
+Platinum Emerald: mudar e acrescentar itens, bolas e frutas na mochila. ¦ Platinum Emerald: change and add items, balls and berries in the bag. ¦ Platinum Emerald: cambiar y añadir objetos, balls y bayas en la mochila.
+Platinum Emerald: dar um item para o Pokémon segurar. ¦ Platinum Emerald: give a Pokémon an item to hold. ¦ Platinum Emerald: dar un objeto al Pokémon para que lo lleve.
