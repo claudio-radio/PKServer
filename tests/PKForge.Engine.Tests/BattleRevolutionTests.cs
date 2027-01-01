@@ -479,6 +479,7 @@ public sealed class BattleRevolutionTests
         "edit" => Activator.CreateInstance(wanted.ParameterType, [.. wanted.ParameterType.GetConstructors().OrderBy(c => c.GetParameters().Length).First().GetParameters()
             .Select(p => p.HasDefaultValue ? p.DefaultValue : p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null)]),
         "trainer" => session.GetTrainer(),
+        "order" => (Comparison<BagItem>)((a, b) => b.Id.CompareTo(a.Id)),
         _ when wanted.ParameterType == typeof(bool) => false,
         _ => throw new InvalidOperationException($"No argument for {wanted.Member.Name}({wanted.ParameterType.Name} {wanted.Name})."),
     };

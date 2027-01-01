@@ -68,6 +68,7 @@ public sealed class SnapshotFreshnessTests
         ("SetTrainerStats", s => s.SetTrainerStats(new TrainerStatsEdit(PlayTimeHours: 12))),
         ("SetDexEntry", s => s.SetDexEntry(Pikachu, seen: true, caught: true)),
         ("CompleteDex", s => s.CompleteDex()),
+        ("SortPouch", s => s.SortPouch(s.GetBag()[0].Name, (a, b) => b.Id.CompareTo(a.Id))),
         ("SetItemCount", s => { var pouch = s.GetBag()[0]; s.SetItemCount(pouch.Name, s.GetPouchLegalItems(pouch.Name)[0], 3); }),
         ("SetPokeBeanCount", s => s.SetPokeBeanCount(0, 3)),
         ("SetGrandUndergroundItemCount", s => s.SetGrandUndergroundItemCount(s.GetGrandUndergroundItems()[0].Id, 3)),
