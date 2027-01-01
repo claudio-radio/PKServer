@@ -348,6 +348,10 @@ internal static class EditorChecks
             string Of(string name) => string.Join(" ", PKForge.Engine.Expansion.PackedBag.Read(block, key).Single(p => p.Name == name).Items.Select(i => $"{i.Id}x{i.Count}"));
             var ok = Put("Items", 28, 4) == 4 && Put("Items", 114, 45) == 45 && Put("Items", 461, 1) == 1 && Put("Balls", 1, 90) == 90 && Put("Balls", 4, 1) == 1 && Put("Berries", 514, 2) == 2 && Put("Berries", 520, 9) == 9;
             ok &= Of("Items") == "28x4 114x45 461x1" && Of("Balls") == "1x90 4x1" && Of("Berries") == "514x2 520x9" && Of("KeyItems") == "713x1";
+            foreach (var pouch in new[] { "Items", "Berries", "KeyItems" }) PKForge.Engine.Expansion.PackedBag.Sort(block, key, pouch, (a, b) => b.Id.CompareTo(a.Id));
+            ok &= Of("Items") == "461x1 114x45 28x4" && Of("Balls") == "1x90 4x1" && Of("Berries") == "520x9 514x2" && Of("KeyItems") == "713x1";
+            foreach (var pouch in new[] { "Items", "Berries" }) PKForge.Engine.Expansion.PackedBag.Sort(block, key, pouch, (a, b) => a.Id.CompareTo(b.Id));
+            ok &= Of("Items") == "28x4 114x45 461x1" && Of("Berries") == "514x2 520x9";
             // Fora do que o bolso aceita: nada muda.
             ok &= Put("Items", 28, 300) == 99 && Put("Items", 1, 5) == 0 && Put("KeyItems", 713, 0) == 0 && Put("PCItems", 28, 5) == 0 && Of("PCItems") == "";
             for (var id = 28; id < 200; id++) Put("Items", id, 1);

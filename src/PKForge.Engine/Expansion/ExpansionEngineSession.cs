@@ -748,6 +748,13 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
         return held;
     }
 
+    public void SortPouch(string pouchName, Comparison<BagItem> order)
+    {
+        if (!_profile.Packed) throw NotYet("The bag editor (the expansion's pocket layout is not proven for this save)");
+        PackedBag.Sort(_saveBlock1, (ushort)SecurityKey, pouchName, order);
+        CommitPartySection();
+    }
+
     public IReadOnlyList<CountedEntry> GetPokeBeans() => [];
     public int SetPokeBeanCount(int index, int count) => 0;
     public IReadOnlyList<UndergroundItem> GetGrandUndergroundItems() => [];

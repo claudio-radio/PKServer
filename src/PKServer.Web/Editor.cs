@@ -242,6 +242,22 @@ public sealed class Editor(Mover mover)
         // Itens-chave ligam eventos da história, e cada romhack tem os seus.
         ?? (pouch == nameof(InventoryType.KeyItems) && !Mover.IsVanilla(entry) ? "O app só mexe nos itens-chave dos jogos originais." : null));
 
+    /// <summary>Põe um bolso em ordem. Só a posição muda: se algum item ou quantidade sair diferente, nada é gravado.</summary>
+    public Operation SortBag(string id, string hash, string pouch, string order) => mover.Change(id, hash, session =>
+    {
+        var names = session.GetItemNames();
+        var by = BagOrder.By(order, item => item < names.Count ? names[item] : "") ?? throw new RefusedException("Escolha uma ordem.");
+        var before = session.GetBag();
+        var items = before.FirstOrDefault(p => p.Name == pouch)?.Items ?? throw new RefusedException("Esse bolso não existe neste jogo.");
+        List<BagItem> wanted = [.. items.Order(Comparer<BagItem>.Create(by))];
+        if (wanted.SequenceEqual(items)) throw new RefusedException("Este bolso já está nessa ordem.");
+        session.SortPouch(pouch, by);
+        var after = session.GetBag();
+        if (after.Count != before.Count || !before.Zip(after).All(x => x.First.Name == x.Second.Name && (x.First.Name == pouch ? wanted : x.First.Items).SequenceEqual(x.Second.Items)))
+            throw new RefusedException("Este jogo não deixa mudar a ordem deste bolso.");
+        return (order switch { "tipo" => "Bolso arrumado por tipo", "nome" => "Bolso arrumado por nome", _ => "Bolso arrumado por quantidade" }, []);
+    }, hacks: true, guard: (entry, session) => Mover.WhyBagLocked(entry, session) ?? (BagOrder.Fits(entry, pouch) ? null : "O próprio jogo cuida da ordem deste bolso."));
+
     public Operation SetMoney(string id, string hash, int money, int? coins) => mover.Change(id, hash, session =>
     {
         if (money is < 0 or > MaxMoney) throw new RefusedException($"O dinheiro vai de 0 a {MaxMoney}.");

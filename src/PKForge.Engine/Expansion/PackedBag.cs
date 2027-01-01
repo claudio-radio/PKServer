@@ -71,18 +71,32 @@ public static class PackedBag
         var slots = pouch switch { "Balls" => 16, "Items" => 30, "Berries" => (BerryEnd - Berries) / 4, _ => items.Count };
         if (at < 0 && (items.Count >= slots || !Legal(pouch, bag).Contains(id))) return 0;
         if (at < 0) items.Add(new(id, count)); else if (count == 0) items.RemoveAt(at); else items[at] = new(id, count);
+        Put(block1, key, pouch, items, pocket.Items.Count + 1);
+        return count;
+    }
+
+    /// <summary>Puts a pocket in order: the same items and counts in the same slots. Key items stay as the game left them.</summary>
+    public static void Sort(Span<byte> block1, ushort key, string pouch, Comparison<BagItem> order)
+    {
+        if (pouch == "KeyItems" || Read(block1, key).FirstOrDefault(p => p.Name == pouch) is not { } pocket) return;
+        Put(block1, key, pouch, [.. pocket.Items.Order(Comparer<BagItem>.Create(order))], pocket.Items.Count);
+    }
+
+    // Writes the first slots of a pocket; those past the last item become empty.
+    private static void Put(Span<byte> block1, ushort key, string pouch, List<BagItem> items, int slots)
+    {
         if (pouch == "Berries")
         {
-            for (var i = 0; i < slots; i++)
+            for (var i = 0; i < Math.Min(slots, (BerryEnd - Berries) / 4); i++)
             {
                 var (berry, number) = i < items.Count ? (items[i].Id, items[i].Count) : (0, 0);
                 BinaryPrimitives.WriteUInt16LittleEndian(block1[(Berries + i * 4)..], (ushort)berry);
                 BinaryPrimitives.WriteUInt16LittleEndian(block1[(Berries + i * 4 + 2)..], (ushort)(number ^ key));
             }
-            return count;
+            return;
         }
         var bytes = pouch switch { "Balls" => block1[Balls..Pc], "Items" => block1[(Items + 2)..KeyItems], _ => block1[Pc..Items] };
-        for (var i = 0; i < pocket.Items.Count + 1; i++)
+        for (var i = 0; i < slots; i++)
         {
             if ((i + 1) * 20 > bytes.Length * 8) break;
             var value = i < items.Count ? items[i].Id | items[i].Count << 10 : 0;
@@ -92,7 +106,6 @@ public static class PackedBag
                 bytes[place / 8] = (byte)(bytes[place / 8] & ~(1 << place % 8) | (value >> bit & 1) << place % 8);
             }
         }
-        return count;
     }
 
     private static List<BagItem> Packed(ReadOnlySpan<byte> pocket)

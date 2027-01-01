@@ -30,6 +30,19 @@
         {
             var most = pouch.Name == "KeyItems" ? 1 : 999;
             @if (most == 1) { <p class="notice">Itens-chave abrem partes da história. Um a mais ou a menos na hora errada pode travar o jogo. 0 tira o item.</p> }
+            @if (pouch.Items.Count > 1 && BagOrder.Fits(Entry!, pouch.Name))
+            {
+                <SaveForm Id="@Id" Hash="@Hash" Action="arrumar-mochila" Button="Ordenar">
+                    <input type="hidden" name="bolso" value="@pouch.Name" />
+                    <label class="field"><span>Ordenar por</span>
+                        <select name="ordem">
+                            <option value="tipo">Tipo</option>
+                            <option value="nome">Nome</option>
+                            <option value="quantidade">Quantidade</option>
+                        </select>
+                    </label>
+                </SaveForm>
+            }
             <SaveForm Id="@Id" Hash="@Hash" Action="mochila">
                 <input type="hidden" name="bolso" value="@pouch.Name" />
                 @foreach (var item in pouch.Items)

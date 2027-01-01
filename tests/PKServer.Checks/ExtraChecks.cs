@@ -53,6 +53,16 @@ internal static class ExtraChecks
             Do(Red, (id, h) => editor.SetItems(id, h, "TMHMs", new Dictionary<int, int> { [300] = 1, [290] = 1 }));
             check("mochila: acrescenta", See(Red, s => s.GetBag().Single(p => p.Name == "Balls").Items.Single()) is { Id: 4, Count: 50 });
             check("mochila: TMs em ordem", See(Red, s => s.GetBag().Single(p => p.Name == "TMHMs").Items.Select(i => i.Id).SequenceEqual([290, 300])));
+            var pocket = See(Red, s => { var legal = s.GetPouchLegalItems("Items"); var names = s.GetItemNames(); return new[] { "Leftovers", "Nugget", "Fire Stone", "Rare Candy", "Potion" }.Select(n => legal.First(i => names[i] == n)).ToArray(); });
+            Do(Red, (id, h) => editor.SetItems(id, h, "Items", See(Red, s => s.GetBag().Single(p => p.Name == "Items").Items.ToDictionary(i => i.Id, _ => 0)).Concat(pocket.Select((item, n) => KeyValuePair.Create(item, n + 2))).GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Last().Value)));
+            string Pocket() => See(Red, s => string.Join(" ", s.GetBag().Single(p => p.Name == "Items").Items.Select(i => $"{s.GetItemNames()[i.Id]}x{i.Count}")));
+            Do(Red, (id, h) => editor.SortBag(id, h, "Items", "tipo"));
+            check("mochila: por tipo", Pocket() == "Potionx6 Rare Candyx5 Fire Stonex4 Leftoversx2 Nuggetx3");
+            Do(Red, (id, h) => editor.SortBag(id, h, "Items", "quantidade"));
+            check("mochila: por quantidade", Pocket() == "Potionx6 Rare Candyx5 Fire Stonex4 Nuggetx3 Leftoversx2");
+            Do(Red, (id, h) => editor.SortBag(id, h, "Items", "nome"));
+            check("mochila: por nome", Pocket() == "Fire Stonex4 Leftoversx2 Nuggetx3 Potionx6 Rare Candyx5");
+            check("mochila: já em ordem, ou bolso do jogo", Refuses(() => Do(Red, (id, h) => editor.SortBag(id, h, "Items", "nome"))) && Refuses(() => Do(Red, (id, h) => editor.SortBag(id, h, "TMHMs", "nome"))));
             check("mochila: recusa item de outro bolso", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [139] = 1 }))));
             check("mochila: recusa quantidade absurda", Refuses(() => Do(Red, (id, h) => editor.SetItems(id, h, "Balls", new Dictionary<int, int> { [4] = 100000 }))));
             var key = lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, s => s.GetPouchLegalItems("KeyItems").Except(s.GetBag().First(p => p.Name == "KeyItems").Items.Select(x => x.Id)).First());

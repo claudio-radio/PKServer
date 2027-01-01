@@ -252,6 +252,14 @@ public interface ISaveEngineSession : IDisposable
     /// <summary>Sets an item's count in a pouch (0 removes; adds when absent), clamped
     /// to that game's per-item limit. Returns the count actually stored.</summary>
     int SetItemCount(string pouchName, int itemId, int count);
+    /// <summary>Reorders a pouch without changing what it holds. This default takes everything out and puts it back in
+    /// order, which only works where a new item goes to the end: callers must compare the bag before and after.</summary>
+    void SortPouch(string pouchName, Comparison<BagItem> order)
+    {
+        if (GetBag().FirstOrDefault(p => p.Name == pouchName) is not { } pouch) return;
+        foreach (var item in pouch.Items) SetItemCount(pouchName, item.Id, 0);
+        foreach (var item in pouch.Items.Order(Comparer<BagItem>.Create(order))) SetItemCount(pouchName, item.Id, item.Count);
+    }
 
     // ── Game-specific inventories ──
     /// <summary>Poké Pelago's 15 Poké Bean counters (SM/USUM); empty for every other format.</summary>

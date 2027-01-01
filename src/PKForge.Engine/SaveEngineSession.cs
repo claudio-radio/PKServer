@@ -2218,6 +2218,18 @@ public sealed class SaveEngineSession : ISaveEngineSession
         return count;
     }
 
+    /// <summary>Moves the entries themselves, so each keeps its count and any flag of its format.</summary>
+    public void SortPouch(string pouchName, Comparison<BagItem> order)
+    {
+        ThrowIfDisposed();
+        var bag = _save.Inventory;
+        if (bag.Pouches.FirstOrDefault(p => p.Type.ToString() == pouchName) is not { } pouch) return;
+        bool Held(InventoryItem item) => item.Index != 0 && item.Count > 0;
+        InventoryItem[] sorted = [.. pouch.Items.Where(Held).OrderBy(i => new BagItem(i.Index, i.Count), Comparer<BagItem>.Create(order)), .. pouch.Items.Where(i => !Held(i))];
+        sorted.CopyTo(pouch.Items, 0);
+        bag.CopyTo(_save);
+    }
+
     public IReadOnlyList<CountedEntry> GetPokeBeans()
     {
         ThrowIfDisposed();
