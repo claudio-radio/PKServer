@@ -69,9 +69,10 @@
 
     private string? _bagLock, _moneyLock;
     private uint _money;
+    private bool _packed;
     private int _generation;
 
-    private string Name(int item) => Coverage.ItemLabel(_generation, _names[item]);
+    private string Name(int item) => item < _names.Count && _names[item].Length > 0 ? Coverage.ItemLabel(_generation, _names[item]) : _packed && PKForge.Engine.Expansion.PackedBag.NameOf(item) is { } name ? name : $"Item nº {item}";
 
     private TrainerStats? _stats;
     private IReadOnlyList<BagPouch> _pouches = [];
@@ -83,7 +84,8 @@
         (_money, _stats, _names) = (session.GetTrainer().Money, session.GetTrainerStats(), session.GetItemNames());
         (_bagLock, _moneyLock) = (Mover.WhyBagLocked(Entry!, session), Mover.WhyMoneyLocked(Entry!, session));
         _generation = session.Generation;
-        _pouches = [.. session.GetBag().Select(p => p with { Items = [.. p.Items.Where(i => i.Id < _names.Count)] })];
+        _packed = _names.Count <= 1;
+        _pouches = [.. session.GetBag().Select(p => p with { Items = [.. p.Items.Where(i => i.Id < _names.Count || _bagLock is not null)] })];
         _addable = _pouches.ToDictionary(p => p.Name, p => session.GetPouchLegalItems(p.Name).Except(p.Items.Select(i => i.Id))
             .Where(id => id > 0 && id < _names.Count && _names[id].Length > 0 && _names[id] != "???").OrderBy(id => _names[id], StringComparer.Ordinal).ToList());
         return null;

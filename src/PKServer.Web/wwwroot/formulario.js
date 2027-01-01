@@ -51,6 +51,68 @@
   }
   document.addEventListener('invalid', e => { for (let up = e.target.closest('details'); up; up = up.parentElement.closest('details')) up.open = true; }, true);
 
+  // Cada lista de golpes vira um botão com tipo e força, que abre a busca. A lista continua lá, e é ela que vai no formulário.
+  const sheet = document.getElementById('golpes');
+  const lists = document.querySelectorAll('.move select[name=golpe]');
+  if (sheet?.showPopover && lists.length) {
+    const [ul, find, kind, order, learns, empty] = ['ul', '[data-procura]', 'select[data-tipo]', '[data-por]', 'input[data-aprende]', '[data-vazio]'].map(q => sheet.querySelector(q));
+    const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const rows = [...ul.children].map(li => ({ li, id: li.dataset.id, name: li.querySelector('b').textContent, text: plain(`${li.querySelector('b').textContent} ${li.querySelector('.type')?.textContent ?? ''}`) }));
+    const byId = new Map(rows.map(r => [r.id, r]));
+    let now = null;
+    const show = () => {
+      const words = plain(find.value).split(/\s+/).filter(Boolean);
+      let any = 0;
+      for (const { li, id, text } of rows) {
+        const fits = id === '0' ? !words.length && !kind.value : words.every(w => text.includes(w)) && (!kind.value || li.dataset.tipo === kind.value) && (!learns?.checked || li.dataset.aprende || id === now?.value);
+        li.hidden = !fits;
+        if (fits) any++;
+      }
+      empty.hidden = any > 0;
+    };
+    const sort = () => {
+      const how = { forca: (a, b) => b.li.dataset.forca - a.li.dataset.forca || a.name.localeCompare(b.name), nome: (a, b) => a.name.localeCompare(b.name), '': (a, b) => a.li.dataset.vez - b.li.dataset.vez || a.name.localeCompare(b.name) }[order.value];
+      ul.append(...rows.filter(r => r.id !== '0').sort(how).map(r => r.li));
+      ul.scrollTop = 0;
+    };
+    for (const field of [find, kind, learns]) field?.addEventListener('input', () => { show(); ul.scrollTop = 0; });
+    order.addEventListener('input', sort);
+    find.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ul.querySelector('li:not([hidden]):not([data-id="0"]) button')?.click(); } });
+    for (const list of lists) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      const paint = () => {
+        const row = byId.get(list.value), name = document.createElement('b');
+        name.textContent = list.value === '0' ? list.selectedOptions[0].textContent.trim() : row?.name ?? list.selectedOptions[0].textContent.trim();
+        const facts = row?.li.querySelector('.facts')?.cloneNode(true), power = row?.li.querySelector('em')?.cloneNode(true);
+        button.replaceChildren(name, ...[power, facts].filter(Boolean));
+        button.className = 'pickmove';
+      };
+      button.addEventListener('click', () => {
+        now = list;
+        find.value = '';
+        for (const { li, id } of rows) li.toggleAttribute('aria-current', id === list.value);
+        show();
+        sheet.showPopover();
+        ul.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+      });
+      list.hidden = true;
+      list.after(button);
+      list.addEventListener('change', paint);
+      paint();
+    }
+    ul.addEventListener('click', e => {
+      const id = e.target.closest('li')?.dataset.id;
+      if (!id || !now) return;
+      now.value = id;
+      now.dispatchEvent(new Event('change', { bubbles: true }));
+      sheet.hidePopover();
+    });
+  }
+  // Um link para uma parte da edição, como os da legalidade, também a abre.
+  const aimed = location.hash.startsWith('#parte-') && document.getElementById(location.hash.slice(1));
+  if (aimed) { aimed.open = true; aimed.scrollIntoView(); }
+
   // Mudou e não gravou: avisa, e pergunta antes de qualquer botão ou link que descartaria a edição.
   const edit = document.getElementById('edicao'), ask = document.getElementById('perder');
   if (edit && ask?.showPopover) {

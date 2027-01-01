@@ -144,6 +144,7 @@ public sealed partial class Mover(SaveCatalog catalog, Ledger ledger, Bank bank)
         if (IsOriginal(session) && !IsPatched(entry)) return null;
         var bag = session.GetBag();
         if (bag.Count == 0) return "O app ainda não conhece a mochila deste jogo.";
+        if (!IsOriginal(session) && bag.All(p => session.GetPouchLegalItems(p.Name).Count == 0)) return "Por enquanto, a mochila deste jogo é só para ver. Falta conferir com o jogo se cada item está certo.";
         // Um item fora do lugar é sinal de que a romhack mudou a mochila de lugar.
         return !IsOriginal(session) || bag.All(p => session.GetPouchLegalItems(p.Name).ToHashSet() is var legal && p.Items.All(i => legal.Contains(i.Id) && i.Count is > 0 and <= 999))
             ? null : "A mochila deste jogo tem itens que o app não reconhece, então ele não mexe nela.";

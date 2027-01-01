@@ -30,6 +30,12 @@
     turn(link, { place: head ? [...document.querySelectorAll('.boxhead')].indexOf(head) : -1, text: link.getAttribute('aria-label') });
   });
 
+  // No app salvo na Tela de Início do iPhone, baixar um arquivo trocaria a página inteira por ele, sem botão de voltar. Em outra janela, o iOS mostra uma folha que fecha.
+  if (navigator.standalone) document.addEventListener('click', e => {
+    const link = e.target.closest?.('a[href]');
+    if (link && (/(\/arquivo|\.zip)$/.test(link.pathname) || /^\/save\/[0-9a-f]+\/(pokemon|showdown)$/.test(link.pathname))) { link.target = '_blank'; link.rel = 'noopener'; }
+  }, true);
+
   // Deslizar na caixa passa para a vizinha. Na beirada da tela o gesto é do iPhone, que volta a página.
   let start = null;
   document.addEventListener('touchstart', e => {

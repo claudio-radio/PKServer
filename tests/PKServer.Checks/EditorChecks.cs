@@ -320,6 +320,28 @@ internal static class EditorChecks
             finally { File.Delete(Path.Combine(lab.Saves, ghost)); }
         });
 
+        Works("Platinum Emerald: mochila compactada", () =>
+        {
+            var block = new byte[0x900];
+            void Put(int at, params int[] bytes) { foreach (var b in bytes) block[at++] = (byte)b; }
+            Put(0x4D2, 0x01, 0x68, 0x21, 0x40, 0x01); // Poké Ball 90, Great Ball 5
+            Put(0x4FA, 0x1C, 0x04, 0x00);
+            Put(0x560, 0x7E, 0xFE, 0x79, 0x04, 0x80, 0x47, 0x00);
+            Put(0x5D8, 0x7D, 0xFE, 0xC9, 0x02, 0x92, 0x03);
+            Put(0x748, 0x02, 0x02, 0x7F, 0xAE);
+            string Of(string name) => string.Join(" ", PKForge.Engine.Expansion.PackedBag.Read(block, 0xAE7D).Single(p => p.Name == name).Items.Select(i => $"{i.Id}x{i.Count}"));
+            var read = (Of("Balls"), Of("PCItems"), Of("Items"), Of("KeyItems"), Of("Berries"));
+            block[0x560] = 0;
+            return read == ("1x90 2x5", "28x1", "121x1 120x1", "713x1 914x1", "514x2") && PKForge.Engine.Expansion.PackedBag.Read(block, 0xAE7D).Count == 0;
+        });
+
+        Works("lista de golpes: força do GBA e como aprende", () => lab.Catalog.Read(lab.Catalog.Find(lab.Id(Red))!, session =>
+        {
+            var place = session.Snapshot.Slots.Where(s => s.Species is not null).Select(s => new Place(s.Box, s.Slot)).First();
+            var rows = MoveRows.Of(session, place, null, [(33, "Tackle"), (53, "Flamethrower"), (44, "Bite")], [], [], [], MoveRows.Facts(session, place, null)).ToDictionary(r => r.Id);
+            return rows[33] is { Power: 35, Accuracy: 95, Type: 0 } && rows[53] is { Power: 95, TypeName: "Fogo", CategoryName: "Especial" } && rows[44] is { TypeName: "Sombrio", CategoryName: "Especial" };
+        }));
+
         Works("romhack que abre como o jogo original: só leitura", () =>
         {
             const string azoth = "h/Pokemon Azoth (v1.0) (Hack) [2026-12-28_01-00-00].srm", plus = "h/Pokemon FireRed & LeafGreen+ (FRLG+) (v1.5.1) (Hack) [2026-12-28_01-00-00].srm", red = "h/Pokemon - FireRed Version (USA) [2026-12-28_01-00-00].srm";

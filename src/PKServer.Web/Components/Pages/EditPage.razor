@@ -60,7 +60,7 @@
     {
         <p class="notice"><span>Vai virar</span> <strong>@Collection.SpeciesName(_target)</strong></p>
     }
-    <details class="part" data-parte="detalhes" open><summary><strong>Detalhes</strong></summary><div class="stack">
+    <details class="part" data-parte="detalhes" id="parte-detalhes" open><summary><strong>Detalhes</strong></summary><div class="stack">
     <label class="field"><span>Apelido</span><input type="text" name="apelido" maxlength="12" value="@mon.Nickname" required autocomplete="off" /></label>
     <label class="field"><span>Nível</span><input type="number" name="nivel" min="1" max="100" value="@mon.Level" required /></label>
     @if (_forms.Count > 1)
@@ -134,7 +134,7 @@
     }
     </div></details>
 
-    <details class="part" data-parte="golpes" open><summary><strong>Golpes</strong> <small>@string.Join(", ", Enumerable.Range(0, 4).Select(i => MoveName(Moves(mon)[i]) ?? mon.MoveNames?.ElementAtOrDefault(i)).Where(m => m is { Length: > 0 }))</small></summary><div class="stack">
+    <details class="part" data-parte="golpes" id="parte-golpes" open><summary><strong>Golpes</strong> <small>@string.Join(", ", Enumerable.Range(0, 4).Select(i => MoveName(Moves(mon)[i]) ?? mon.MoveNames?.ElementAtOrDefault(i)).Where(m => m is { Length: > 0 }))</small></summary><div class="stack">
     @for (var i = 0; i < 4; i++)
     {
         var known = Moves(mon)[i];
@@ -171,7 +171,7 @@
     @if (_details is not null) { <p class="sum"><button type="button" class="order" hidden data-pp>PP no máximo</button></p> }
     </div></details>
 
-    <details class="part" data-parte="status" open><summary><strong>Status</strong> <small>IVs @mon.IVs.Sum()/@(6 * _caps!.IvMax), EVs @mon.EVs.Sum()/@Editor.MaxEvTotal</small></summary><div class="stack">
+    <details class="part" data-parte="status" id="parte-status" open><summary><strong>Status</strong> <small>IVs @mon.IVs.Sum()/@(6 * _caps!.IvMax), EVs @mon.EVs.Sum()/@Editor.MaxEvTotal</small></summary><div class="stack">
     <label class="field"><span>Natureza</span><select name="natureza">
         @for (var n = 0; n < 25; n++) { <option value="@n" selected="@(n == mon.Nature)">@NatureLabel(n)</option> }
     </select></label>
@@ -181,7 +181,7 @@
 
     @if (_virus is { Supported: true } || _looks is { ContestStats.Count: 6 } || _ribbons.Count > 0)
     {
-    <details class="part" data-parte="outros"><summary><strong>Outros</strong> <small>Pokérus, concursos e fitas</small></summary><div class="stack">
+    <details class="part" data-parte="outros" id="parte-outros"><summary><strong>Outros</strong> <small>Pokérus, concursos e fitas</small></summary><div class="stack">
     @if (_virus is { Supported: true })
     {
         <label class="field"><span>Pokérus</span><select name="pokerus">
@@ -219,6 +219,7 @@
     <div class="bar"><p class="unsaved" hidden>Mudanças não gravadas</p><button class="action">Gravar</button></div>
 </form>
 
+<MovePicker Rows="_rows" Reference="_reference" />
 <div class="sheet ask" popover id="perder">
     <h4>Você mudou algo e não gravou</h4>
     <p>Se continuar, essas mudanças se perdem.</p>
@@ -279,6 +280,8 @@
     private MonView? _view;
     private int _target;
     private LegalityReport? _legality;
+    private List<MoveRow> _rows = [];
+    private bool _reference;
     private IReadOnlyList<EvolutionOption> _evolutions = [];
     private string? MoveName(int id) => id == 0 ? null : _moves.Where(m => m.Id == id).Select(m => m.Name).Concat(_learned.Where(m => m.Id == id).Select(m => m.Name))
         .Concat(_eggLegal.Where(m => m.Id == id).Select(m => m.Name)).Concat(_eggOther.Where(m => m.Id == id).Select(m => m.Name)).FirstOrDefault();
@@ -405,12 +408,15 @@
             _legality = new LegalityService().Analyze(session, box, slot);
             _canEgg = De != Mover.BankId && EggService.IsSupported(session) && EggService.Get(session, box, slot).MakeEggRefusal is null;
         }
+        var facts = MoveRows.Facts(session, place, _target == mon.Species ? null : _target);
         // Por último: a conferência dos golpes de ovo mexe na sessão.
         _eggLabel = original ? "Golpes de ovo, só se nascer neste jogo" : "Golpes de ovo";
         if (_target == mon.Species) (_eggLegal, _eggOther) = Mover.EggMoves(session, place);
         var special = _eggLegal.Concat(_eggOther).Select(m => m.Id).ToHashSet();
         special.ExceptWith(_learned.Select(l => l.Id));
         (_eggLegal, _eggOther, _moves) = ([.. _eggLegal.Where(m => special.Contains(m.Id))], [.. _eggOther.Where(m => special.Contains(m.Id))], [.. _moves.Where(m => !special.Contains(m.Id))]);
+        _rows = MoveRows.Of(session, place, null, _learned.Concat(_eggLegal).Concat(_eggOther).Select(m => (m.Id, m.Name)).Concat(_moves), _learned, _eggLegal, _eggOther, facts);
+        _reference = session is not SaveEngineSession;
         return true;
     }
 

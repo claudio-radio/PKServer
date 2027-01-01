@@ -1117,3 +1117,35 @@ O número da versão aparece no fim da tela inicial. ¦ The version number shows
 Arrastar Pokémon com o dedo e mapa das caixas. ¦ Drag Pokémon with your finger, and a map of the boxes. ¦ Arrastrar Pokémon con el dedo y mapa de las cajas.
 Copiar e mover direto entre dois jogos. ¦ Copy and move straight between two games. ¦ Copiar y mover directamente entre dos juegos.
 Edição em partes que abrem e fecham, e topo corrigido no iPhone. ¦ Editing in sections that open and close, and the top fixed on iPhone. ¦ Edición en partes que se abren y se cierran, y la parte superior corregida en iPhone.
+Escolher golpe ¦ Choose a move ¦ Elegir movimiento
+Nome ou tipo ¦ Name or type ¦ Nombre o tipo
+Todos os tipos ¦ All types ¦ Todos los tipos
+Como aprende ¦ How it's learned ¦ Cómo lo aprende
+Mais fortes ¦ Strongest ¦ Más fuertes
+Só os que ele aprende ¦ Only moves it can learn ¦ Solo los que aprende
+Nenhum golpe assim. Mude a busca ou desmarque a caixa acima. ¦ No moves like that. Change the search or untick the box above. ¦ Ningún movimiento así. Cambia la búsqueda o desmarca la casilla de arriba.
+Tipo e força são os dos jogos mais recentes. Esta romhack pode ter mudado alguns. ¦ Type and power are from the latest games. This romhack may have changed some. ¦ El tipo y la potencia son los de los juegos más recientes. Esta romhack puede haber cambiado algunos.
+Físico ¦ Physical ¦ Físico
+Especial ¦ Special ¦ Especial
+Sem dano ¦ Status ¦ De estado
+Golpe de ovo ¦ Egg move ¦ Movimiento huevo
+Ao evoluir ¦ On evolving ¦ Al evolucionar
+Por nível ¦ By level ¦ Por nivel
+Ovo, se nascer neste jogo ¦ Egg, if hatched in this game ¦ Huevo, si nace en este juego
+Trocar golpes ¦ Change moves ¦ Cambiar movimientos
+Mudar EVs ¦ Change EVs ¦ Cambiar EV
+Ver fitas ¦ See ribbons ¦ Ver cintas
+Mudar nos detalhes ¦ Change in details ¦ Cambiar en los detalles
+Consertar sozinho ¦ Fix it for me ¦ Arreglar solo
+Procurar conserto ¦ Look for a fix ¦ Buscar arreglo
+O app procura a versão mais parecida que um jogo original geraria e mostra o que muda. Costuma ser rápido, mas pode levar 15 segundos. Nada é gravado sem você confirmar. ¦ The app looks for the closest version an original game would produce and shows what changes. It is usually quick, but may take 15 seconds. Nothing is saved until you confirm. ¦ La app busca la versión más parecida que generaría un juego original y muestra qué cambia. Suele ser rápido, pero puede tardar 15 segundos. Nada se guarda sin que confirmes.
+Nível {0} ¦ Level {0} ¦ Nivel {0}
+Só por nível ou de ovo ¦ Only by level or egg ¦ Solo por nivel o huevo
+Golpes: escolha com busca, tipo, força e como ele aprende, no lugar da lista enorme. ¦ Moves: choose with search, type, power and how it's learned, instead of one huge list. ¦ Movimientos: elige con búsqueda, tipo, potencia y cómo lo aprende, en lugar de una lista enorme.
+Legalidade: diz qual golpe está errado e leva direto ao lugar de mudar cada coisa. ¦ Legality: it names the wrong move and takes you straight to where each thing is changed. ¦ Legalidad: dice qué movimiento está mal y te lleva directo a donde se cambia cada cosa.
+Mochila só para ver neste jogo ¦ The bag is view-only in this game ¦ En este juego la mochila es solo para ver
+Abrir a mochila ¦ Open the bag ¦ Abrir la mochila
+Por enquanto, a mochila deste jogo é só para ver. Falta conferir com o jogo se cada item está certo. ¦ For now, this game's bag is view-only. We still need to check each item against the game. ¦ Por ahora, la mochila de este juego es solo para ver. Falta comprobar con el juego si cada objeto es correcto.
+Item nº {0} ¦ Item no. {0} ¦ Objeto n.º {0}
+Platinum Emerald: a mochila aparece, só para ver por enquanto. ¦ Platinum Emerald: the bag now shows, view-only for now. ¦ Platinum Emerald: ya se ve la mochila, solo para ver por ahora.
+iPhone: baixar um arquivo não prende mais o app em uma tela sem volta. ¦ iPhone: downloading a file no longer traps the app on a screen with no way back. ¦ iPhone: descargar un archivo ya no deja la app atrapada en una pantalla sin salida.

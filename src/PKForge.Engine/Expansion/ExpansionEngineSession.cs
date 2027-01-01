@@ -736,7 +736,7 @@ internal sealed class ExpansionEngineSession : ISaveEngineSession
 
     // ── Bag ──
 
-    public IReadOnlyList<BagPouch> GetBag() => [];
+    public IReadOnlyList<BagPouch> GetBag() => _profile.Packed ? PackedBag.Read(_saveBlock1, (ushort)SecurityKey) : [];
     public IReadOnlyList<int> GetPouchLegalItems(string pouchName) => [];
     public int SetItemCount(string pouchName, int itemId, int count) =>
         throw NotYet("The bag editor (the expansion's pocket layout is not proven for this save)");

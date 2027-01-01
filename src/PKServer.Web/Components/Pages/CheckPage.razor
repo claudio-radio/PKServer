@@ -19,12 +19,20 @@
     return;
 }
 <p class="notice">Não passa na análise. O Pokémon continua funcionando no jogo.</p>
-@if (_hints.Count > 0)
+@if (_reasons.Count > 0)
 {
     <h2>O que não bate</h2>
-    <ul class="plain">@foreach (var hint in _hints) { <li>@hint</li> }</ul>
+    <ul class="plain reasons">
+        @foreach (var (says, means, part) in _reasons)
+        {
+            <li>
+                <p>@means</p>
+                @if (says == "Move" && _badMoves.Count > 0) { <p><strong translate="no">@string.Join(", ", _badMoves)</strong></p> }
+                @if (_canWrite && part.Length > 0) { <a class="action quiet" href="/editar?de=@De&v=@V&tela=@Tela#parte-@part">@(part switch { "golpes" => "Trocar golpes", "status" => "Mudar EVs", "outros" => "Ver fitas", _ => "Mudar nos detalhes" })</a> }
+            </li>
+        }
+    </ul>
 }
-<details class="more"><summary>Como o PKHeX escreve</summary><ul class="plain" translate="no">@foreach (var line in _report.Lines) { <li><small>@line</small></li> }</ul></details>
 @if (_repair is { } repair)
 {
     <h2>Sugestão</h2>
@@ -52,10 +60,12 @@ else if (_refused is not null)
 }
 else if (_canWrite)
 {
-    <p><a class="action" href="/legalidade?de=@De&v=@V&tela=@Tela&sugerir=true">Procurar sugestão</a></p>
-    <p class="muted">Costuma ser rápido, mas pode levar 15 segundos. Nada é gravado sem você confirmar.</p>
+    <h2>Consertar sozinho</h2>
+    <p class="muted">O app procura a versão mais parecida que um jogo original geraria e mostra o que muda. Costuma ser rápido, mas pode levar 15 segundos. Nada é gravado sem você confirmar.</p>
+    <p><a class="action" href="/legalidade?de=@De&v=@V&tela=@Tela&sugerir=true">Procurar conserto</a></p>
 }
 @if (_canWrite) { <p><a class="action quiet" href="/editar?de=@De&v=@V&tela=@Tela">Editar à mão</a></p> }
+<details class="more"><summary>Como o PKHeX escreve</summary><ul class="plain" translate="no">@foreach (var line in _report.Lines) { <li><small>@line</small></li> }</ul></details>
 
 @code {
     [SupplyParameterFromQuery] private string? De { get; set; }
@@ -64,33 +74,41 @@ else if (_canWrite)
     [SupplyParameterFromQuery] private bool Sugerir { get; set; }
 
     // Os motivos mais comuns, pelo texto do PKHeX.
-    private static readonly (string Says, string Means)[] Reasons =
+    private static readonly (string Says, string Means, string Part)[] Reasons =
     [
-        ("Current level is below met level", "O nível é menor que o nível em que ele foi encontrado. Suba o nível, ou leve uma cópia nascida de ovo."),
-        ("Unable to match an encounter", "Nenhum jogo original dá esta espécie com esse lugar, nível e jogo de origem. Confira a Origem, em Editar."),
-        ("Evolution not valid", "Ele não poderia ter evoluído nesse nível ou desse jeito."),
-        ("PID", "O número interno não combina com o tipo de encontro, o gênero ou o shiny. Só gerando outro."),
-        ("Move", "Tem um golpe que ele não aprende assim. Golpe de ovo pede um Pokémon que nasceu de ovo."),
-        ("Ability", "A habilidade não combina com o número interno ou com a espécie."),
-        ("Ball", "Ele não poderia estar nessa bola. Quem nasce de ovo no GBA e no DS vem em Poké Ball."),
-        ("Met Level", "O nível ao ser encontrado não bate com a origem."),
-        ("Nickname", "O apelido não é um que o jogo de origem aceitaria."),
-        ("Trainer", "O nome ou o ID do treinador não bate com a origem."),
-        ("Fateful", "A marca de encontro de evento está errada."),
-        ("Ribbon", "Tem ou falta uma fita."),
-        ("EV", "Os EVs não batem com o nível ou passam do limite."),
+        ("Current level is below met level", "O nível é menor que o nível em que ele foi encontrado. Suba o nível, ou leve uma cópia nascida de ovo.", "detalhes"),
+        ("Unable to match an encounter", "Nenhum jogo original dá esta espécie com esse lugar, nível e jogo de origem. Confira a Origem, em Editar.", "detalhes"),
+        ("Evolution not valid", "Ele não poderia ter evoluído nesse nível ou desse jeito.", "detalhes"),
+        ("PID", "O número interno não combina com o tipo de encontro, o gênero ou o shiny. Só gerando outro.", ""),
+        ("Move", "Tem um golpe que ele não aprende assim. Golpe de ovo pede um Pokémon que nasceu de ovo.", "golpes"),
+        ("Ability", "A habilidade não combina com o número interno ou com a espécie.", "detalhes"),
+        ("Ball", "Ele não poderia estar nessa bola. Quem nasce de ovo no GBA e no DS vem em Poké Ball.", "detalhes"),
+        ("Met Level", "O nível ao ser encontrado não bate com a origem.", "detalhes"),
+        ("Nickname", "O apelido não é um que o jogo de origem aceitaria.", "detalhes"),
+        ("Trainer", "O nome ou o ID do treinador não bate com a origem.", "detalhes"),
+        ("Fateful", "A marca de encontro de evento está errada.", "detalhes"),
+        ("Ribbon", "Tem ou falta uma fita.", "outros"),
+        ("EV", "Os EVs não batem com o nível ou passam do limite.", "status"),
     ];
 
     /// <summary>O que não bate, em palavras comuns.</summary>
     internal static List<string> Hints(IReadOnlyList<string> lines) =>
-        [.. Reasons.Where(r => lines.Any(l => l.StartsWith("Invalid", StringComparison.Ordinal) && l.Contains(r.Says, StringComparison.OrdinalIgnoreCase))).Select(r => r.Means).Distinct()];
+        [.. Why(lines).Select(r => r.Means).Distinct()];
+
+    private static IEnumerable<(string Says, string Means, string Part)> Why(IReadOnlyList<string> lines) =>
+        Reasons.Where(r => lines.Any(l => l.StartsWith("Invalid", StringComparison.Ordinal) && l.Contains(r.Says, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>Os golpes que a análise recusou, pelo nome.</summary>
+    private static List<string> BadMoves(IReadOnlyList<string> lines, IReadOnlyList<string> moves) =>
+        [.. Enumerable.Range(1, 4).Where(n => lines.Any(l => l.StartsWith($"Invalid Move {n}:", StringComparison.Ordinal))).Select(n => moves.ElementAtOrDefault(n - 1)).OfType<string>().Where(m => m.Length > 0)];
 
     private string _back = "/";
     private string? _problem, _refused;
     private bool _canWrite;
     private MonView? _mon;
     private LegalityReport? _report;
-    private List<string> _hints = [];
+    private List<(string Says, string Means, string Part)> _reasons = [];
+    private List<string> _badMoves = [];
     private Repair? _repair;
 
     protected override void OnInitialized()
@@ -131,7 +149,8 @@ else if (_canWrite)
         if (!Mover.IsOriginal(session)) throw new RefusedException("Este Pokémon está no formato de uma romhack, e a análise só conhece os jogos originais. Leve uma cópia para um jogo original e cheque lá.");
         _mon = SaveView.Mon(session, session.Snapshot.Slots.FirstOrDefault(s => s.Box == place.Box && s.Slot == place.Slot && s.Species is not null) ?? throw new RefusedException("Essa vaga está vazia."));
         _report = new LegalityService().Analyze(session, place.Box, place.Slot);
-        _hints = Hints(_report.Lines);
+        _reasons = [.. Why(_report.Lines)];
+        _badMoves = BadMoves(_report.Lines, _mon.Moves);
         return true;
     }
 }

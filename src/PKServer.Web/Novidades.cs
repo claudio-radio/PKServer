@@ -9,6 +9,13 @@ public static class Novidades
 
     public static readonly (string Version, string Date, string[] Changes)[] All =
     [
+        ("0.2.2", "01/01/2027",
+        [
+            "Golpes: escolha com busca, tipo, força e como ele aprende, no lugar da lista enorme.",
+            "Legalidade: diz qual golpe está errado e leva direto ao lugar de mudar cada coisa.",
+            "Platinum Emerald: a mochila aparece, só para ver por enquanto.",
+            "iPhone: baixar um arquivo não prende mais o app em uma tela sem volta.",
+        ]),
         ("0.2.1", "31/12/2026",
         [
             "O app avisa se há mudanças não gravadas na edição e pergunta antes de descartar.",
