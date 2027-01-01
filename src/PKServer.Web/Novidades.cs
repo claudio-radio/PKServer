@@ -9,6 +9,10 @@ public static class Novidades
 
     public static readonly (string Version, string Date, string[] Changes)[] All =
     [
+        ("0.2.4", "01/01/2027",
+        [
+            "Banco: títulos alinhados com a seta, e menus que mostram o texto inteiro.",
+        ]),
         ("0.2.3", "01/01/2027",
         [
             "Platinum Emerald: mudar e acrescentar itens, bolas e frutas na mochila.",

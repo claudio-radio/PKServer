@@ -1151,3 +1151,4 @@ Platinum Emerald: a mochila aparece, só para ver por enquanto. ¦ Platinum Emer
 iPhone: baixar um arquivo não prende mais o app em uma tela sem volta. ¦ iPhone: downloading a file no longer traps the app on a screen with no way back. ¦ iPhone: descargar un archivo ya no deja la app atrapada en una pantalla sin salida.
 Platinum Emerald: mudar e acrescentar itens, bolas e frutas na mochila. ¦ Platinum Emerald: change and add items, balls and berries in the bag. ¦ Platinum Emerald: cambiar y añadir objetos, balls y bayas en la mochila.
 Platinum Emerald: dar um item para o Pokémon segurar. ¦ Platinum Emerald: give a Pokémon an item to hold. ¦ Platinum Emerald: dar un objeto al Pokémon para que lo lleve.
+Banco: títulos alinhados com a seta, e menus que mostram o texto inteiro. ¦ Bank: titles line up with the arrow, and menus show their full text. ¦ Banco: títulos alineados con la flecha, y menús que muestran el texto completo.
